@@ -8,6 +8,10 @@ npm run dev        # http://localhost:3000
 npm run build && npm start
 ```
 
+### Deploy (GitHub Pages)
+
+Every push to `main` runs `.github/workflows/pages.yml`. It runs `npm run build:artifact` (a static export with relative paths, so it works under `/<repo>/`) and publishes `out/` to GitHub Pages. One-time setup: **Settings → Pages → Source: GitHub Actions**. On a free plan, Pages needs the repository to be public.
+
 URL switches: `?mode=editorial` forces the reading mode. `?mode=world` forces 3D, even with reduced motion on, when WebGL is available.
 
 ---
@@ -105,7 +109,7 @@ Per-frame values (KTS, HDG, TWA, FPS, position) go through a separate telemetry 
 - `labBench.web/design/studies`: **review this list**. The web list is the stack this site uses.
 - `ar.ts` and `fr.ts` are **stubs**. The Arabic stub needs native review. Untranslated keys fall back to English, and `dir="auto"` keeps punctuation correct inside RTL.
 - Legal pages contain **no compliance claims**: no RGPD/LSSI statements, NIF, or registry data. Each section says `[PENDIENTE: texto a redactar y validar por asesor legal]`.
-- `layout.tsx › metadataBase` is `https://example.com`. Set the real domain.
+- `layout.tsx › metadataBase` comes from `NEXT_PUBLIC_SITE_URL` (the Pages workflow sets it) and falls back to `https://example.com`.
 
 ---
 
@@ -130,4 +134,4 @@ Still to do on real hardware:
 - [ ] VoiceOver / NVDA pass. The sr-only editorial copy should be read in 3D mode.
 - [ ] Safari: `backdrop-filter`, Web Audio unlock on first tap
 - [ ] Native review of the Arabic and French stubs
-- [ ] Legal texts from the advisor; replace `metadataBase`
+- [ ] Legal texts from the advisor; custom domain if wanted

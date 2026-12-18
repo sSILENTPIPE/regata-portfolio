@@ -11,7 +11,8 @@ const arabic = IBM_Plex_Sans_Arabic({ subsets: ["arabic"], weight: ["400", "600"
 export const metadata: Metadata = {
   title: es.meta.title,
   description: es.meta.description,
-  metadataBase: new URL("https://example.com"), // TODO: set the production domain
+  // set at build time (the Pages workflow passes its URL); replace when a custom domain exists
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://example.com"),
   alternates: { languages: { es: "/", ca: "/?lang=ca", en: "/?lang=en" } },
   openGraph: { title: es.meta.title, description: es.meta.description, type: "website", locale: "es_ES" },
   robots: { index: true, follow: true },
