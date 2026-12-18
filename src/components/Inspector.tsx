@@ -1,0 +1,72 @@
+"use client";
+import { AnimatePresence, motion } from "framer-motion";
+import { useEffect, useRef } from "react";
+import { dispatch, useApp } from "@/state/machine";
+import { useT, dirOf } from "@/i18n";
+import { zones } from "@/data/profile";
+import { ZoneContent } from "./ZoneContent";
+import { HudButton, spring } from "./ui";
+
+/** Case-study / zone inspector: slides in from the inline-end edge (mirrors in RTL). */
+export function Inspector() {
+  const t = useT();
+  const zone = useApp((s) => s.inspecting);
+  const locale = useApp((s) => s.locale);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const returnFocus = useRef<Element | null>(null);
+  const rtl = dirOf(locale) === "rtl";
+
+  useEffect(() => {
+    if (zone) {
+      returnFocus.current = document.activeElement;
+      requestAnimationFrame(() => closeRef.current?.focus());
+    } else (returnFocus.current as HTMLElement | null)?.focus?.();
+  }, [zone]);
+
+  const idx = zones.findIndex((z) => z.id === zone);
+  const def = zones[idx];
+  const go = (d: number) => dispatch({ type: "AUTOPILOT", zone: zones[(idx + d + zones.length) % zones.length].id });
+
+  return (
+    <AnimatePresence>
+      {zone && def && (
+        <motion.aside
+          key="inspector"
+          role="dialog"
+          aria-modal="false"
+          aria-labelledby="inspector-title"
+          className="fixed inset-y-0 end-0 z-30 flex w-full max-w-[560px] flex-col bg-ink/88 text-paper shadow-2xl backdrop-blur-xl"
+          initial={{ x: rtl ? "-100%" : "100%" }}
+          animate={{ x: 0 }}
+          exit={{ x: rtl ? "-100%" : "100%" }}
+          transition={{ type: "spring", stiffness: 260, damping: 32 }}
+        >
+          <div className="h-1 w-full" style={{ background: def.buoyColor }} />
+          <div className="flex items-center justify-between gap-2 border-b border-paper/10 p-3">
+            <div className="flex items-center gap-2 font-mono text-xs text-paper/60">
+              <span className="grid size-7 place-items-center rounded-full text-ink" style={{ background: def.buoyColor }}>{def.flag}</span>
+              <span id="inspector-title" className="sr-only">{t.zones[zone].title}</span>
+              <span className="tabular-nums">0{def.index} / 0{zones.length}</span>
+            </div>
+            <div className="flex gap-2">
+              <HudButton aria-label="←" onClick={() => go(rtl ? 1 : -1)}><span aria-hidden>←</span></HudButton>
+              <HudButton aria-label="→" onClick={() => go(rtl ? -1 : 1)}><span aria-hidden>→</span></HudButton>
+              <HudButton ref={closeRef} onClick={() => dispatch({ type: "CLOSE_INSPECTOR" })} aria-label={`${t.common.close} (Esc)`}>
+                {t.common.close} ✕
+              </HudButton>
+            </div>
+          </div>
+          <motion.div
+            key={zone}
+            className="flex-1 overflow-y-auto overscroll-contain p-6 md:p-8"
+            initial={{ opacity: 0, y: 24 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ ...spring, delay: 0.12 }}
+          >
+            <ZoneContent zone={zone} t={t} />
+          </motion.div>
+        </motion.aside>
+      )}
+    </AnimatePresence>
+  );
+}
