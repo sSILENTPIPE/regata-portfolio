@@ -39,25 +39,25 @@ export default async function LegalPage({ params }: { params: Promise<{ doc: str
   const d = DOCS[doc as DocKey];
   if (!d) notFound();
   return (
-    <main className="bg-chart min-h-dvh text-ink">
-      <div className="mx-auto max-w-2xl px-6 py-16">
-        <a href={homeHref()} className="font-mono text-xs uppercase tracking-widest underline">← {profile.name}</a>
-        <h1 className="mt-8 font-display text-5xl">{d.title}</h1>
-        <p role="note" className="mt-6 rounded-xl border-2 border-dashed border-flare/60 bg-flare/10 p-4 text-sm">
+    <main className="min-h-dvh bg-bg text-fg">
+      <div className="mx-auto max-w-2xl px-6 py-20">
+        <a href={homeHref()} className="hairline-link text-sm text-muted">← {profile.name}</a>
+        <h1 className="mt-12 font-display text-[clamp(2.4rem,6vw,3.6rem)] font-normal leading-tight">{d.title}</h1>
+        <p role="note" className="mt-8 border-s-2 border-accent ps-4 text-[15px] leading-relaxed text-muted">
           {es.legal.placeholder}
         </p>
-        {doc === "cookies" && <p className="mt-4 text-sm text-ink/70">{es.legal.noCookies}</p>}
-        <div className="mt-10 space-y-8">
+        {doc === "cookies" && <p className="mt-4 text-sm text-muted">{es.legal.noCookies}</p>}
+        <div className="mt-14 border-t border-line">
           {d.sections.map((s, i) => (
-            <section key={s}>
-              <h2 className="font-display text-2xl">{i + 1}. {s}</h2>
-              <p className="mt-2 rounded bg-ink/5 p-3 font-mono text-xs text-ink/60">[PENDIENTE: texto a redactar y validar por asesor legal]</p>
+            <section key={s} className="border-b border-line py-6">
+              <h2 className="flex items-baseline gap-4 font-display text-2xl font-normal"><span className="font-mono text-xs text-muted">0{i + 1}</span>{s}</h2>
+              <p className="mt-2 ps-9 font-mono text-[11px] text-muted">[PENDIENTE: texto a redactar y validar por asesor legal]</p>
             </section>
           ))}
         </div>
-        <nav className="mt-16 flex gap-4 font-mono text-xs">
+        <nav className="mt-16 flex flex-wrap gap-6 text-sm">
           {(Object.keys(DOCS) as DocKey[]).map((k) => (
-            <a key={k} href={legalHref(k, "legal")} className={k === doc ? "font-bold" : "underline"}>{DOCS[k].title}</a>
+            <a key={k} href={legalHref(k, "legal")} className={k === doc ? "text-fg" : "hairline-link text-muted"}>{DOCS[k].title}</a>
           ))}
         </nav>
       </div>

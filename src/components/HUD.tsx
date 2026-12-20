@@ -88,7 +88,7 @@ function QualitySelect() {
           whileTap={{ scale: 0.9 }}
           transition={spring}
           onClick={() => dispatch({ type: "SET_QUALITY", quality: v })}
-          className={`relative h-8 rounded-full px-3 font-mono text-[11px] ${q === v ? "text-ink" : "text-paper/70 hover:text-paper"}`}
+          className={`relative h-8 rounded-full px-3 font-mono text-[11px] ${q === v ? "text-night" : "text-paper/70 hover:text-paper"}`}
         >
           {q === v && <motion.span layoutId="q-pill" transition={spring} className="absolute inset-0 rounded-full bg-signal" />}
           <span className="relative">{t.hud.qualityLevels[v]}</span>
@@ -180,7 +180,7 @@ function Hints() {
             onClick={() => dispatch({ type: "OPEN_INSPECTOR", zone: zone.id })}
             className="glass pointer-events-auto flex items-center gap-3 rounded-full py-2 pe-5 ps-2 focus-visible:outline-2 focus-visible:outline-signal"
           >
-            <span className="grid size-8 place-items-center rounded-full font-mono text-sm text-ink" style={{ background: zone.buoyColor }}>
+            <span className="grid size-8 place-items-center rounded-full font-mono text-sm text-night" style={{ background: zone.buoyColor }}>
               {zone.flag}
             </span>
             <span className="text-start">
@@ -210,7 +210,7 @@ export function HUD() {
       {show && (
         <motion.div
           key="hud"
-          className="pointer-events-none fixed inset-0 z-20 flex flex-col justify-between p-3 md:p-5"
+          className="theme-dark text-paper pointer-events-none fixed inset-0 z-20 flex flex-col justify-between p-3 md:p-5"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}

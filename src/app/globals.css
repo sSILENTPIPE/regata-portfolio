@@ -1,54 +1,73 @@
 @import "tailwindcss";
 
-/* contextual tokens: ZoneContent renders on dark (inspector) and light (editorial) surfaces.
-   `inline` makes utilities reference var(--fg) directly so each surface can override it. */
+/* Contextual tokens: ZoneContent renders on the light editorial page and in the dark 3D inspector.
+   `inline` makes utilities reference var(--fg) etc. directly so each surface can override them. */
 @theme inline {
   --color-fg: var(--fg);
   --color-bg: var(--bg);
   --color-accent: var(--accent);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
 }
 
 @theme {
-  --color-ink: #0a1926;
+  /* editorial "sunlit paper" palette */
+  --color-sail: #f7f5f0;
+  --color-ink: #1a1d21;
+  --color-slate: #5b6470;
+  --color-aegean: #1b365d;
+  --color-ochre: #c9a24a;
+  /* 3D world palette */
+  --color-night: #0a1926;
   --color-paper: #f4f1e8;
-  --color-chart: #f3ecd9;
   --color-sea: #1f8aa6;
   --color-sea-bright: #5fd3c8;
   --color-signal: #f2b134;
   --color-flare: #e4572e;
   --color-lab: #2bb673;
-  --font-display: var(--font-fraunces), "Iowan Old Style", Georgia, serif;
+  --font-display: var(--font-newsreader), "Iowan Old Style", Georgia, serif;
   --font-sans: var(--font-inter), system-ui, sans-serif;
   --font-mono: var(--font-mono-face), ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --ease-sail: cubic-bezier(0.22, 0.61, 0.36, 1);
 }
 
 :root {
+  --fg: #1a1d21;
+  --bg: #f7f5f0;
+  --accent: #1b365d;
+  --muted: #5b6470;
+  --line: rgb(26 29 33 / 0.12);
+  color-scheme: light;
+}
+/* the dark 3D surfaces (inspector, HUD) */
+.theme-dark {
   --fg: #f4f1e8;
   --bg: #0a1926;
   --accent: #f2b134;
+  --muted: rgb(244 241 232 / 0.68);
+  --line: rgb(244 241 232 / 0.14);
   color-scheme: dark;
 }
-.bg-chart {
-  --fg: #0a1926;
-  --bg: #f3ecd9;
-  --accent: #b5401c;
-}
 
-html,
-body {
-  background: var(--color-ink);
-  color: var(--color-paper);
+html {
+  background: var(--color-sail);
+  color: var(--color-ink);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  scroll-padding-top: 88px;
 }
 html[dir="rtl"] body {
-  font-family: var(--font-arabic), var(--font-sans);
+  font-family: var(--font-inter), var(--font-arabic), system-ui, sans-serif;
 }
-body {
-  overscroll-behavior: none;
+html[dir="rtl"] .font-display {
+  font-family: var(--font-newsreader), var(--font-arabic-serif), serif;
+}
+::selection {
+  background: rgb(27 54 93 / 0.16);
 }
 
-/* frosted instrument glass for HUD elements */
+/* frosted instrument glass for the 3D HUD */
 .glass {
   background: rgb(10 25 38 / 0.55);
   border: 1px solid rgb(244 241 232 / 0.12);
@@ -62,7 +81,41 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+/* hairline underline that slides in on hover / focus */
+.hairline-link {
+  background: linear-gradient(currentColor, currentColor) no-repeat;
+  background-size: 0% 1px;
+  background-position: 0 100%;
+  transition: background-size 0.6s var(--ease-sail);
+  padding-bottom: 2px;
+}
+html[dir="rtl"] .hairline-link {
+  background-position: 100% 100%;
+}
+.hairline-link:hover,
+.hairline-link:focus-visible {
+  background-size: 100% 1px;
+}
+.hairline-link.is-underlined {
+  background-size: 100% 1px;
+}
+
+/* quiet scroll reveal: only hides content once JS has marked the page, so no-JS readers see everything */
+.js .reveal {
+  opacity: 0;
+  transform: translateY(14px);
+  transition: opacity 1s var(--ease-sail), transform 1s var(--ease-sail);
+}
+.js .reveal.is-in {
+  opacity: 1;
+  transform: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .js .reveal {
+    transform: none;
+    transition: opacity 0.01ms;
+  }
   *,
   *::before,
   *::after {

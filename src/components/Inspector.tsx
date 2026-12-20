@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 import { dispatch, useApp } from "@/state/machine";
 import { useT, dirOf } from "@/i18n";
 import { zones } from "@/data/profile";
-import { ZoneContent } from "./ZoneContent";
+import { ChapterHeader, ZoneContent } from "./ZoneContent";
 import { HudButton, spring } from "./ui";
 
 /** Case-study / zone inspector: slides in from the inline-end edge (mirrors in RTL). */
@@ -35,7 +35,7 @@ export function Inspector() {
           role="dialog"
           aria-modal="false"
           aria-labelledby="inspector-title"
-          className="fixed inset-y-0 end-0 z-30 flex w-full max-w-[560px] flex-col bg-ink/88 text-paper shadow-2xl backdrop-blur-xl"
+          className="theme-dark fixed inset-y-0 end-0 z-30 flex w-full max-w-[560px] flex-col bg-night/88 text-paper shadow-2xl backdrop-blur-xl"
           initial={{ x: rtl ? "-100%" : "100%" }}
           animate={{ x: 0 }}
           exit={{ x: rtl ? "-100%" : "100%" }}
@@ -44,7 +44,7 @@ export function Inspector() {
           <div className="h-1 w-full" style={{ background: def.buoyColor }} />
           <div className="flex items-center justify-between gap-2 border-b border-paper/10 p-3">
             <div className="flex items-center gap-2 font-mono text-xs text-paper/60">
-              <span className="grid size-7 place-items-center rounded-full text-ink" style={{ background: def.buoyColor }}>{def.flag}</span>
+              <span className="grid size-7 place-items-center rounded-full text-night" style={{ background: def.buoyColor }}>{def.flag}</span>
               <span id="inspector-title" className="sr-only">{t.zones[zone].title}</span>
               <span className="tabular-nums">0{def.index} / 0{zones.length}</span>
             </div>
@@ -63,7 +63,8 @@ export function Inspector() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ ...spring, delay: 0.12 }}
           >
-            <ZoneContent zone={zone} t={t} />
+            <ChapterHeader zone={zone} t={t} />
+            <ZoneContent zone={zone} t={t} onNavigate={(z) => dispatch({ type: "OPEN_INSPECTOR", zone: z })} />
           </motion.div>
         </motion.aside>
       )}

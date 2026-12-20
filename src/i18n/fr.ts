@@ -1,23 +1,140 @@
-import type { DeepPartial } from "./index";
 import type { Dict } from "./es";
 
-/**
- * Français: STRUCTURED STUB.
- * Core keys translated; the rest falls back to English. Complete before launch.
- */
-const fr: DeepPartial<Dict> = {
-  common: { skip: "Aller au contenu", close: "Fermer", back: "Retour", language: "Langue", visitSite: "Voir le site", pending: "En attente de confirmation" },
-  preloader: { label: "Étalonnage des instruments", start: "Larguer les amarres" },
-  hud: { chart: "Carte", editorial: "Mode éditorial", quality: "Qualité", wind: "Vent" },
-  zones: {
-    start: { kicker: "01 · Ligne de départ", lead: "Développeur web indépendant et graphiste à Palma de Majorque." },
-    marina: { title: "Projets clients" },
-    chart: { title: "Ma méthode" },
-    lab: { title: "Laboratoire" },
-    signals: { title: "Contact" },
+/** Français : dictionnaire complet. */
+const fr: Dict = {
+  meta: {
+    title: "Ismael Aish Ghali · Sites web sur mesure pour les entreprises de Majorque",
+    description:
+      "Ismael Aish Ghali conçoit et développe des sites sur mesure pour les entreprises de Majorque : rapides, pensés pour le mobile et soignés dans le détail. Depuis Palma.",
   },
-  contact: { phone: "Téléphone", email: "E-mail", languagesTitle: "Je parle" },
-  editorial: { title: "Carte éditoriale", toWorld: "Retour à la crique en 3D" },
+  common: {
+    skip: "Aller au contenu",
+    close: "Fermer",
+    open: "Ouvrir",
+    visitSite: "Voir le site",
+    back: "Retour",
+    language: "Langue",
+  },
+  nav: {
+    label: "Chapitres",
+    world: "Naviguer dans la crique en 3D",
+    worldShort: "Crique 3D",
+    heading: "Cap",
+  },
+  hero: {
+    statement: "Des sites sur mesure pour les entreprises de Majorque. Rapides, pensés pour le mobile et composés avec un soin typographique, pour que vos clients vous trouvent.",
+    body: "Développeur web indépendant et graphiste à Palma. Je code depuis l'âge de 13 ans et je suis en terminale scientifique (Bachillerato de Ciencias), cap sur l'ingénierie électronique.",
+    sailing: "Loin de l'écran, je régate en dériveur et j'enseigne la voile au RCN Puerto de Pollença.",
+    cta: "Parlez-moi de votre projet",
+    secondary: "Voir les projets",
+    chartCaption: "Carte de la crique, tracée en code",
+  },
+  preloader: {
+    label: "Étalonnage des instruments",
+    steps: ["Compas", "Anémomètre", "Loch", "Carte marine", "Prêt"],
+    start: "Larguer les amarres",
+    startHint: "Appuyez sur Entrée ou cliquez pour appareiller",
+    editorial: "Retour à la carte",
+  },
+  hud: {
+    kts: "NDS",
+    hdg: "CAP",
+    twa: "TWA",
+    fps: "IPS",
+    heel: "GÎTE",
+    wind: "Vent",
+    chart: "Carte",
+    editorial: "Retour à la carte",
+    quality: "Qualité",
+    qualityLevels: { low: "Basse", med: "Moyenne", high: "Haute" },
+    audioOn: "Activer le son",
+    mute: "Couper le son",
+    unmute: "Rétablir le son",
+    arrive: "Appuyez sur E ou touchez la bouée pour ouvrir",
+    controls: "W/↑ border · A D/← → barre · S/↓ choquer · Cliquez ou glissez sur l'eau pour barrer · 1–5 pilote automatique · C carte",
+    inIrons: "Bout au vent : abattez pour reprendre de la vitesse",
+    lowFps: "La 3D est lente sur cet appareil. Baisser la qualité ou revenir à la carte ?",
+    switchLow: "Qualité basse",
+    visited: "visité",
+    autopilot: "Pilote automatique",
+  },
+  zones: {
+    start: { chapter: "Ligne de départ", title: "Ismael Aish Ghali", lead: "Développeur web et graphiste à Palma de Majorque." },
+    marina: { chapter: "Amarrage à la marina", title: "Projets clients", lead: "Des projets en ligne et en service." },
+    chart: { chapter: "Table à cartes", title: "Ma méthode", lead: "Quatre bords, un cap clair." },
+    lab: { chapter: "Établi d'électronique", title: "Laboratoire", lead: "Les outils d'aujourd'hui, et le cap vers l'ingénierie." },
+    signals: { chapter: "Pavillons de signaux", title: "Contact", lead: "Parlons de votre projet. Le plus rapide : WhatsApp." },
+  },
+  case: {
+    roles: { design: "Design", development: "Développement", publishing: "Mise en ligne" },
+    scope: "Périmètre",
+    rafa: {
+      sector: "Restauration · Majorque",
+      summary: "Un site sur mesure qui présente le restaurant avec clarté et met l'essentiel à portée de pouce sur mobile.",
+      points: ["Design et mise en page sur mesure", "Pensé pour le mobile", "En ligne et en service"],
+    },
+    desktop: "Version ordinateur",
+    mobile: "Version mobile",
+  },
+  workflow: {
+    talk: { label: "On échange", line: "Je comprends votre activité et ce que votre site doit faire." },
+    proposal: { label: "Proposition", line: "Périmètre, délai et prix fixés avant de commencer." },
+    first: { label: "Première version", line: "Une version navigable que nous relisons ensemble." },
+    publish: { label: "Mise en ligne", line: "Domaine, mise en ligne et livraison, prêt à servir." },
+  },
+  lab: {
+    webTitle: "Web",
+    designTitle: "Design",
+    design: ["UI", "Typographie", "Identité visuelle"],
+    studiesTitle: "Études",
+    studies: ["Bachillerato scientifique", "Physique", "Mathématiques"],
+    goalTitle: "Cap",
+    goal: "Ingénierie électronique : comprendre le matériel sous le logiciel.",
+  },
+  contact: {
+    whatsappCta: "M'écrire sur WhatsApp",
+    phone: "Téléphone",
+    email: "E-mail",
+    whatsapp: "WhatsApp",
+    languagesTitle: "Langues",
+    copy: "Copier",
+    copied: "Copié",
+    copyFailed: "Copie impossible",
+    formTitle: "Ou laissez-moi trois informations",
+    name: "Nom",
+    business: "Type d'activité",
+    businessHint: "Restaurant, boutique, location…",
+    need: "De quoi avez-vous besoin ?",
+    send: "Envoyer",
+    required: "Ce champ est obligatoire",
+    sending: "Envoi…",
+    sent: "Message envoyé. Merci, je vous réponds rapidement.",
+    failed: "Envoi impossible. Écrivez-moi sur WhatsApp ou par e-mail.",
+    composed: "WhatsApp s'est ouvert avec votre message : il ne reste qu'à l'envoyer.",
+    viaEmail: "Plutôt l'e-mail ? Ouvrez-le avec le même message",
+    greeting: "Bonjour Ismael",
+  },
+  flag: {
+    name: "Pavillon K (Kilo)",
+    meaning: "« Je désire communiquer avec vous »",
+    code: "Code international des signaux",
+  },
+  editorial: { toc: "Sommaire" },
+  legal: {
+    title: "Informations légales",
+    notice: "Mentions légales",
+    privacy: "Confidentialité",
+    cookies: "Cookies",
+    placeholder:
+      "Texte provisoire. Ce document est en attente de rédaction et de validation par un conseiller juridique. Il ne constitue pas une information légale en vigueur.",
+    noCookies:
+      "Brouillon technique (en attente de validation) : ce site enregistre votre langue et la qualité graphique dans le stockage local du navigateur, et ne charge aucune analyse ni publicité tierce.",
+  },
+  easter: {
+    secret: "Vous avez trouvé la balise cachée. J'ai écrit ma première ligne de code à 13 ans ; ce ne sera pas la dernière.",
+    night: "Navigation de nuit activée",
+  },
+  footer: { rights: "Design et développement : Ismael Aish Ghali." },
 };
 
 export default fr;

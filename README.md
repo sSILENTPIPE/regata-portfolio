@@ -1,6 +1,6 @@
 # Regata: portfolio of Ismael Aish Ghali
 
-An interactive regatta portfolio. You sail a dinghy through a stylized Mediterranean cove, and five buoys open five chapters. A scroll-driven **Editorial Chart Mode** carries the same content without WebGL.
+An editorial portfolio for local businesses in Mallorca, with quiet nautical details: a liquid compass in the top bar that turns to each chapter's heading (000° / 090° / 180° / 270° / 315°), a course line with waypoints 01–05, faint bathymetric contours, and Flag K by the contact form. The editorial page is the **default**. The 3D cove (sail a dinghy, five buoys, five chapters) is optional and opens from **Cala 3D** in the top bar.
 
 ```bash
 npm install
@@ -12,7 +12,7 @@ npm run build && npm start
 
 Every push to `main` runs `.github/workflows/pages.yml`. It runs `npm run build:artifact` (a static export with relative paths, so it works under `/<repo>/`) and publishes `out/` to GitHub Pages. One-time setup: **Settings → Pages → Source: GitHub Actions**. On a free plan, Pages needs the repository to be public.
 
-URL switches: `?mode=editorial` forces the reading mode. `?mode=world` forces 3D, even with reduced motion on, when WebGL is available.
+URL switch: `?mode=world` opens the 3D cove directly when WebGL is available and reduced motion is off. `#zone-marina` (etc.) glides to a chapter.
 
 ---
 
@@ -42,7 +42,10 @@ src/
 │  ├─ HUD.tsx             ← telemetry (DOM-written, 0 React renders/frame), quality, audio, hints, perf guard
 │  ├─ Inspector.tsx       ← zone / case-study panel
 │  ├─ ChartDrawer.tsx     ← nautical chart: live boat, zones, logbook ticks, autopilot
-│  ├─ EditorialMode.tsx   ← scroll-driven fallback (also kept sr-only in 3D mode for SR + crawlers)
+│  ├─ EditorialMode.tsx   ← the default page (also kept sr-only in 3D mode for SR + crawlers)
+│  ├─ Instruments.tsx     ← ambient compass, course line, glideTo
+│  ├─ ChartArt.tsx        ← contour + compass-rose SVG symbols, backdrops, hero vignette
+│  ├─ FlagK.tsx / ContactForm.tsx
 │  ├─ ZoneContent.tsx     ← THE content, rendered by both Inspector and Editorial mode
 │  ├─ Toasts.tsx, ui.tsx  ← easter-egg toasts, spring HudButton, LocaleSwitcher
 └─ app/
@@ -96,18 +99,20 @@ Per-frame values (KTS, HDG, TWA, FPS, position) go through a separate telemetry 
 | Slot | Now | Upgrade path |
 |---|---|---|
 | Dinghy hull | lofted `BufferGeometry` in `boat.ts` | A ~30 kB Draco `.glb` (one ILCA/Optimist-style hull, ≤3k tris). Load with `GLTFLoader` + `DRACOLoader` in `Engine.init()` and keep the `Dinghy` group API. Sail stays procedural (flutter shader). |
-| Restaurante Rafa visual | gradient placeholder card in `ZoneContent.tsx` | Real screenshot → `public/cases/rafa.webp` (1600×900, ~120 kB) via `next/image`. **Get client permission first.** |
+| Portrait | chart vignette in the hero | Add `public/portrait.webp` (4:5, about 1000×1250), then set `profile.portrait = { src: "portrait.webp", width, height }`. |
+| Restaurante Rafa screenshots | typographic cover in desktop + phone frames | Add `public/cases/rafa-desktop.webp` (16:10) and `rafa-mobile.webp` (9:19.5), then set `shots` on the case study. **Get client permission first.** To add more case studies, extend `caseStudies` and `case.<id>` in each dictionary. |
+| Contact form | composes the message in WhatsApp (plus an email link) | Set `profile.contact.formEndpoint` to a JSON form endpoint (e.g. Formspree). The form then reports sent/failed from the server's answer. |
 | Zone landmarks | primitive groups in `world.ts` | Optional low-poly `.glb` kit, one file per landmark. Only worth it if a 3D artist is involved. |
 | Terrain | analytic height field | Keep procedural. Collisions, chart drawer and water shallows all read `height.ts`. |
 | Audio | procedural Web Audio | Optional 20–30 s looped `.ogg` ambience, still opt-in and muted by default. |
 | OG image | none | `app/opengraph-image.tsx` (1200×630), rendered from the editorial hero. |
 
-## 3. Content honesty: still pending
+## 3. Content honesty: to confirm
 
-- `profile.ts › caseStudies[0].pending`: year, results, and testimonial for Restaurante Rafa render as **"Pendiente de confirmar"** until confirmed.
-- `labBench.electronicsProjects` is empty, so the Lab shows a reserved slot. Add real projects only.
-- `labBench.web/design/studies`: **review this list**. The web list is the stack this site uses.
-- `ar.ts` and `fr.ts` are **stubs**. The Arabic stub needs native review. Untranslated keys fall back to English, and `dir="auto"` keeps punctuation correct inside RTL.
+- No "pending" labels are shown anywhere. Unconfirmed facts are left out of `profile.ts` and the dictionaries.
+- Restaurante Rafa scope points ("Diseño y maquetación a medida", "Adaptada a móvil", "Publicada y en uso"): **confirm with Ismael**.
+- `labBench.web` and `lab.design / lab.studies` in each dictionary: review the lists.
+- All five dictionaries are complete. **Arabic (`ar.ts`) needs a native speaker's review.**
 - Legal pages contain **no compliance claims**: no RGPD/LSSI statements, NIF, or registry data. Each section says `[PENDIENTE: texto a redactar y validar por asesor legal]`.
 - `layout.tsx › metadataBase` comes from `NEXT_PUBLIC_SITE_URL` (the Pages workflow sets it) and falls back to `https://example.com`.
 
@@ -120,11 +125,12 @@ Checked in this build (headless Chromium, SwiftShader):
 - [x] `npm run build` passes (type-check + lint + SSG of `/` and the 3 legal pages)
 - [x] 3D flow: preloader → intro → sail (WASD) → `C` chart → `2` autopilot arrives and opens the Marina inspector. No page errors.
 - [x] Touch drag-steering on a Pixel 7 viewport
-- [x] `prefers-reduced-motion: reduce` → Editorial mode, no `<canvas>` mounted
+- [x] Editorial page by default; no `<canvas>` mounted until **Cala 3D** is chosen
 - [x] WebGL disabled (`--disable-webgl --disable-3d-apis`) → Editorial mode. The "back to 3D" button is hidden.
 - [x] `ar` → `<html dir="rtl" lang="ar">`, inspector mirrors to the left, camera framing mirrors
 - [x] `?mode=editorial` on iPhone 13 viewport, Catalan
-- [x] Lighthouse 12 on `/?mode=editorial`: **Perf 93 · A11y 100 · Best practices 100 · SEO 100**
+- [x] Redesign: compass headings, course-line glide + focus, form validation, copy buttons, Arabic RTL, 390px with no overflow, 3D from the top bar; zero console errors
+- [x] Lighthouse 12 (mobile, simulated slow 4G): **Perf 87 · A11y 100 · Best practices 100 · SEO 100**
 
 Still to do on real hardware:
 

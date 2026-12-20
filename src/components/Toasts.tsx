@@ -31,7 +31,7 @@ export function Toasts() {
       <AnimatePresence>
         {msg && (
           <motion.p key={msg} initial={{ y: -20, opacity: 0, scale: 0.95 }} animate={{ y: 0, opacity: 1, scale: 1 }} exit={{ y: -20, opacity: 0 }} transition={spring}
-            className="glass max-w-md rounded-2xl px-5 py-3 text-center text-sm">
+            className="glass text-paper max-w-md rounded-2xl px-5 py-3 text-center text-sm">
             {msg}
           </motion.p>
         )}

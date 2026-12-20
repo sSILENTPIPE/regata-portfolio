@@ -35,7 +35,7 @@ export function Preloader() {
 
   useEffect(() => {
     if (phase !== "loading" || progress < 1) return;
-    const wait = Math.max(0, 1300 - (performance.now() - mounted.current));
+    const wait = Math.max(0, 350 - (performance.now() - mounted.current));
     const id = setTimeout(() => dispatch({ type: "LOADED" }), wait);
     return () => clearTimeout(id);
   }, [phase, progress]);
@@ -54,7 +54,7 @@ export function Preloader() {
       {visible && (
         <motion.div
           key="preloader"
-          className="fixed inset-0 z-40 grid place-items-center bg-ink/70 backdrop-blur-[2px]"
+          className="theme-dark text-paper fixed inset-0 z-40 grid place-items-center bg-night/70 backdrop-blur-[2px]"
           initial={{ opacity: 1 }}
           exit={{ opacity: 0, transition: { duration: 0.8 } }}
         >
@@ -111,7 +111,7 @@ export function Preloader() {
                     whileTap={{ scale: 0.95 }}
                     transition={spring}
                     onClick={() => dispatch({ type: "START" })}
-                    className="rounded-full bg-paper px-8 py-3 font-medium text-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-signal"
+                    className="rounded-full bg-paper px-8 py-3 font-medium text-night focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-signal"
                   >
                     {t.preloader.start} <span aria-hidden>⛵</span>
                   </motion.button>

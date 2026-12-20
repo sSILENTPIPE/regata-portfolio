@@ -1,6 +1,9 @@
 /**
  * App state machine.
  *
+ * The editorial chart is the DEFAULT phase (rendered on the server, readable at the first
+ * pixel). The 3D cove is opt-in: EXIT_EDITORIAL starts the engine.
+ *
  *            LOADED              START
  *  loading ───────────▶ intro ───────────▶ explore ◀──┐
  *     │                   │                  │  ▲     │ CLOSE_INSPECTOR
@@ -59,7 +62,7 @@ export type Action =
   | { type: "SECRET_FOUND" };
 
 export const initialState: AppState = {
-  phase: "loading",
+  phase: "editorial",
   inspecting: null,
   activeZone: null,
   visited: [],

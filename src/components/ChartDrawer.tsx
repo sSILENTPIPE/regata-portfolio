@@ -100,7 +100,7 @@ export function ChartDrawer() {
                   >
                     <span className="grid size-8 shrink-0 place-items-center rounded-full font-mono text-sm" style={{ background: z.buoyColor }}>{z.flag}</span>
                     <span className="min-w-0 flex-1">
-                      <span className="block font-mono text-[10px] uppercase tracking-widest text-ink/50">{t.zones[z.id].kicker}</span>
+                      <span className="block font-mono text-[10px] uppercase tracking-widest text-ink/60">{`0${z.index} · ${t.zones[z.id].chapter}`}</span>
                       <span className="block truncate font-display text-xl">{t.zones[z.id].title}</span>
                     </span>
                     {visited.includes(z.id) && <span className="font-mono text-[10px] text-ink/50" title={t.hud.visited}>✓</span>}

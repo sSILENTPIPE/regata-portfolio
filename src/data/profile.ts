@@ -4,8 +4,8 @@
  * translated; this file holds identifiers, links and numbers.
  *
  * RULE: do not add client names, metrics, testimonials or certifications
- * that have not been confirmed by Ismael. Use `pending: true` for anything
- * that still needs confirmation; the UI renders those as visible placeholders.
+ * that have not been confirmed by Ismael. Unconfirmed fields are simply left
+ * out: the UI never shows "pending" labels, it only renders what exists here.
  */
 
 export type LocaleCode = "es" | "ca" | "en" | "ar" | "fr";
@@ -21,7 +21,16 @@ export interface Profile {
     phoneE164: string;
     email: string;
     whatsapp: string;
+    /**
+     * Optional form service endpoint (e.g. Formspree) that accepts a JSON POST.
+     * Without it, the contact form composes the message in WhatsApp (or email).
+     */
+    formEndpoint?: string;
   };
+  /** Optional portrait, relative to /public (e.g. "portrait.webp"). Without it the hero shows a chart vignette. */
+  portrait?: { src: string; width: number; height: number };
+  /** Coordinates shown as quiet editorial margin notes. */
+  places: { name: string; coords: string }[];
   languages: { code: string; native: string; dir: "ltr" | "rtl" }[];
   sailing: { club: string; clubShort: string; location: string };
 }
@@ -44,6 +53,10 @@ export const profile: Profile = {
     { code: "ar", native: "العربية", dir: "rtl" },
     { code: "fr", native: "Français", dir: "ltr" },
   ],
+  places: [
+    { name: "Palma de Mallorca", coords: "39°34′N 002°39′E" },
+    { name: "Port de Pollença", coords: "39°54′N 003°04′E" },
+  ],
   sailing: {
     club: "Real Club Náutico Puerto de Pollença",
     clubShort: "RCN Puerto de Pollença",
@@ -51,16 +64,19 @@ export const profile: Profile = {
   },
 };
 
-/** Verified client work. Extend only with confirmed projects. */
+/** Verified client work. Extend only with confirmed projects; copy lives in i18n under `case.<id>`. */
 export interface CaseStudy {
-  id: string;
+  id: "rafa";
   client: string;
   url: string;
   urlDisplay: string;
   /** Role keys resolved through i18n: `case.roles.<key>` */
   roles: ("design" | "development" | "publishing")[];
-  /** Fields still to be confirmed with the client are flagged so the UI shows them as placeholders. */
-  pending: { year: boolean; results: boolean; testimonial: boolean };
+  /**
+   * Optional screenshots, relative to /public (e.g. "cases/rafa-desktop.webp").
+   * Desktop 16:10, mobile 9:19.5. Without them the frames show a typographic cover.
+   */
+  shots?: { desktop?: string; mobile?: string };
 }
 
 export const caseStudies: CaseStudy[] = [
@@ -70,7 +86,6 @@ export const caseStudies: CaseStudy[] = [
     url: "https://rafarestaurante.com",
     urlDisplay: "rafarestaurante.com",
     roles: ["design", "development", "publishing"],
-    pending: { year: true, results: true, testimonial: true },
   },
 ];
 
@@ -102,23 +117,17 @@ export const zones: ZoneDef[] = [
 /** Hidden easter-egg mark, not listed on the chart. */
 export const secretMark = { position: [-46, 118] as [number, number], radius: 9 };
 
-/** Workflow steps shown at the Chart Table. Labels are fixed by the brief (Spanish). */
-export const workflow = [
-  { key: "talk", label: "Hablamos" },
-  { key: "proposal", label: "Propuesta" },
-  { key: "first", label: "Primera versión" },
-  { key: "publish", label: "Publicación" },
-] as const;
+/** Workflow steps shown at the Chart Table; labels and lines live in i18n under `workflow.<key>`. */
+export const workflow = ["talk", "proposal", "first", "publish"] as const;
+
+/** True compass heading for each chapter: drives the ambient compass in editorial mode. */
+export const headings: Record<ZoneId, number> = { start: 0, marina: 90, chart: 180, lab: 270, signals: 315 };
 
 /**
  * Lab-bench toolkit. Web entries are the stack this very site is built with.
- * Electronics projects are intentionally empty until Ismael confirms real ones;
- * the UI renders a "pending" slot instead of invented projects.
- * EDIT THIS LIST to match reality before launch.
+ * EDIT THIS LIST to match reality.
  */
 export const labBench = {
   web: ["HTML", "CSS", "JavaScript", "TypeScript", "React", "Next.js", "Tailwind", "Three.js"],
-  design: ["UI", "Tipografía", "Identidad visual"],
-  studies: ["Física", "Matemáticas"],
-  electronicsProjects: [] as { title: string; note: string }[],
 };
+// Design skills and school subjects are words, so they live in i18n (`lab.design`, `lab.studies`).

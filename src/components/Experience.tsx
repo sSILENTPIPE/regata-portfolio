@@ -11,6 +11,7 @@ import { Inspector } from "./Inspector";
 import { ChartDrawer } from "./ChartDrawer";
 import { EditorialMode } from "./EditorialMode";
 import { Toasts } from "./Toasts";
+import { ChartDefs } from "./ChartArt";
 
 const KONAMI = ["ArrowUp", "ArrowUp", "ArrowDown", "ArrowDown", "ArrowLeft", "ArrowRight", "ArrowLeft", "ArrowRight", "KeyB", "KeyA"];
 
@@ -35,9 +36,10 @@ export function Experience() {
       if (nav === "ca" || nav === "en" || nav === "fr" || nav === "ar") dispatch({ type: "SET_LOCALE", locale: nav });
       dispatch({ type: "SET_QUALITY", quality: detectQuality() });
     }
-    const params = new URLSearchParams(location.search);
-    const reason = params.get("mode") === "editorial" ? "user" : detectEditorialReason();
-    if (reason) dispatch({ type: "FORCE_EDITORIAL", reason });
+    // the editorial page is the default; the 3D cove opens on request (top bar, or ?mode=world)
+    const reason = detectEditorialReason();
+    if (reason === "no-webgl") dispatch({ type: "FORCE_EDITORIAL", reason });
+    else if (new URLSearchParams(location.search).get("mode") === "world" && reason !== "reduced-motion") dispatch({ type: "EXIT_EDITORIAL" });
     const mq = matchMedia("(prefers-reduced-motion: reduce)");
     const onMq = () => mq.matches && getState().phase !== "editorial" && dispatch({ type: "FORCE_EDITORIAL", reason: "reduced-motion" });
     mq.addEventListener("change", onMq);
@@ -109,8 +111,9 @@ export function Experience() {
 
   return (
     <>
+      <ChartDefs />
       {worldActive && (
-        <div className="fixed inset-0 bg-ink">
+        <div className="fixed inset-0 bg-night">
           <canvas ref={canvasRef} className="block size-full touch-none" aria-hidden />
         </div>
       )}
