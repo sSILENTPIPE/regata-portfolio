@@ -8,7 +8,7 @@ const SPEED = 38; // px / s at full way
 const COPIES = 6; // two identical halves of three runs each: enough for 2560px screens with one project
 
 /**
- * A slow ribbon of client work: "Restaurante Rafa / Mallorca / Web y UI / 2025 /".
+ * A slow ribbon of client work: "Restaurante Rafa / Mallorca / 2025 / Web y UI /".
  * Driven by rAF (not a CSS animation) so hover and focus ease it to a stop like a boat
  * losing way, then pick it back up. Frozen entirely when Sound & motion is off, and idle
  * while off-screen. New projects in `projects` join the ribbon automatically.
@@ -58,8 +58,8 @@ export function Marquee({ t }: { t: Dict }) {
   const run = projects.flatMap((p) => [
     { key: `${p.id}-c`, text: p.client, id: p.id, strong: true },
     { key: `${p.id}-p`, text: p.place },
-    { key: `${p.id}-d`, text: t.case[p.copyKey].discipline },
     { key: `${p.id}-y`, text: String(p.year) },
+    { key: `${p.id}-d`, text: t.case[p.copyKey].discipline },
   ]);
 
   return (
@@ -79,7 +79,7 @@ export function Marquee({ t }: { t: Dict }) {
       >
         <ul className="sr-only">
           {projects.map((p) => (
-            <li key={p.id} dir="auto">{`${p.client} / ${p.place} / ${t.case[p.copyKey].discipline} / ${p.year}`}</li>
+            <li key={p.id} dir="auto">{`${p.client} / ${p.place} / ${p.year} / ${t.case[p.copyKey].discipline}`}</li>
           ))}
         </ul>
         <div ref={track} aria-hidden className="flex w-max whitespace-nowrap will-change-transform">

@@ -4,6 +4,7 @@ import { useT } from "@/i18n";
 import { dispatch, getState } from "@/state/machine";
 import { portfolio, usePortfolio, type DrawerId } from "@/context/PortfolioStateContext";
 import { uiTick } from "@/lib/uiSound";
+import { Odometer, Roll } from "@/components/motion/primitives";
 import { LocaleSwitcher } from "../ui";
 import { AmbientCompass, glideTo } from "../Instruments";
 import { MallorcaClock } from "./MallorcaClock";
@@ -17,7 +18,7 @@ function SectionCounter() {
   return (
     <span className="font-mono text-[11px] tabular-nums text-ink" aria-live="polite" dir="ltr">
       <span className="sr-only">{t.chrome.section} </span>
-      <span className="text-kilo-ink">{section}</span>
+      <Odometer value={section} className="text-kilo-ink" />
       <span className="text-ink-muted"> / {String(zones.length).padStart(2, "0")}</span>
     </span>
   );
@@ -44,7 +45,7 @@ function DrawerTrigger({ drawer, label }: { drawer: Exclude<DrawerId, "none">; l
       }}
       className={`hairline-link text-[13px] transition-colors duration-500 ${open ? "is-underlined text-ink" : "text-ink-muted hover:text-ink"}`}
     >
-      {label}
+      <Roll>{label}</Roll>
     </button>
   );
 }
@@ -60,7 +61,7 @@ function ModeSwitch({ mode }: { mode: Mode }) {
       className="inline-flex h-8 items-center gap-2 rounded-full border border-rule px-3.5 text-[12px] text-ink transition-colors duration-500 hover:border-ink/40"
     >
       <span aria-hidden className="size-1.5 rounded-full bg-kilo" />
-      {mode === "page" ? t.nav.worldShort : t.hud.editorial}
+      <Roll>{mode === "page" ? t.nav.worldShort : t.hud.editorial}</Roll>
       {mode === "page" && <span className="sr-only"> — {t.nav.world}</span>}
     </button>
   );
@@ -118,8 +119,15 @@ function LightsToggle() {
   const toggle = () => {
     uiTick("toggle");
     const doc = document as Document & { startViewTransition?: (cb: () => void) => unknown };
-    if (doc.startViewTransition && getState().soundAndMotion === "on") doc.startViewTransition(() => portfolio.toggleLights());
-    else portfolio.toggleLights();
+    const motion = getState().soundAndMotion === "on";
+    if (motion && doc.startViewTransition) doc.startViewTransition(() => portfolio.toggleLights());
+    else if (motion) {
+      // no View Transitions: a 0.45 s colour transition, scoped to this moment only
+      const root = document.documentElement;
+      root.classList.add("lights-fading");
+      portfolio.toggleLights();
+      window.setTimeout(() => root.classList.remove("lights-fading"), 500);
+    } else portfolio.toggleLights();
   };
   return (
     <button
@@ -143,7 +151,9 @@ function LightsToggle() {
           <path d="M11.5 10.6A5 5 0 0 1 5.4 4.5a5 5 0 1 0 6.1 6.1Z" fill="var(--color-kilo)" stroke="none" />
         )}
       </svg>
-      <span className="hidden sm:inline">{label}</span>
+      <span className="hidden sm:inline-flex">
+        <Roll>{label}</Roll>
+      </span>
     </button>
   );
 }
@@ -169,7 +179,9 @@ function MotionToggle() {
         <path d="M1.5 8c1.6-2.6 3.2-2.6 4.8 0s3.2 2.6 4.8 0 2.4-2 3.4-1" />
         {!on && <line x1="2" y1="14" x2="14" y2="2" stroke="var(--color-regatta)" />}
       </svg>
-      <span className="hidden sm:inline">{label}</span>
+      <span className="hidden sm:inline-flex">
+        <Roll>{label}</Roll>
+      </span>
     </button>
   );
 }

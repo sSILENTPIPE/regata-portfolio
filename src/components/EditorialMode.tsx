@@ -67,16 +67,18 @@ export function EditorialMode({ hidden }: { hidden: boolean }) {
               id={`zone-${z.id}`}
               aria-labelledby={isHero ? "hero-title" : undefined}
               aria-label={isHero ? undefined : t.zones[z.id].title}
-              className={`relative isolate border-b border-rule last:border-b-0 ${isHero ? "pb-20 pt-14 md:pb-28 md:pt-20" : "py-24 md:py-36"}`}
+              className={`relative isolate border-b border-rule last:border-b-0 ${isHero ? "pb-20 pt-14 md:flex md:min-h-[calc(100dvh-6.25rem)] md:flex-col md:justify-center md:py-10" : "py-24 md:py-36"}`}
             >
               {(z.id === "chart" || z.id === "signals") && <ChartBackdrop rose={z.id === "chart"} />}
               {isHero ? (
-                <div className="grid items-end gap-12 md:grid-cols-12 md:gap-10">
-                  <div className="md:col-span-8">
+                // viewport-locked stage on desktop: the hero fills the space between the two bars
+                // (grows rather than overflows on short screens); 65 / 35 split
+                <div className="grid gap-12 md:grid-cols-[minmax(0,65fr)_minmax(0,35fr)] md:items-stretch md:gap-10">
+                  <div className="flex flex-col justify-center">
                     <ChapterHeader zone="start" t={t} />
                     <ZoneContent zone="start" t={t} onNavigate={glideTo} heroAs="h1" />
                   </div>
-                  <div className="md:col-span-4">
+                  <div className="md:py-2">
                     {profile.portrait ? (
                       <figure className="overflow-hidden rounded-[3px] border border-rule">
                         {/* eslint-disable-next-line @next/next/no-img-element -- static export */}

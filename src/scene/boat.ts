@@ -9,6 +9,7 @@ import {
   deckY,
   COCKPIT,
   waterlineV,
+  WATERLINE_Y,
   buildHull,
   buildDeck,
   buildCockpit,
@@ -18,13 +19,14 @@ import {
   gasket,
 } from "@/three/ilcaGeometry";
 import { hullTextures, deckTextures, nonSkidTextures, sparTextures } from "@/three/ilcaTextures";
-import { buildSail, Telltales, SAIL, chordAt, type SailParams, type SailUniforms } from "@/three/ilcaSail";
+import { buildSail, Telltales, SAIL, chordAt, sailY, type SailParams, type SailUniforms } from "@/three/ilcaSail";
 
 /**
- * ILCA / Laser single-hander (4.23 m) and its sailing physics.
+ * ILCA 7 single-hander, sailed by an autopilot helm (no crew model), and its physics.
  * Convention: heading 0 = north (−z), clockwise positive. Forward = (sin h, −cos h).
- * Model space is metres, y up, bow at −z, starboard +x; the root is scaled 1.35 so the boat
- * reads at the scale of the cove.
+ * Model space is metres at 1:1, y up, bow at −z, starboard +x. Class dimensions:
+ * LOA 4.23, LWL 3.81, beam 1.39, draft 0.79 (board down), mast 6.46 (lower 2.86, Ø 64 mm),
+ * boom 2.74, sail luff 5.13 / foot 2.74 / leech 5.57 / 7.06 m².
  */
 
 export const wrapPi = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -50,8 +52,17 @@ export interface BoatInput {
 /* ------------------------------------------------------------------ fixed positions */
 
 const MAST_Z = -0.95;
-const BOOM_Y = 0.92;
+const MAST_LEN = 6.46; // assembled
+const MAST_LOWER = 2.86;
+const MAST_R = 0.032; // Ø 64 mm
+const STEP_DEPTH = 0.3; // mast foot sits in the deck tube
+const BOOM_Y = 0.92; // gooseneck height
 const BOOM_LEN = 2.74;
+/** The ILCA's foot rises aft (see SAIL.rise): the boom follows it, cocked up ≈5.7°. */
+const BOOM_SLOPE = SAIL.rise / SAIL.foot;
+const boomY = (z: number) => BOOM_Y + z * BOOM_SLOPE;
+const BOOM_END_Z = BOOM_LEN / Math.hypot(1, BOOM_SLOPE);
+const DRAFT = 0.79; // board down, below the waterline
 const BOARD_Z = -0.47; // daggerboard leading edge
 const RUDDER_Z = LOA / 2 + 0.06; // rudder stock axis, just aft of the transom
 const TILLER_LEN = 0.95;
@@ -116,8 +127,6 @@ export class Dinghy {
   private boom = new THREE.Group();
   private rudder = new THREE.Group();
   private stick = new THREE.Group();
-  private sailor = new THREE.Group();
-  private sailorUpper = new THREE.Group();
   private sail: { mesh: THREE.Mesh; uniforms: SailUniforms };
   private telltales = new Telltales();
   private mainsheet: Rope;
@@ -125,8 +134,8 @@ export class Dinghy {
   private vang: Rope[] = [];
   private contact: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
   private travellerBlock: THREE.Object3D;
-  private boomEndBlock = V(0, BOOM_Y - 0.04, BOOM_LEN - 0.12);
-  private boomMidBlock = V(0, BOOM_Y - 0.04, 1.35);
+  private boomEndBlock = V(0, boomY(BOOM_END_Z - 0.12) - 0.04, BOOM_END_Z - 0.12);
+  private boomMidBlock = V(0, boomY(1.35) - 0.04, 1.35);
   private ratchet = V(0, COCKPIT.floor(tAt(0.95)) + 0.12, 0.95);
 
   pos = new THREE.Vector2(0, 14);
@@ -144,6 +153,11 @@ export class Dinghy {
   private over = 0;
   private under = 0;
   private sheetSlack = 0.3;
+  /** Autopilot helm: the course it holds, the tiller angle it actually has, and yaw from the swell. */
+  private holdHeading: number | null = null;
+  private helm = 0;
+  private yawRate = 0;
+  private stickSide = 1;
   private tmp = [V(0, 0, 0), V(0, 0, 0), V(0, 0, 0)];
 
   constructor() {
@@ -215,7 +229,7 @@ export class Dinghy {
 
     /* daggerboard: trunk gasket on deck, foil through the slot, handle on top */
     const boardDeck = deckAt(BOARD_Z + 0.15);
-    const board = mesh(buildFoil({ chordRoot: 0.3, chordTip: 0.28, span: 0.2 + boardDeck + 0.95, thickness: 0.09, rings: 8 }), foilMat);
+    const board = mesh(buildFoil({ chordRoot: 0.3, chordTip: 0.28, span: 0.2 + boardDeck - (WATERLINE_Y - DRAFT), thickness: 0.09, rings: 8 }), foilMat);
     board.position.set(0, boardDeck + 0.2, BOARD_Z);
     const boardGasket = mesh(gasket(0.06, 0.34, 0.02, 0.012), rubber, false);
     boardGasket.position.set(0, boardDeck + 0.002, BOARD_Z + 0.15);
@@ -240,32 +254,33 @@ export class Dinghy {
     blade.position.set(0, 0.0, -0.015);
     const tiller = mesh(rod(V(0, 0.26, 0.04), V(0, 0.31, -TILLER_LEN), 0.019, 0.016), new THREE.MeshStandardMaterial({ color: "#6E4F33", roughness: 0.55 }));
     this.stick.position.set(0, 0.31, -TILLER_LEN + 0.02);
-    const stickRod = mesh(rod(V(0, 0, 0), V(0, 1.1, 0), 0.011), darkAlu);
-    const grip = mesh(rod(V(0, 0.78, 0), V(0, 1.1, 0), 0.019), foam);
+    const stickRod = mesh(rod(V(0, 0, 0), V(0, 0.9, 0), 0.011), darkAlu);
+    const grip = mesh(rod(V(0, 0.64, 0), V(0, 0.9, 0), 0.019), foam);
     const joint = mesh(new THREE.SphereGeometry(0.02, 10, 8), rubber);
     this.stick.add(stickRod, grip, joint);
     this.rudder.add(head, blade, tiller, this.stick);
 
     /* mast: two-piece, tapered top section, sleeve at the joint, deck collar, cap */
     const mastDeck = deckAt(MAST_Z);
+    const mFoot = mastDeck - STEP_DEPTH, mJoint = mFoot + MAST_LOWER, mTop = mFoot + MAST_LEN;
     const mast = new THREE.Group();
     mast.position.set(0, 0, MAST_Z);
     mast.add(
-      mesh(rod(V(0, mastDeck - 0.15, 0), V(0, 2.9, 0), 0.032, 0.032, 16), spar),
-      mesh(rod(V(0, 2.82, 0), V(0, 6.3, 0), 0.026, 0.021, 16), spar),
-      mesh(rod(V(0, 2.84, 0), V(0, 2.93, 0), 0.0345, 0.0345, 16), darkAlu),
-      mesh(rod(V(0, 6.3, 0), V(0, 6.34, 0), 0.022, 0.016, 12), blockMat)
+      mesh(rod(V(0, mFoot, 0), V(0, mJoint, 0), MAST_R, MAST_R, 16), spar),
+      mesh(rod(V(0, mJoint - 0.08, 0), V(0, mTop - 0.03, 0), 0.0255, 0.019, 16), spar),
+      mesh(rod(V(0, mJoint - 0.02, 0), V(0, mJoint + 0.07, 0), MAST_R + 0.0025, MAST_R + 0.0025, 16), darkAlu),
+      mesh(rod(V(0, mTop - 0.03, 0), V(0, mTop, 0), 0.02, 0.015, 12), blockMat)
     );
-    const collar = mesh(new THREE.TorusGeometry(0.04, 0.012, 8, 24), rubber, false);
+    const collar = mesh(new THREE.TorusGeometry(MAST_R + 0.008, 0.012, 8, 24), rubber, false);
     collar.rotation.x = Math.PI / 2;
     collar.position.set(0, mastDeck + 0.006, 0);
     mast.add(collar);
 
     /* boom group pivots on the mast axis */
     this.boom.position.set(0, 0, MAST_Z);
-    const boomBar = mesh(rod(V(0, BOOM_Y, 0.04), V(0, BOOM_Y, BOOM_LEN), 0.028, 0.028, 14), spar);
-    const capF = mesh(rod(V(0, BOOM_Y, 0.02), V(0, BOOM_Y, 0.06), 0.03), blockMat);
-    const capA = mesh(rod(V(0, BOOM_Y, BOOM_LEN - 0.01), V(0, BOOM_Y, BOOM_LEN + 0.04), 0.03, 0.026), blockMat);
+    const boomBar = mesh(rod(V(0, boomY(0.04), 0.04), V(0, boomY(BOOM_END_Z), BOOM_END_Z), 0.028, 0.028, 14), spar);
+    const capF = mesh(rod(V(0, boomY(0.02), 0.02), V(0, boomY(0.06), 0.06), 0.03), blockMat);
+    const capA = mesh(rod(V(0, boomY(BOOM_END_Z - 0.01), BOOM_END_Z - 0.01), V(0, boomY(BOOM_END_Z + 0.04), BOOM_END_Z + 0.04), 0.03, 0.026), blockMat);
     const goose = mesh(new THREE.BoxGeometry(0.05, 0.07, 0.07), darkAlu);
     goose.position.set(0, BOOM_Y, 0.0);
     const blockAt = (p: THREE.Vector3) => {
@@ -280,7 +295,7 @@ export class Dinghy {
     };
     this.boom.add(boomBar, capF, capA, goose, blockAt(this.boomEndBlock), blockAt(this.boomMidBlock));
     // vang: 4-part tackle from the mast base to a third of the way along the boom
-    const vA = V(0, mastDeck + 0.14, 0.05), vB = V(0, BOOM_Y - 0.05, 0.62);
+    const vA = V(0, mastDeck + 0.14, 0.05), vB = V(0, boomY(0.62) - 0.05, 0.62);
     this.boom.add(blockAt(vA), blockAt(vB));
     for (let i = 0; i < 4; i++) {
       const r = new Rope(2, rope);
@@ -291,11 +306,15 @@ export class Dinghy {
     }
     // outhaul: clew → boom end sheave → forward along the boom to the gooseneck cleat
     const out = new Rope(12, rope);
-    out.set([V(0, SAIL.y0 + 0.01, SAIL.luffZ + chordAt(0) - 0.02), V(0, BOOM_Y + 0.03, BOOM_LEN - 0.01), V(0.03, BOOM_Y + 0.0, 0.25), V(0.03, BOOM_Y - 0.06, 0.1)], 0.01);
+    const clewZ = SAIL.luffZ + chordAt(0);
+    out.set([V(0, sailY(1, 0) + 0.01, clewZ - 0.02), V(0, boomY(BOOM_END_Z) + 0.03, BOOM_END_Z - 0.01), V(0.03, boomY(0.25), 0.25), V(0.03, BOOM_Y - 0.06, 0.1)], 0.01);
+    // clew tie-down: a short lashing from the clew cringle round the boom
+    const tie = new Rope(6, rope);
+    tie.set([V(0.01, sailY(1, 0), clewZ - 0.03), V(0.03, boomY(clewZ - 0.05) - 0.03, Math.min(clewZ - 0.05, BOOM_END_Z)), V(-0.03, boomY(clewZ - 0.05) - 0.03, Math.min(clewZ - 0.05, BOOM_END_Z)), V(-0.01, sailY(1, 0), clewZ - 0.03)], 0);
     // cunningham: tack cringle down to the deck
     const cun = new Rope(6, ropeRed);
     cun.set([V(0, SAIL.y0 + 0.2, SAIL.luffZ + 0.03), V(0.02, mastDeck + 0.3, 0.06), V(0.04, mastDeck + 0.08, 0.1)], 0.02);
-    this.boom.add(out.line, cun.line);
+    this.boom.add(out.line, cun.line, tie.line);
 
     this.sail = buildSail();
     this.boom.add(this.sail.mesh, this.telltales.group);
@@ -314,57 +333,19 @@ export class Dinghy {
 
     /* contact shadow on the water, under the boat (root space: not heeled) */
     this.contact = new THREE.Mesh(
-      new THREE.PlaneGeometry(1.7, 4.7),
+      new THREE.PlaneGeometry(1.55, 4.6),
       new THREE.MeshBasicMaterial({ map: contactShadowTexture(), transparent: true, opacity: 0.32, depthWrite: false, color: "#0a1a24" })
     );
     this.contact.rotation.x = -Math.PI / 2;
-    this.contact.position.y = -0.127;
+    this.contact.position.y = WATERLINE_Y + 0.003;
     this.contact.renderOrder = 1;
 
-    this.buildSailor();
-
-    this.hullGroup.add(hull, deck, walls, floor, lip, drain, strap, board, boardGasket, handle, this.rudder, mast, this.boom, this.bridle.line, travellerGroup, this.mainsheet.line, ratchet, this.sailor);
+    this.hullGroup.add(hull, deck, walls, floor, lip, drain, strap, board, boardGasket, handle, this.rudder, mast, this.boom, this.bridle.line, travellerGroup, this.mainsheet.line, ratchet);
     this.root.add(this.hullGroup, this.contact);
-    this.root.scale.setScalar(1.35);
     this.root.name = "dinghy";
   }
 
-  /** A hiking sailor, modelled for the starboard side and mirrored with scale.x. */
-  private buildSailor() {
-    const skin = new THREE.MeshStandardMaterial({ color: "#C99A7A", roughness: 0.7 });
-    const top = new THREE.MeshStandardMaterial({ color: "#1F3A4D", roughness: 0.75 });
-    const vest = new THREE.MeshStandardMaterial({ color: "#9E3B2B", roughness: 0.7 });
-    const hikers = new THREE.MeshStandardMaterial({ color: "#2B2F36", roughness: 0.8 });
-    const cap = new THREE.MeshStandardMaterial({ color: "#F3F1EA", roughness: 0.6 });
-    const limb = (a: THREE.Vector3, b: THREE.Vector3, r: number, m: THREE.Material) => {
-      const o = new THREE.Mesh(rod(a, b, r, r * 0.85, 8), m);
-      o.castShadow = true;
-      return o;
-    };
-    // legs: hip on the sheer, knees over the side deck, feet under the strap
-    const hip = V(0, 0, 0), knee = V(-0.34, 0.1, -0.12), foot = V(-0.6, -0.12, -0.18);
-    this.sailor.add(limb(hip, knee, 0.065, hikers), limb(knee, foot, 0.05, hikers));
-    const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.15, 0.36, 4, 10), top);
-    torso.position.y = 0.32;
-    torso.scale.set(1, 1, 0.75);
-    const pfd = new THREE.Mesh(new THREE.CapsuleGeometry(0.165, 0.2, 4, 10), vest);
-    pfd.position.y = 0.38;
-    pfd.scale.set(1, 1, 0.8);
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.1, 14, 10), skin);
-    head.position.y = 0.72;
-    const visor = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.11, 0.06, 14, 1, false), cap);
-    visor.position.y = 0.78;
-    const brim = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.012, 0.1), cap);
-    brim.position.set(0, 0.76, -0.12);
-    // arms: forward hand on the mainsheet, aft hand on the tiller extension
-    const sh = V(0, 0.52, 0);
-    this.sailorUpper.add(torso, pfd, head, visor, brim, limb(sh, V(-0.18, 0.24, -0.32), 0.04, top), limb(sh, V(-0.1, 0.3, 0.3), 0.04, top));
-    this.sailorUpper.children.forEach((c) => (c.castShadow = true));
-    this.sailor.add(this.sailorUpper);
-    this.sailor.position.set(0.62, sheer(0.7) + 0.06, 1.0);
-  }
-
-  /** Sound & motion: flutter, tell-tales and the sailor's sway ease to a stop when off. */
+  /** Sound & motion: flutter, tell-tales, helm hunting and course drift ease to a stop when off. */
   setMotion(on: boolean) {
     this.motionTarget = on ? 1 : 0;
   }
@@ -388,6 +369,9 @@ export class Dinghy {
   update(dt: number, input: BoatInput, windFrom: number, windSpeed: number) {
     let rudder = input.rudder;
     let throttle = input.throttle;
+    this.motion = damp(this.motion, this.motionTarget, 2.2, dt);
+    this.mtime += dt * this.motion;
+    const mt = this.mtime;
 
     if (input.target) {
       const dx = input.target.x - this.pos.x, dz = input.target.y - this.pos.y;
@@ -405,11 +389,28 @@ export class Dinghy {
       const err = wrapPi(bearing - this.heading);
       rudder = Math.max(-1, Math.min(1, err * 2.2));
       throttle = Math.max(throttle, 0.9);
+      this.holdHeading = null;
+    } else if (rudder !== 0) {
+      this.holdHeading = null; // a hand on the helm
+    } else {
+      // Autopilot: hold the last course, never closer than 48° to the wind; a slow
+      // wandering of the course (as a helmsman would) and small corrections against swell yaw.
+      if (this.holdHeading === null) this.holdHeading = this.heading;
+      const off = wrapPi(this.holdHeading - windFrom);
+      const minAngle = (48 * Math.PI) / 180;
+      if (Math.abs(off) < minAngle) this.holdHeading = wrapPi(windFrom + (off >= 0 ? 1 : -1) * minAngle);
+      const wander = (Math.sin(mt * 0.045) * 0.06 + Math.sin(mt * 0.11 + 1.7) * 0.025) * this.motion;
+      const err = wrapPi(this.holdHeading + wander - this.heading);
+      rudder = clamp(err * 1.8 - this.yawRate * 0.45, -0.55, 0.55);
     }
 
+    // the tiller can't snap: the helm eases toward the command
+    this.helm = damp(this.helm, rudder, 7, dt);
+    // swell yaw: the stern is pushed around a little by each wave (paused with Sound & motion)
+    this.yawRate = (Math.sin(mt * 0.83 + this.pos.x * 0.05) * 0.035 + Math.sin(mt * 1.91) * 0.014) * this.motion;
     // steering authority grows with speed, with a little residual steerage
     const authority = 0.35 + Math.min(1, this.speed / 3.5) * 0.85;
-    this.heading = wrapPi(this.heading + rudder * 1.05 * authority * dt);
+    this.heading = wrapPi(this.heading + (this.helm * 1.05 * authority + this.yawRate) * dt);
 
     this.twa = wrapPi(windFrom - this.heading);
     const ta = Math.abs(this.twa);
@@ -418,7 +419,7 @@ export class Dinghy {
     const target = windSpeed * 1.05 * polar(ta) * trim;
     const accel = target > this.speed ? 0.55 : 0.32; // momentum: slow to stop
     this.speed += (target - this.speed) * (1 - Math.exp(-accel * dt));
-    this.speed *= 1 - Math.abs(rudder) * 0.06 * dt; // turning bleeds speed
+    this.speed *= 1 - Math.abs(this.helm) * 0.06 * dt; // turning bleeds speed
 
     const fx = Math.sin(this.heading), fz = -Math.cos(this.heading);
     const nx = this.pos.x + fx * this.speed * dt;
@@ -432,12 +433,12 @@ export class Dinghy {
     }
 
     /* trim → sail shape, boom, lines */
-    this.motion = damp(this.motion, this.motionTarget, 2.2, dt);
-    this.mtime += dt * this.motion;
     const side = this.twa >= 0 ? 1 : -1; // wind from starboard (+) or port (−)
     const sheetFactor = 1.15 - throttle * 0.2;
     const ideal = clamp((ta - 0.35) * 0.6, 0.06, 1.35);
-    const sheet = clamp((ta - 0.35) * 0.62, 0.06, 1.35) * sheetFactor;
+    // the autopilot plays the sheet a touch with each puff
+    const play = (Math.sin(mt * 0.7) * 0.02 + Math.sin(mt * 1.63 + 0.4) * 0.008) * this.motion;
+    const sheet = clamp((ta - 0.35) * 0.62 + play, 0.06, 1.35) * sheetFactor;
     this.boom.rotation.y = damp(this.boom.rotation.y, -side * sheet, 4, dt);
     const actual = Math.abs(this.boom.rotation.y);
     const err = (ideal - actual) / 0.25; // + over-sheeted, − eased too far
@@ -476,14 +477,10 @@ export class Dinghy {
     this.travellerBlock.position.set(tx, ridge + 0.03, zb);
     this.mainsheet.set([this.tmp[2].copy(this.travellerBlock.position), end, mid, this.ratchet], this.sheetSlack * 0.35);
 
-    // sailor hikes to windward, harder with speed; sways a little with the motion master
-    const hike = Math.min(1, this.speed / 5) * (1 - p.luff * 0.6);
-    this.sailor.position.x = damp(this.sailor.position.x, side * 0.6, 2, dt);
-    this.sailor.scale.x = this.sailor.position.x >= 0 ? 1 : -1;
-    this.sailorUpper.rotation.z = -(0.25 + hike * 0.85) + Math.sin(this.mtime * 1.3) * 0.03 * this.motion;
-    this.rudder.rotation.y = -rudder * 0.5;
-    // tiller extension follows the sailor's side, out over the deck toward the aft hand
-    this.stick.rotation.set(-0.35, 0, -Math.sign(this.sailor.position.x || 1) * (0.95 + hike * 0.35));
+    this.rudder.rotation.y = -this.helm * 0.5;
+    // no crew aboard: the tiller extension lies forward along the tiller, swung a little to windward
+    this.stickSide = damp(this.stickSide, side, 1.5, dt);
+    this.stick.rotation.set(-1.42, 0, -this.stickSide * 0.22);
   }
 
   /** Resources the engine's scene traversal can't see: the decal uniform and the shadow-pass material. */
@@ -495,10 +492,14 @@ export class Dinghy {
   /** Bob on the swell: sample a cheap approximation of the water height. */
   syncMesh(t: number) {
     const bob = Math.sin(t * 1.4 + this.pos.x * 0.2) * 0.08 + Math.sin(t * 2.3 + this.pos.y * 0.3) * 0.04;
-    this.root.position.set(this.pos.x, 0.18 + bob, this.pos.y);
+    // 1:1 scale: the hull floats with its design waterline on the sea surface (y = 0)
+    this.root.position.set(this.pos.x, -WATERLINE_Y + bob, this.pos.y);
     this.root.rotation.set(0, -this.heading, 0);
-    this.hullGroup.rotation.z = this.heel; // heel to leeward
-    this.hullGroup.rotation.x = Math.sin(t * 1.1) * 0.025 - Math.min(0.05, this.speed * 0.006);
-    this.contact.position.y = -0.127 - bob / 1.35; // stays on the water while the hull bobs
+    // heel to leeward, plus roll and pitch from the swell (bow lifts, then drops into the trough)
+    const roll = Math.sin(t * 1.27 + this.pos.y * 0.21) * 0.022 + Math.sin(t * 0.61 + 2.1) * 0.012;
+    const pitch = Math.sin(t * 1.4 + this.pos.x * 0.2 + 0.9) * 0.03 + Math.sin(t * 2.3 + this.pos.y * 0.3 + 0.7) * 0.012;
+    this.hullGroup.rotation.z = this.heel + roll;
+    this.hullGroup.rotation.x = pitch - Math.min(0.04, this.speed * 0.005);
+    this.contact.position.y = WATERLINE_Y + 0.003 - bob; // stays on the water while the hull bobs
   }
 }

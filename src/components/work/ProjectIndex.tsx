@@ -1,15 +1,17 @@
 "use client";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { projects } from "@/data/profile";
 import type { Dict } from "@/i18n";
 import { activeProject, portfolio, usePortfolio } from "@/context/PortfolioStateContext";
 import { Showcase } from "./Showcase";
+import { Roll } from "@/components/motion/primitives";
 
 const num = (n: number) => String(n).padStart(3, "0");
 
 /**
- * Scannable hairline index: No. / Project / Sector / Year / Role. Hover or arrow keys move
- * the highlight (and the preview); Enter / click opens the Project info drawer.
+ * Scannable hairline index: No. / Project / Sector / Year / Role. Hovering or focusing a row
+ * wipes its preview in (clip-path inset 100% → 0, scale 1.06 → 1); Enter / click opens the
+ * Project info drawer. On touch screens, with no hover, the preview is simply shown.
  * ArrowUp/Down and ArrowLeft/Right move between rows, mirrored under RTL.
  */
 export function ProjectIndex({ t }: { t: Dict }) {
@@ -17,6 +19,7 @@ export function ProjectIndex({ t }: { t: Dict }) {
   const current = usePortfolio(activeProject);
   const rtl = usePortfolio((s) => s.locale === "ar");
   const list = useRef<HTMLOListElement>(null);
+  const [revealed, setRevealed] = useState(false);
 
   const focusRow = (i: number) => {
     const p = projects[(i + projects.length) % projects.length];
@@ -40,7 +43,12 @@ export function ProjectIndex({ t }: { t: Dict }) {
           <span>{t.index.sector}</span>
           <span className="text-end">{t.index.year}</span>
         </div>
-        <ol ref={list} className="border-t border-rule">
+        <ol
+          ref={list}
+          className="border-t border-rule"
+          onPointerLeave={() => setRevealed(false)}
+          onBlur={(e) => !e.currentTarget.contains(e.relatedTarget as Node | null) && setRevealed(false)}
+        >
           {projects.map((p, i) => {
             const on = p.id === activeId;
             const copy = t.case[p.copyKey];
@@ -50,8 +58,8 @@ export function ProjectIndex({ t }: { t: Dict }) {
                   type="button"
                   data-project={p.id}
                   aria-label={`${p.client}: ${t.index.open}`}
-                  onPointerEnter={() => portfolio.setProject(p.id)}
-                  onFocus={() => portfolio.setProject(p.id)}
+                  onPointerEnter={() => (portfolio.setProject(p.id), setRevealed(true))}
+                  onFocus={() => (portfolio.setProject(p.id), setRevealed(true))}
                   onKeyDown={(e) => onKey(e, i)}
                   onClick={(e) => portfolio.openDrawer("project", { projectId: p.id, trigger: e.currentTarget })}
                   className="group relative grid w-full grid-cols-[4.5rem_1fr] items-baseline gap-x-4 gap-y-1 py-6 text-start @2xl:grid-cols-[4.5rem_1fr_9rem_3.5rem]"
@@ -71,7 +79,7 @@ export function ProjectIndex({ t }: { t: Dict }) {
                   <span className="col-start-2 text-sm text-ink-muted @2xl:col-start-auto" dir="auto">{copy.sector}</span>
                   <span className="col-start-2 font-mono text-xs text-ink-muted tabular-nums @2xl:col-start-auto @2xl:text-end">{p.year}</span>
                   <span className="col-start-2 mt-2 inline-flex items-center gap-1.5 text-[13px] text-navy @2xl:col-span-3">
-                    <span className="hairline-link">{t.index.open}</span>
+                    <Roll>{t.index.open}</Roll>
                     <span aria-hidden className="rtl:-scale-x-100">→</span>
                   </span>
                 </button>
@@ -80,8 +88,10 @@ export function ProjectIndex({ t }: { t: Dict }) {
           })}
         </ol>
       </div>
-      <figure className="@4xl:col-span-5" aria-hidden>
-        <Showcase p={current} t={t} compact />
+      <figure className="overflow-hidden @4xl:col-span-5" aria-hidden>
+        <div className={`wipe origin-top ${revealed ? "is-open" : ""}`}>
+          <Showcase p={current} t={t} compact />
+        </div>
       </figure>
     </div>
   );

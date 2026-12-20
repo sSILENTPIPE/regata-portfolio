@@ -23,6 +23,8 @@ const ca: Dict = {
   },
   hero: {
     headline: "Webs a mida per a negocis de Mallorca.",
+    /** the same headline, broken into the lines of the masked reveal */
+    headlineLines: ["Webs a mida", "per a negocis", "de Mallorca."],
     sub: "Ràpides, pensades per al mòbil i cuidades fins a l'últim detall, perquè els teus clients et trobin.",
     statement: "Webs a mida per a negocis de Mallorca. Ràpides, pensades per al mòbil i cuidades fins a l'últim detall tipogràfic, perquè els teus clients et trobin.",
     body: "Soc desenvolupador web independent i dissenyador gràfic a Palma. Programo des dels 13 anys i estudio 2n de Batxillerat de Ciències amb rumb a Enginyeria Electrònica.",

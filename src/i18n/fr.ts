@@ -23,6 +23,8 @@ const fr: Dict = {
   },
   hero: {
     headline: "Des sites sur mesure pour les entreprises de Majorque.",
+    /** the same headline, broken into the lines of the masked reveal */
+    headlineLines: ["Des sites sur mesure", "pour les entreprises", "de Majorque."],
     sub: "Rapides, pensés pour le mobile et soignés jusqu'au moindre détail, pour que vos clients vous trouvent.",
     statement: "Des sites sur mesure pour les entreprises de Majorque. Rapides, pensés pour le mobile et composés avec un soin typographique, pour que vos clients vous trouvent.",
     body: "Développeur web indépendant et graphiste à Palma. Je code depuis l'âge de 13 ans et je suis en terminale scientifique (Bachillerato de Ciencias), cap sur l'ingénierie électronique.",

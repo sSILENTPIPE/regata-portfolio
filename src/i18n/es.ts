@@ -21,6 +21,8 @@ const es = {
   },
   hero: {
     headline: "Webs a medida para negocios de Mallorca.",
+    /** the same headline, broken into the lines of the masked reveal */
+    headlineLines: ["Webs a medida", "para negocios", "de Mallorca."],
     sub: "Rápidas, pensadas para el móvil y cuidadas hasta el último detalle, para que tus clientes te encuentren.",
     statement: "Webs a medida para negocios de Mallorca. Rápidas, pensadas para el móvil y cuidadas hasta el último detalle tipográfico, para que tus clientes te encuentren.",
     body: "Soy desarrollador web independiente y diseñador gráfico en Palma. Programo desde los 13 años y estudio 2.º de Bachillerato de Ciencias con rumbo a Ingeniería Electrónica.",

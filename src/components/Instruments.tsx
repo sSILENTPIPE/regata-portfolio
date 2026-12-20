@@ -74,7 +74,7 @@ export function useChapters(enabled: boolean) {
 
 /**
  * Razor-thin marine compass. The card settles on each chapter's true heading with a
- * low-stiffness, lightly damped spring, like a liquid-filled compass: one slow overshoot, then still.
+ * slow, critically damped follower, like a liquid-filled compass card: it settles without overshoot.
  */
 export function AmbientCompass({ active, t, live = false }: { active: number; t: Dict; live?: boolean }) {
   const reduce = useReducedMotion();
@@ -95,7 +95,7 @@ export function AmbientCompass({ active, t, live = false }: { active: number; t:
     unwrapped.current = cur + delta;
     raw.set(unwrapped.current);
   }, [target, raw]);
-  const spring = useSpring(raw, reduce ? { duration: 0 } : { stiffness: 22, damping: 7.5, mass: 1.2 });
+  const spring = useSpring(raw, reduce ? { duration: 0 } : { stiffness: 22, damping: 11, mass: 1.2 });
   const card = useTransform(spring, (v) => `rotate(${-v}deg)`);
   const label = useTransform(spring, (v) => `N${String(Math.round(((v % 360) + 360) % 360) % 360).padStart(3, "0")}°`);
 
@@ -149,7 +149,7 @@ export function CourseLine({ active, progress, t }: { active: number; progress: 
                 >
                   <span
                     className={`block size-[7px] rounded-full border transition-all duration-500 ease-[var(--ease-sail)] ${
-                      i <= active ? "border-aegean bg-aegean" : "border-ink/40 bg-sail"
+                      on ? "border-aegean bg-aegean" : "border-ink/40 bg-transparent"
                     } ${on ? "scale-[1.35]" : ""}`}
                   />
                 </span>

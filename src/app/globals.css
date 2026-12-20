@@ -42,7 +42,7 @@
   --font-display: var(--font-newsreader), "Iowan Old Style", Georgia, serif;
   --font-sans: var(--font-inter), system-ui, sans-serif;
   --font-mono: var(--font-mono-face), ui-monospace, "SFMono-Regular", Menlo, monospace;
-  --ease-sail: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --ease-sail: cubic-bezier(0.22, 1, 0.36, 1); /* = EASE in src/lib/motion.ts */
 }
 
 /* Lights ON: warm rag paper & brass (default) */
@@ -155,6 +155,173 @@ html[dir="rtl"] .hairline-link {
   transform: none;
 }
 
+/* ------------------------------------------------------------------ motion primitives
+   Only transform, opacity and clip-path animate. Everything is gated on [data-motion="on"]
+   (Sound & motion), and the reduced-motion block at the end of this file stops it all. */
+
+/* section headings receive focus programmatically when glided to (for screen readers);
+   they are not tab stops, so no focus box is drawn for that */
+[data-chapter-heading]:focus-visible {
+  outline: none;
+}
+
+/* masked line-by-line reveal: the line slides up out of its own mask */
+.mask-line {
+  display: block;
+  overflow: hidden;
+  /* room for descenders inside the mask, given back to the layout */
+  padding-bottom: 0.09em;
+  margin-bottom: -0.09em;
+}
+.mask-line > span {
+  display: block;
+}
+/* hero: runs on first paint (the BOOT script sets data-motion before the page paints) */
+[data-motion="on"].js .mask-hero .mask-line > span {
+  animation: line-up 0.85s var(--ease-sail) both;
+  animation-delay: calc(0.12s + var(--i, 0) * 75ms);
+}
+/* section titles: wait for the scroll observer to mark their .reveal ancestor */
+[data-motion="on"].js .reveal .mask-reveal .mask-line > span {
+  transform: translateY(105%);
+  transition: transform 0.85s var(--ease-sail);
+  transition-delay: calc(0.06s + var(--i, 0) * 75ms);
+}
+[data-motion="on"].js .reveal.is-in .mask-reveal .mask-line > span {
+  transform: none;
+}
+@keyframes line-up {
+  from {
+    transform: translateY(105%);
+  }
+  to {
+    transform: none;
+  }
+}
+
+/* dual-layer hover roll */
+.roll {
+  position: relative;
+  display: inline-flex;
+  overflow: hidden;
+  vertical-align: top;
+}
+.roll > span {
+  display: block;
+  white-space: nowrap;
+}
+.roll > span + span {
+  position: absolute;
+  inset: 0;
+  transform: translateY(105%);
+}
+[data-motion="on"] .roll > span {
+  transition: transform 0.55s var(--ease-sail);
+}
+[data-motion="on"] :is(a, button, label, .roll-host):is(:hover, :focus-visible) .roll > span:first-child {
+  transform: translateY(-105%);
+}
+[data-motion="on"] :is(a, button, label, .roll-host):is(:hover, :focus-visible) .roll > span + span {
+  transform: none;
+}
+
+/* odometer digits (section counter) */
+.odo {
+  display: inline-block;
+  height: 1em;
+  line-height: 1;
+  overflow: hidden;
+  vertical-align: -0.1em;
+}
+.odo-strip {
+  display: flex;
+  flex-direction: column;
+}
+.odo-strip > span {
+  height: 1em;
+  line-height: 1;
+}
+[data-motion="on"] .odo-strip {
+  transition: transform 0.65s var(--ease-sail);
+}
+
+/* clip-path preview wipe (project index) */
+.wipe {
+  clip-path: inset(100% 0 0 0);
+  transform: scale(1.06);
+}
+.wipe.is-open {
+  clip-path: inset(0 0 0 0);
+  transform: none;
+}
+[data-motion="on"] .wipe {
+  transition: clip-path 0.85s var(--ease-sail), transform 0.85s var(--ease-sail);
+}
+/* no hover on touch screens: the preview simply shows */
+@media (hover: none) {
+  .wipe {
+    clip-path: none;
+    transform: none;
+  }
+}
+
+/* drawer content arrives in a 50 ms stagger after the panel */
+[data-motion="on"] .drawer-stagger [data-stagger] > * {
+  animation: drawer-in 0.6s var(--ease-sail) both;
+}
+.drawer-stagger [data-stagger] > :nth-child(1) { --n: 0; }
+.drawer-stagger [data-stagger] > :nth-child(2) { --n: 1; }
+.drawer-stagger [data-stagger] > :nth-child(3) { --n: 2; }
+.drawer-stagger [data-stagger] > :nth-child(4) { --n: 3; }
+.drawer-stagger [data-stagger] > :nth-child(5) { --n: 4; }
+.drawer-stagger [data-stagger] > :nth-child(6) { --n: 5; }
+.drawer-stagger [data-stagger] > :nth-child(n + 7) { --n: 6; }
+[data-motion="on"] .drawer-stagger [data-stagger] > * {
+  animation-delay: calc(0.18s + var(--n, 0) * 50ms);
+}
+@keyframes drawer-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* hero chart: needle swings slightly, like a compass on a moving deck */
+[data-motion="on"] .needle-swing {
+  animation: needle-swing 7s ease-in-out infinite alternate;
+  transform-box: view-box;
+  transform-origin: center;
+}
+@keyframes needle-swing {
+  0% {
+    transform: rotate(-7deg);
+  }
+  35% {
+    transform: rotate(4deg);
+  }
+  70% {
+    transform: rotate(-2deg);
+  }
+  100% {
+    transform: rotate(6deg);
+  }
+}
+
+/* Lights crossfade without the View Transitions API: a short, class-scoped colour transition */
+html.lights-fading,
+html.lights-fading * {
+  transition:
+    background-color 0.45s var(--ease-sail),
+    color 0.45s var(--ease-sail),
+    border-color 0.45s var(--ease-sail),
+    fill 0.45s var(--ease-sail),
+    stroke 0.45s var(--ease-sail) !important;
+}
+
 /* International Code flag K: cloth wave on hover, only while Sound & motion is on */
 .flag-strip {
   transform-box: fill-box;
@@ -177,7 +344,7 @@ html[dir="rtl"] .hairline-link {
 /* View-transition crossfade when the lights change */
 ::view-transition-old(root),
 ::view-transition-new(root) {
-  animation-duration: 0.55s;
+  animation-duration: 0.45s;
   animation-timing-function: var(--ease-sail);
 }
 

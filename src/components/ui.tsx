@@ -1,12 +1,12 @@
 "use client";
+import { glide } from "@/lib/motion";
 import { motion, type HTMLMotionProps } from "framer-motion";
 import { forwardRef } from "react";
 import { dispatch, useApp } from "@/state/machine";
 import { locales } from "@/i18n";
 
-export const spring = { type: "spring", stiffness: 520, damping: 28, mass: 0.7 } as const;
 
-/** HUD button with spring micro-interactions. Every HUD control dispatches to the store. */
+/** HUD button with eased micro-interactions. Every HUD control dispatches to the store. */
 export const HudButton = forwardRef<HTMLButtonElement, HTMLMotionProps<"button"> & { active?: boolean }>(function HudButton(
   { className = "", active, children, ...rest },
   ref
@@ -16,7 +16,7 @@ export const HudButton = forwardRef<HTMLButtonElement, HTMLMotionProps<"button">
       ref={ref}
       type="button"
       whileTap={{ scale: 0.96 }}
-      transition={spring}
+      transition={glide}
       className={`pointer-events-auto inline-flex h-9 items-center gap-2 rounded-full border px-4 font-mono text-[11px] tracking-[0.04em] transition-colors duration-500 ${
         active ? "border-ink bg-ink text-paper" : "glass hover:border-ink/40"
       } ${className}`}
@@ -63,12 +63,12 @@ export function LocaleSwitcher({ compact = false, variant = "glass" }: { compact
           title={l.label}
           onClick={() => dispatch({ type: "SET_LOCALE", locale: l.code })}
           whileTap={{ scale: 0.9 }}
-          transition={spring}
+          transition={glide}
           className={`relative h-8 rounded-full font-mono text-[11px] ${compact ? "px-2" : "px-3"} ${
             locale === l.code ? "text-paper" : "text-ink-muted hover:text-ink"
           }`}
         >
-          {locale === l.code && <motion.span layoutId="locale-pill" transition={spring} className="absolute inset-0 rounded-full bg-ink" />}
+          {locale === l.code && <motion.span layoutId="locale-pill" transition={glide} className="absolute inset-0 rounded-full bg-ink" />}
           <span className="relative">{l.label}</span>
         </motion.button>
       ))}

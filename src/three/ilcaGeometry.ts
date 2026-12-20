@@ -3,7 +3,7 @@ import * as THREE from "three";
 /**
  * ILCA (Laser) class hull and foils, in metres, model space:
  *   y up, bow toward −z, transom toward +z, starboard = +x.
- * LOA 4.23 m, beam 1.37 m. Sections are superellipses, V-ish forward and boxy aft with a
+ * ILCA 7: LOA 4.23 m, LWL 3.81 m, beam 1.39 m over the deck lip. Sections are superellipses, V-ish forward and boxy aft with a
  * tight bilge, a flat run and rocker at the bow, which together read as a Laser in profile.
  */
 
@@ -20,7 +20,7 @@ const smooth = (a: number, b: number, x: number) => {
 export function beam(t: number) {
   if (t <= 0) return 0;
   const a = t < 0.58 ? Math.pow(Math.sin((Math.PI / 2) * (t / 0.58)), 0.62) : 1 - 0.3 * Math.pow((t - 0.58) / 0.42, 1.5);
-  return 0.685 * a;
+  return 0.664 * a; // + 0.033 lip = 0.697 half-beam → 1.39 m overall
 }
 /** Sheer height (top of the topsides), with spring toward the bow. */
 export const sheer = (t: number) => 0.17 + 0.11 * Math.pow(1 - t, 2.6);
@@ -38,8 +38,11 @@ export const COCKPIT = {
   half: (t: number) => 0.27 + 0.09 * clamp01((t - tAt(-0.12)) / (tAt(1.5) - tAt(-0.12))),
   floor: (t: number) => 0.05 - 0.035 * clamp01((t - tAt(-0.12)) / (tAt(1.5) - tAt(-0.12))),
 };
-/** Model-space waterline when the boat floats level (root scale 1.35, root y 0.18). */
-export const WATERLINE_Y = -0.13;
+/**
+ * Design waterline (model y) when the boat floats level. Chosen so the waterline meets the
+ * bow rocker at t ≈ 0.099 and runs out through the transom: LWL ≈ 3.81 m.
+ */
+export const WATERLINE_Y = -0.065;
 
 export function deckY(t: number, x: number) {
   const b = Math.max(1e-4, beam(t));

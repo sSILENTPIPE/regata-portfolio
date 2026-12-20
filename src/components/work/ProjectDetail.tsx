@@ -9,7 +9,7 @@ export function ProjectDetail({ p, t }: { p: Project; t: Dict }) {
   const copy = t.case[p.copyKey];
   const i = projects.findIndex((x) => x.id === p.id);
   return (
-    <article className="@container space-y-10">
+    <article data-stagger className="@container space-y-10">
       <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1 font-mono text-[11px] text-ink-muted">
         <span className="tabular-nums text-kilo-ink">{num(i + 1)} / {num(projects.length)}</span>
         <span dir="auto">{copy.sector}</span>

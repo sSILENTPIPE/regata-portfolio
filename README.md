@@ -26,6 +26,7 @@ src/
 │  ├─ ca.ts, en.ts        ← full, type-checked against Dict
 │  ├─ ar.ts, fr.ts        ← DeepPartial stubs, deep-merged over `en` at runtime (ar = RTL)
 │  └─ index.ts            ← getDict / useT / locales / dirOf
+├─ lib/motion.ts          ← the one easing curve (0.22, 1, 0.36, 1) and durations, shared with CSS --ease-sail
 ├─ state/machine.ts       ← reducer state machine + tiny store + per-frame telemetry channel
 ├─ context/PortfolioStateContext.tsx ← typed selectors + actions: lights, soundAndMotion, drawers, project, section, camera
 ├─ three/                 ← ILCA / Laser model kit
@@ -37,7 +38,7 @@ src/
 │  ├─ height.ts           ← pure height field (shared by terrain mesh, collisions, 2D chart)
 │  ├─ terrain.ts          ← cove mesh (vertex colours, flat shaded), height texture, instanced pines
 │  ├─ shaders.ts          ← water (Gerstner + shallows + shore foam + V-wake), sky, wind streaks, cloth
-│  ├─ boat.ts             ← ILCA assembly (spars, foils, rigging, sailor) + polar-based sailing physics + auto-tacking
+│  ├─ boat.ts             ← ILCA 7 at 1:1 (spars, foils, rigging, no crew) + autopilot helm + polar-based physics + auto-tacking
 │  ├─ world.ts            ← buoys, committee boat, marina, chart hut, lab, signal mast, lighthouse, secret mark
 │  ├─ audio.ts            ← procedural Web Audio ambience (no files)
 │  └─ quality.ts          ← Low/Med/High presets, device detection, editorial triggers
@@ -55,6 +56,7 @@ src/
 │  ├─ Toasts.tsx, ui.tsx  ← easter-egg toasts, spring HudButton, LocaleSwitcher
 │  ├─ chrome/             ← TelemetryBar (top/bottom bars), MallorcaClock, Drawer, Drawers (project/approach/contacts)
 │  ├─ work/               ← Marquee, ProjectIndex, ProjectDetail, Showcase (desktop + phone frames)
+│  ├─ motion/primitives.tsx ← Roll (dual-layer hover text), Odometer (section counter)
 └─ app/
    ├─ layout.tsx, page.tsx, globals.css, icon.svg
    └─ legal/[doc]/page.tsx ← aviso-legal / privacidad / cookies placeholders (SSG)
@@ -86,7 +88,9 @@ Per-frame values (KTS, HDG, TWA, FPS, position) go through a separate telemetry 
 | `1–5` | autopilot to zone (auto-tacks if the mark is upwind) |
 | `E` / `Enter` | open the zone you're in |
 | `C` | chart drawer · `M` sound & motion · `Esc` close (drawers restore focus to their trigger; ignored while typing in a field) |
-| `← →` in the project drawer | previous / next project (mirrored in Arabic) |
+| `← →` or drag / swipe in the project drawer | previous / next project (mirrored in Arabic) |
+| `↑ ↓` on the page | scroll within a section; at its edge, glide to the previous / next section |
+| no keys held in Cala 3D | the autopilot holds the course (never closer than 48° to the wind), with small helm and sheet corrections |
 | Perfil · Cubierta · Popa · Carta pills | camera presets: broadside, over the windward quarter, stern chase, overhead |
 | Lights toggle / lighthouse / Konami code | lights off: twilight, moon rim light, deck lantern, bioluminescent wake |
 | hidden purple mark south-west of the cove | secret beacon |
@@ -100,7 +104,8 @@ Per-frame values (KTS, HDG, TWA, FPS, position) go through a separate telemetry 
 - **Perf guard:** if FPS stays under 26 for 5 s, the HUD offers Low quality, then Editorial mode.
 - **Context loss:** the app falls back to Editorial mode.
 - **Shadows:** one sun shadow map that follows the boat; 512 / 1024 / 2048 by preset, halved on touch devices. The water gets a contact-shadow ellipse instead (its shader doesn't sample shadow maps).
-- **Sound & motion off:** sail flutter, tell-tales, flags, the intro orbit and camera drift ease to a stop over ~1 s; ambience is muted; the marquee freezes.
+- **Sound & motion off:** sail flutter, tell-tales, flags, the autopilot's course wander and swell yaw, the intro orbit and camera drift ease to a stop over ~1 s; ambience is muted; the marquee, line reveals, hover rolls, odometer, preview wipe, drawer stagger, hero parallax and compass needle all stop.
+- **Page motion:** only `transform`, `opacity` and `clip-path` animate, on one curve (`src/lib/motion.ts` = `--ease-sail`), 0.45–0.85 s. The hero's line reveal is a CSS animation that starts at first paint (no wait for hydration); the lights crossfade uses the View Transitions API, or a 0.45 s class-scoped colour transition where it's missing.
 - **Code-splitting:** `three` and the engine are loaded with `import()`. First-load JS for `/` is ~185 kB, without Three.js.
 
 ---
@@ -111,7 +116,7 @@ Per-frame values (KTS, HDG, TWA, FPS, position) go through a separate telemetry 
 
 | Slot | Now | Upgrade path |
 |---|---|---|
-| Dinghy | procedural ILCA in `src/three/` + `boat.ts`: lofted hull with clearcoat gelcoat, deck with non-skid and cockpit, NACA foils, two-piece mast, rigging, tell-tales | A measured hull scan as a Draco `.glb` could replace `buildHull()` only; keep the sail shader, rigging and `Dinghy` API. The sail number `ESP 13` and the sunburst emblem are decorative placeholders. |
+| Dinghy | procedural ILCA 7 at 1:1 in `src/three/` + `boat.ts`: LOA 4.23, LWL 3.81, beam 1.39, draft 0.79, mast 6.46 (lower 2.86, Ø 64 mm), boom 2.74, sail 5.13 / 2.74 / 5.57 m, 7.06 m²; sail number `ESP-219028` on both sides | A measured hull scan as a Draco `.glb` could replace `buildHull()` only (normalise it to these dimensions and the same origin); keep the sail shader, rigging and `Dinghy` API. The sunburst emblem is a generic stand-in, not the class logo. |
 | Portrait | chart vignette in the hero | Add `public/portrait.webp` (4:5, about 1000×1250), then set `profile.portrait = { src: "portrait.webp", width, height }`. |
 | Restaurante Rafa screenshots | typographic cover in desktop + phone frames | Add `public/cases/rafa-desktop.webp` (16:10) and `rafa-mobile.webp` (9:19.5), then set `shots` on the case study. **Get client permission first.** To add more case studies, extend `caseStudies` and `case.<id>` in each dictionary. |
 | Contact form | composes the message in WhatsApp (plus an email link) | Set `profile.contact.formEndpoint` to a JSON form endpoint (e.g. Formspree). The form then reports sent/failed from the server's answer. |

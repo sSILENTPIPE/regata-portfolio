@@ -1,11 +1,12 @@
 "use client";
+import { EASE, glide } from "@/lib/motion";
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useRef } from "react";
 import { dispatch, useApp } from "@/state/machine";
 import { useT, dirOf } from "@/i18n";
 import { zones } from "@/data/profile";
 import { ChapterHeader, ZoneContent } from "./ZoneContent";
-import { HudButton, spring } from "./ui";
+import { HudButton } from "./ui";
 
 /** Case-study / zone inspector: slides in from the inline-end edge (mirrors in RTL). */
 export function Inspector() {
@@ -39,7 +40,7 @@ export function Inspector() {
           initial={{ x: rtl ? "-100%" : "100%" }}
           animate={{ x: 0 }}
           exit={{ x: rtl ? "-100%" : "100%" }}
-          transition={{ duration: 0.6, ease: [0.22, 0.61, 0.36, 1] }}
+          transition={{ duration: 0.6, ease: EASE }}
         >
           <div className="h-px w-full" style={{ background: def.buoyColor }} />
           <div className="flex items-center justify-between gap-2 border-b border-rule p-3">
@@ -61,7 +62,7 @@ export function Inspector() {
             className="flex-1 overflow-y-auto overscroll-contain p-6 md:p-8"
             initial={{ opacity: 0, y: 24 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ ...spring, delay: 0.12 }}
+            transition={{ ...glide, delay: 0.12 }}
           >
             <ChapterHeader zone={zone} t={t} />
             <ZoneContent zone={zone} t={t} onNavigate={(z) => dispatch({ type: "OPEN_INSPECTOR", zone: z })} />

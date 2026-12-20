@@ -1,5 +1,6 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { usePortfolio } from "@/context/PortfolioStateContext";
 import { heightAt } from "@/scene/height";
 
 /**
@@ -81,7 +82,10 @@ export function ChartDefs() {
             <line key={i} x1="0" y1="-58" x2="0" y2={i % 2 ? -61 : -62} stroke="currentColor" strokeWidth="0.5" vectorEffect="non-scaling-stroke"
               transform={`rotate(${i * 5})`} />
           ))}
+        </symbol>
+        <symbol id="chart-needle" viewBox="-100 -100 200 200">
           <path d="M0 -56 L5 0 L0 6 L-5 0 Z" fill="currentColor" />
+          <circle r="2.2" fill="currentColor" />
         </symbol>
       </defs>
     </svg>
@@ -93,22 +97,76 @@ export function ChartBackdrop({ rose = false, className = "" }: { rose?: boolean
   return (
     <svg aria-hidden focusable="false" className={`pointer-events-none absolute inset-0 -z-10 size-full text-ink opacity-[0.045] ${className}`}>
       <use href="#chart-contours" width="100%" height="100%" preserveAspectRatio="xMidYMid slice" />
-      {rose && <use href="#chart-rose" x="62%" y="8%" width="34%" height="34%" />}
+      {rose && (
+        <>
+          <use href="#chart-rose" x="62%" y="8%" width="34%" height="34%" />
+          <use href="#chart-needle" x="62%" y="8%" width="34%" height="34%" />
+        </>
+      )}
     </svg>
   );
 }
 
-/** Hero vignette: shown in the portrait slot until a real portrait is added. */
+/**
+ * Hero vignette: the cala, drawn from the same height field as the 3D world, in a hairline
+ * frame. With Sound & motion on, the layers follow the pointer with damped parallax (the
+ * contours drift less than the compass, so the chart reads as layered paper) and the needle
+ * swings a few degrees, like a compass on a moving deck. Transform only; idle when still.
+ */
 export function ChartVignette({ caption, coords }: { caption: string; coords: string }) {
+  const host = useRef<HTMLElement>(null);
+  const far = useRef<SVGSVGElement>(null);
+  const near = useRef<HTMLDivElement>(null);
+  const motion = usePortfolio((st) => st.soundAndMotion);
+
+  useEffect(() => {
+    const el = host.current;
+    if (!el || motion === "off" || !window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+    const target = { x: 0, y: 0 }, cur = { x: 0, y: 0 };
+    let raf = 0, visible = true;
+    const io = new IntersectionObserver(([e]) => (visible = e.isIntersecting));
+    io.observe(el);
+    const apply = () => {
+      if (far.current) far.current.style.transform = `translate3d(${cur.x * -6}px, ${cur.y * -5}px, 0) scale(1.04)`;
+      if (near.current) near.current.style.transform = `translate3d(${cur.x * 12}px, ${cur.y * 9}px, 0)`;
+    };
+    const tick = () => {
+      raf = 0;
+      cur.x += (target.x - cur.x) * 0.08;
+      cur.y += (target.y - cur.y) * 0.08;
+      apply();
+      if (Math.abs(target.x - cur.x) + Math.abs(target.y - cur.y) > 0.001) raf = requestAnimationFrame(tick);
+    };
+    const onMove = (e: PointerEvent) => {
+      if (!visible) return;
+      target.x = (e.clientX / window.innerWidth) * 2 - 1;
+      target.y = (e.clientY / window.innerHeight) * 2 - 1;
+      if (!raf) raf = requestAnimationFrame(tick);
+    };
+    window.addEventListener("pointermove", onMove, { passive: true });
+    return () => {
+      window.removeEventListener("pointermove", onMove);
+      io.disconnect();
+      cancelAnimationFrame(raf);
+      target.x = target.y = cur.x = cur.y = 0;
+      apply();
+    };
+  }, [motion]);
+
   return (
-    <figure className="relative aspect-[4/5] overflow-hidden rounded-[3px] border border-line bg-[#f2efe7]">
-      <svg aria-hidden focusable="false" className="absolute inset-0 size-full text-aegean/45">
+    <figure ref={host} className="relative aspect-[4/5] overflow-hidden border border-chart bg-chart/70 md:aspect-auto md:h-full md:min-h-[420px]">
+      <svg ref={far} aria-hidden focusable="false" className="absolute inset-0 size-full text-navy/45 will-change-transform">
         <use href="#chart-contours" width="100%" height="100%" preserveAspectRatio="xMidYMid slice" />
       </svg>
-      <svg aria-hidden focusable="false" className="absolute end-[8%] top-[7%] size-[30%] text-ink/55">
-        <use href="#chart-rose" width="100%" height="100%" />
-      </svg>
-      <figcaption className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 border-t border-line bg-sail/85 px-4 py-3 text-xs text-slate backdrop-blur-[2px]">
+      <div ref={near} aria-hidden className="absolute end-[8%] top-[7%] size-[30%] text-ink/55 will-change-transform">
+        <svg focusable="false" className="absolute inset-0 size-full">
+          <use href="#chart-rose" width="100%" height="100%" />
+        </svg>
+        <svg focusable="false" className="needle-swing absolute inset-0 size-full text-kilo-ink">
+          <use href="#chart-needle" width="100%" height="100%" />
+        </svg>
+      </div>
+      <figcaption className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 border-t border-rule bg-paper/85 px-4 py-3 text-xs text-ink-muted backdrop-blur-[2px]">
         <span>{caption}</span>
         <span className="font-mono tabular-nums" dir="ltr">{coords}</span>
       </figcaption>

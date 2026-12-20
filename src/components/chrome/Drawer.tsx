@@ -4,8 +4,9 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { useT } from "@/i18n";
 import { portfolio, usePortfolio } from "@/context/PortfolioStateContext";
 import { uiTick } from "@/lib/uiSound";
+import { EASE } from "@/lib/motion";
+import { Roll } from "@/components/motion/primitives";
 
-const EASE = [0.22, 0.61, 0.36, 1] as const;
 const FOCUSABLE = 'a[href],button:not([disabled]),input,select,textarea,[tabindex]:not([tabindex="-1"])';
 
 /**
@@ -52,7 +53,8 @@ export function Drawer({
     portfolio.closeDrawer();
   };
   const off = rtl ? "-100%" : "100%";
-  const tr = still ? { duration: 0.15 } : { duration: 0.6, ease: EASE };
+  const tr = still ? { duration: 0.15 } : { duration: 0.65, ease: EASE };
+  const scrim = still ? { duration: 0.15 } : { duration: 0.4, ease: EASE };
 
   return (
     <AnimatePresence>
@@ -62,11 +64,11 @@ export function Drawer({
             key={`${id}-scrim`}
             aria-hidden
             onClick={close}
-            className="fixed inset-0 z-[60] bg-ink/20"
+            className="fixed inset-0 z-[60] bg-ink/20 backdrop-blur-[3px]"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={tr}
+            transition={scrim}
           />
           <motion.aside
             key={id}
@@ -76,7 +78,7 @@ export function Drawer({
             aria-modal="true"
             aria-labelledby={`drawer-${id}-title`}
             onKeyDown={trap}
-            className="fixed inset-y-0 end-0 z-[61] flex w-full max-w-[640px] flex-col border-s border-rule bg-paper text-ink"
+            className="fixed inset-y-0 end-0 z-[61] flex will-change-transform w-full max-w-[640px] flex-col border-s border-rule bg-paper text-ink"
             initial={still ? { opacity: 0 } : { x: off }}
             animate={still ? { opacity: 1 } : { x: 0 }}
             exit={still ? { opacity: 0 } : { x: off }}
@@ -94,11 +96,11 @@ export function Drawer({
                 onClick={close}
                 className="group mt-1 inline-flex shrink-0 items-center gap-2 text-[13px] text-ink-muted transition-colors duration-500 hover:text-ink"
               >
-                <span className="hairline-link">{t.drawer.close}</span>
+                <Roll>{t.drawer.close}</Roll>
                 <kbd className="border border-rule px-1.5 py-0.5 font-mono text-[10px]">Esc</kbd>
               </button>
             </header>
-            <div className="flex-1 overflow-y-auto overscroll-contain px-6 py-8 md:px-10">{children}</div>
+            <div className="drawer-stagger flex-1 overflow-y-auto overscroll-contain px-6 py-8 md:px-10">{children}</div>
             {footer && <footer className="border-t border-rule px-6 py-4 md:px-10">{footer}</footer>}
           </motion.aside>
         </>

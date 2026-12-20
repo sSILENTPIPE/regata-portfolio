@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { labBench, profile, workflow, zones, type ZoneId } from "@/data/profile";
 import type { Dict } from "@/i18n";
 import { ContactForm } from "./ContactForm";
@@ -7,6 +7,7 @@ import { FlagK } from "./FlagK";
 import { Marquee } from "./work/Marquee";
 import { ProjectIndex } from "./work/ProjectIndex";
 import { portfolio } from "@/context/PortfolioStateContext";
+import { Roll } from "./motion/primitives";
 
 /**
  * The content of each chapter. Rendered by the editorial page, the 3D inspector and the
@@ -34,8 +35,10 @@ export function ChapterHeader({ zone, t, as = "h2" }: { zone: ZoneId; t: Dict; a
         <span>{t.zones[zone].chapter}</span>
       </p>
       {zone !== "start" && (
-        <H data-chapter-heading tabIndex={-1} className="mt-5 font-display text-[clamp(2.4rem,5.2vw,4.25rem)] font-normal leading-[1.02] tracking-[-0.01em] text-ink outline-none" dir="auto">
-          {t.zones[zone].title}
+        <H data-chapter-heading tabIndex={-1} className="mask-reveal mt-5 font-display text-[clamp(2.4rem,5.2vw,4.25rem)] font-normal leading-[1.02] tracking-[-0.01em] text-ink outline-none" dir="auto">
+          <span className="mask-line">
+            <span>{t.zones[zone].title}</span>
+          </span>
         </H>
       )}
     </header>
@@ -64,10 +67,15 @@ function Hero({ t, onNavigate, as }: { t: Dict; onNavigate: Props["onNavigate"];
         id={as === "h1" ? "hero-title" : undefined}
         data-chapter-heading={as === "h1" ? true : undefined}
         tabIndex={as === "h1" ? -1 : undefined}
-        className="max-w-[16ch] font-display text-[clamp(2.7rem,6.4vw,5.6rem)] font-normal leading-[0.98] tracking-[-0.02em] text-ink text-balance outline-none"
+        className="mask-hero max-w-[16ch] font-display text-[clamp(2.7rem,min(6.4vw,10.5dvh),5.6rem)] font-normal leading-[0.97] tracking-[-0.02em] text-ink outline-none"
         dir="auto"
       >
-        {t.hero.headline}
+        {t.hero.headlineLines.map((line, i) => (
+          <span key={i} className="mask-line" style={{ "--i": i } as CSSProperties}>
+            <span>{line}</span>
+            {i < t.hero.headlineLines.length - 1 && " "}
+          </span>
+        ))}
       </H>
       <p className="max-w-[44ch] text-[clamp(1.05rem,1.5vw,1.25rem)] leading-relaxed text-ink-muted text-pretty" dir="auto">
         {t.hero.sub}
@@ -78,11 +86,11 @@ function Hero({ t, onNavigate, as }: { t: Dict; onNavigate: Props["onNavigate"];
           onClick={() => onNavigate("signals")}
           className="group inline-flex h-12 items-center gap-3 bg-navy px-7 text-[15px] text-paper transition-colors duration-500 ease-[var(--ease-sail)] hover:bg-ink"
         >
-          {t.hero.cta}
+          <Roll>{t.hero.cta}</Roll>
           <span aria-hidden className="transition-transform duration-500 ease-[var(--ease-sail)] group-hover:translate-x-1 rtl:-scale-x-100 rtl:group-hover:-translate-x-1">→</span>
         </button>
-        <button type="button" onClick={() => onNavigate("marina")} className="hairline-link text-[15px] text-ink">
-          {t.hero.secondary}
+        <button type="button" onClick={() => onNavigate("marina")} className="inline-flex h-12 items-center border border-rule px-6 text-[15px] text-ink transition-colors duration-500 ease-[var(--ease-sail)] hover:border-ink/40">
+          <Roll>{t.hero.secondary}</Roll>
         </button>
       </div>
       <Bitacora t={t} />
@@ -190,7 +198,7 @@ export function Contact({ t, compact = false }: { t: Dict; compact?: boolean }) 
     { key: "tel", label: t.contact.phone, value: profile.contact.phoneDisplay, href: `tel:${profile.contact.phoneE164}` },
   ];
   return (
-    <div className={`grid gap-14 ${compact ? "" : "@3xl:grid-cols-12 @3xl:gap-16"}`}>
+    <div data-stagger={compact ? "" : undefined} className={`grid gap-14 ${compact ? "" : "@3xl:grid-cols-12 @3xl:gap-16"}`}>
       <div className={`space-y-10 ${compact ? "" : "@3xl:col-span-5"}`}>
         <FlagK t={t} />
         <p className="max-w-[36ch] text-[17px] leading-relaxed text-ink-muted" dir="auto">{t.zones.signals.lead}</p>
@@ -253,7 +261,7 @@ export function Contact({ t, compact = false }: { t: Dict; compact?: boolean }) 
 /** Approach drawer body: the four bordos, the bench, and the personal logbook. */
 export function ApproachContent({ t }: { t: Dict }) {
   return (
-    <div className="@container space-y-14">
+    <div data-stagger className="@container space-y-14">
       <section>
         <ChapterHeader zone="chart" t={t} />
         <Workflow t={t} />

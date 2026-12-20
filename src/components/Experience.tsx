@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef } from "react";
 import { dispatch, getState, useApp } from "@/state/machine";
+import { glideTo } from "./Instruments";
 import { portfolio } from "@/context/PortfolioStateContext";
 import { dirOf, getDict } from "@/i18n";
 import { zones } from "@/data/profile";
@@ -109,6 +110,29 @@ export function Experience() {
       }
       if (s.phase === "intro" && e.key === "Enter" && !(el instanceof HTMLButtonElement)) {
         dispatch({ type: "START" });
+        return;
+      }
+      // page: ArrowUp / ArrowDown step between sections 01–05. Inside a long section the arrows
+      // still scroll normally; only at its edge do they glide to the next or previous one.
+      if (
+        s.phase === "editorial" &&
+        (e.key === "ArrowDown" || e.key === "ArrowUp") &&
+        !e.defaultPrevented &&
+        !(e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) &&
+        !el?.closest("a,button,[role=radiogroup],[role=listbox],[role=slider],[role=region][tabindex],[role=dialog]")
+      ) {
+        const i = zones.findIndex((z) => z.index === Number(s.activeSection));
+        const sec = document.getElementById(`zone-${zones[i]?.id}`);
+        if (sec) {
+          const r = sec.getBoundingClientRect();
+          const down = e.key === "ArrowDown";
+          const atEdge = down ? r.bottom <= window.innerHeight - 44 + 4 : r.top >= 56 - 4;
+          const next = zones[i + (down ? 1 : -1)];
+          if (atEdge && next) {
+            e.preventDefault();
+            glideTo(next.id);
+          }
+        }
         return;
       }
       if (s.phase !== "explore" && s.phase !== "inspecting") return;

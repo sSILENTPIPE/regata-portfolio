@@ -23,6 +23,8 @@ const en: Dict = {
   },
   hero: {
     headline: "Custom websites for businesses in Mallorca.",
+    /** the same headline, broken into the lines of the masked reveal */
+    headlineLines: ["Custom websites", "for businesses", "in Mallorca."],
     sub: "Fast, mobile-first and finished with care down to the last detail, so your customers can find you.",
     statement: "Custom websites for businesses in Mallorca. Fast, mobile-first and set with typographic care, so your customers can find you.",
     body: "I'm an independent web developer and graphic designer in Palma. I've been coding since I was 13, and I'm in my final year of Bachillerato (Sciences), heading for Electronic Engineering.",

@@ -41,10 +41,10 @@ export const profile: Profile = {
   base: { city: "Palma de Mallorca", region: "Illes Balears", country: "España" },
   codingSinceAge: 13,
   contact: {
-    phoneDisplay: "+34 693 577 335",
-    phoneE164: "+34693577335",
+    phoneDisplay: "+34 692 577 335",
+    phoneE164: "+34692577335",
     email: "ismaelaish11@gmail.com",
-    whatsapp: "https://wa.me/34693577335",
+    whatsapp: "https://wa.me/34692577335",
   },
   languages: [
     { code: "es", native: "Castellano", dir: "ltr" },

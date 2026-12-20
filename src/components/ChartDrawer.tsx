@@ -1,11 +1,12 @@
 "use client";
+import { EASE, glide } from "@/lib/motion";
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useRef } from "react";
 import { dispatch, onTelemetry, useApp } from "@/state/machine";
 import { useT, dirOf } from "@/i18n";
 import { zones } from "@/data/profile";
 import { heightAt } from "@/scene/height";
-import { spring } from "./ui";
+
 
 const SPAN = 300; // metres shown on the chart, centred on the cove
 const toChart = (x: number, z: number) => [((x + SPAN / 2) / SPAN) * 100, ((z + SPAN / 2 - 10) / SPAN) * 100] as const;
@@ -61,7 +62,7 @@ export function ChartDrawer() {
           initial={{ x: rtl ? "100%" : "-100%" }}
           animate={{ x: 0 }}
           exit={{ x: rtl ? "100%" : "-100%" }}
-          transition={{ duration: 0.6, ease: [0.22, 0.61, 0.36, 1] }}
+          transition={{ duration: 0.6, ease: EASE }}
         >
           <div className="flex items-center justify-between">
             <h2 className="font-display text-3xl">{t.hud.chart}</h2>
@@ -91,7 +92,7 @@ export function ChartDrawer() {
           <ol className="space-y-2">
             {zones.map((z, i) => (
               <li key={z.id}>
-                <motion.div whileHover={{ x: rtl ? -4 : 4 }} transition={spring} className="flex items-stretch gap-2">
+                <motion.div whileHover={{ x: rtl ? -4 : 4 }} transition={glide} className="flex items-stretch gap-2">
                   <button
                     ref={i === 0 ? first : undefined}
                     type="button"

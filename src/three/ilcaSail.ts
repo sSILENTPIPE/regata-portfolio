@@ -13,24 +13,54 @@ import { sailTextures, type SailLayout } from "./ilcaTextures";
  * The same function runs on the CPU (sailOffset) so the tell-tales sit exactly on the cloth.
  */
 
+/**
+ * ILCA 7 mainsail, class measurements: luff 5.13 m, foot 2.74 m, leech 5.57 m, area 7.06 m².
+ * Those three edges close a triangle with ≈84° at the tack, so the clew sits ≈0.27 m above
+ * the tack (the foot rises aft along the boom). The roach is whatever is left to reach 7.06 m².
+ */
+const LUFF = 5.13, FOOT = 2.74, LEECH = 5.57, AREA = 7.06;
+const tackAngle = Math.acos((LUFF * LUFF + FOOT * FOOT - LEECH * LEECH) / (2 * LUFF * FOOT));
 export const SAIL = {
-  luffZ: 0.03, // sleeve sits just aft of the mast axis
-  y0: 0.98, // foot height in the boom group (boom at 0.92)
-  height: 5.25,
-  foot: 2.55,
-  head: 0.12,
+  luffZ: 0.034, // the sleeve wraps the 64 mm mast: cloth starts at its aft face
+  y0: 0.98, // tack height in the boom group (boom at 0.92)
+  height: LUFF,
+  foot: FOOT * Math.sin(tackAngle), // horizontal reach of the clew
+  rise: FOOT * Math.cos(tackAngle), // clew above tack
+  head: 0.02,
+  roach: 0,
 };
-export const chordAt = (v: number) =>
-  SAIL.foot * (1 - v) + SAIL.head * v + 0.42 * Math.pow(Math.sin(Math.PI * v), 1.15) * (1 - 0.25 * v);
+const roachShape = (v: number) => Math.pow(Math.sin(Math.PI * v), 1.15) * (1 - 0.25 * v);
+{
+  // solve the roach amplitude so the cloth area is the class 7.06 m²
+  let base = 0, shape = 0;
+  const N = 400;
+  for (let i = 0; i < N; i++) {
+    const v = (i + 0.5) / N;
+    base += (SAIL.foot * (1 - v) + SAIL.head * v) / N;
+    shape += roachShape(v) / N;
+  }
+  SAIL.roach = Math.max(0, (AREA / LUFF - base) / shape);
+}
+export const chordAt = (v: number) => SAIL.foot * (1 - v) + SAIL.head * v + SAIL.roach * roachShape(v);
+/** Height of the cloth at (u, v) in the boom group: rows rise toward the clew near the foot. */
+export const sailY = (u: number, v: number) => SAIL.y0 + v * SAIL.height + SAIL.rise * u * (1 - v);
+/** Cloth area (m²), for checks. */
+export function sailArea() {
+  let a = 0;
+  const N = 400;
+  for (let i = 0; i < N; i++) a += (chordAt((i + 0.5) / N) * SAIL.height) / N;
+  return a;
+}
 
 export const SAIL_LAYOUT: SailLayout = {
   chord: chordAt,
   height: SAIL.height,
   battens: [
-    { v: 0.3, len: 0.46 },
-    { v: 0.55, len: 0.52 },
-    { v: 0.78, len: 0.32 },
+    { v: 0.27, len: 0.42 },
+    { v: 0.53, len: 0.5 },
+    { v: 0.78, len: 0.3 },
   ],
+  number: "ESP-219028",
 };
 
 export interface SailParams {
@@ -82,7 +112,7 @@ function sailGeometry() {
     for (let i = 0; i <= U; i++) {
       const u = i / U;
       const footCurve = 0.05 * Math.sin(Math.PI * u) * Math.pow(1 - v, 6);
-      pos.push(0, SAIL.y0 + v * SAIL.height + footCurve, SAIL.luffZ + u * c);
+      pos.push(0, sailY(u, v) + footCurve, SAIL.luffZ + u * c);
       uv.push(u, v);
       chord.push(c);
     }
@@ -272,7 +302,7 @@ export class Telltales {
     const T = p.time;
     for (const r of this.ribbons) {
       const c = chordAt(r.v);
-      const y = SAIL.y0 + r.v * SAIL.height;
+      const y = sailY(u, r.v);
       const z0 = SAIL.luffZ + u * c;
       const x0 = sailOffset(u, r.v, p) + r.face * 0.008;
       const slope = (sailOffset(u + 0.02, r.v, p) - sailOffset(u - 0.02, r.v, p)) / (0.04 * c);

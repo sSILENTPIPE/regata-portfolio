@@ -1,4 +1,5 @@
 "use client";
+import { glide } from "@/lib/motion";
 import { AnimatePresence, motion } from "framer-motion";
 import { legalHref } from "@/lib/links";
 import { useEffect, useRef, useState } from "react";
@@ -6,7 +7,7 @@ import { dispatch, getState, onTelemetry, useApp, type CameraPreset, type Qualit
 import { useT } from "@/i18n";
 import { zones } from "@/data/profile";
 import { portfolio } from "@/context/PortfolioStateContext";
-import { HudButton, spring } from "./ui";
+import { HudButton } from "./ui";
 
 const pad = (n: number, w: number, d = 0) => n.toFixed(d).padStart(w, "0");
 
@@ -88,11 +89,11 @@ function QualitySelect() {
           aria-checked={q === v}
           type="button"
           whileTap={{ scale: 0.94 }}
-          transition={spring}
+          transition={glide}
           onClick={() => dispatch({ type: "SET_QUALITY", quality: v })}
           className={`relative h-8 rounded-full px-3 font-mono text-[11px] ${q === v ? "text-paper" : "text-ink-muted hover:text-ink"}`}
         >
-          {q === v && <motion.span layoutId="q-pill" transition={spring} className="absolute inset-0 rounded-full bg-ink" />}
+          {q === v && <motion.span layoutId="q-pill" transition={glide} className="absolute inset-0 rounded-full bg-ink" />}
           <span className="relative">{t.hud.qualityLevels[v]}</span>
         </motion.button>
       ))}
@@ -118,7 +119,7 @@ export function CameraPresets() {
           onClick={() => portfolio.setCamera(p)}
           className={`relative h-8 rounded-full px-3 text-[12px] transition-colors duration-500 ${preset === p ? "text-paper" : "text-ink-muted hover:text-ink"}`}
         >
-          {preset === p && <motion.span layoutId="cam-pill" transition={spring} className="absolute inset-0 rounded-full bg-ink" />}
+          {preset === p && <motion.span layoutId="cam-pill" transition={glide} className="absolute inset-0 rounded-full bg-ink" />}
           <span className="relative">{t.camera[p]}</span>
         </button>
       ))}
@@ -150,7 +151,7 @@ function PerfGuard() {
   return (
     <AnimatePresence>
       {offer && (
-        <motion.div role="alert" initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 20, opacity: 0 }} transition={spring}
+        <motion.div role="alert" initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 20, opacity: 0 }} transition={glide}
           className="glass pointer-events-auto max-w-sm rounded-[3px] p-4 text-sm">
           <p>{t.hud.lowFps}</p>
           <div className="mt-3 flex flex-wrap gap-2">
@@ -183,7 +184,7 @@ function Hints() {
             initial={{ y: 16, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: 16, opacity: 0 }}
-            transition={spring}
+            transition={glide}
             onClick={() => dispatch({ type: "OPEN_INSPECTOR", zone: zone.id })}
             className="glass pointer-events-auto flex items-center gap-3 rounded-full py-1.5 pe-5 ps-1.5"
           >

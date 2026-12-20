@@ -1,10 +1,11 @@
 "use client";
+import { glide } from "@/lib/motion";
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
 import { dispatch, useApp } from "@/state/machine";
 import { useT } from "@/i18n";
 import { profile } from "@/data/profile";
-import { spring } from "./ui";
+
 
 /** Instrument-style preloader: a compass bezel whose arc fills as the engine compiles. */
 export function Preloader() {
@@ -106,7 +107,7 @@ export function Preloader() {
                     animate={{ opacity: 1, y: 0 }}
                     whileHover={{ scale: 1.05 }}
                     whileTap={{ scale: 0.95 }}
-                    transition={spring}
+                    transition={glide}
                     onClick={() => dispatch({ type: "START" })}
                     className="inline-flex h-12 items-center bg-navy px-8 text-[15px] text-paper"
                   >

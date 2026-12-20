@@ -133,7 +133,7 @@ export class Engine {
     this.scene.add(this.world.group);
     this.boat.heading = 0;
     this.scene.add(this.boat.root);
-    this.lantern.position.set(0, 1.25, 1.55); // a warm deck lantern in the cockpit, boat space
+    this.lantern.position.set(0, 1.1, 1.2); // a warm deck lantern over the cockpit, boat space
     this.boat.root.add(this.lantern);
     this.motion = st.soundAndMotion === "on" ? 1 : 0;
     this.boat.setMotion(st.soundAndMotion === "on");
@@ -509,7 +509,7 @@ export class Engine {
     if (s.phase === "loading" || s.phase === "intro") {
       const a = t * 0.06 + 0.6;
       desired = new THREE.Vector3(Math.sin(a) * 58, 24, b.pos.y + Math.cos(a) * 58);
-      look = new THREE.Vector3(b.pos.x, 2, b.pos.y);
+      look = new THREE.Vector3(b.pos.x, 1.6, b.pos.y);
     } else if (s.phase === "inspecting") {
       desired = new THREE.Vector3(b.pos.x, 14, b.pos.y).addScaledVector(fwd, -30);
       look = new THREE.Vector3(b.pos.x, 2.5, b.pos.y).addScaledVector(fwd, 8);
@@ -525,22 +525,22 @@ export class Engine {
       const base = new THREE.Vector3(b.pos.x, 0, b.pos.y);
       switch (s.cameraPreset) {
         case "profile": // broadside, from leeward so the belly and the sail number read
-          desired = base.clone().addScaledVector(right, -windward * 15).addScaledVector(fwd, 1.5).setY(3.2);
-          look = base.clone().setY(3.1);
+          desired = base.clone().addScaledVector(right, -windward * 11.5).addScaledVector(fwd, 1.1).setY(2.5);
+          look = base.clone().setY(2.4);
           break;
         case "deck": // over the windward quarter, looking along the deck to the bow
-          desired = base.clone().addScaledVector(fwd, -6.4).addScaledVector(right, windward * 3.4).setY(3.4);
-          look = base.clone().addScaledVector(fwd, 2.2).setY(1.5);
+          desired = base.clone().addScaledVector(fwd, -5.2).addScaledVector(right, windward * 2.6).setY(2.9);
+          look = base.clone().addScaledVector(fwd, 1.6).setY(1.1);
           break;
         case "chart": // straight down, like the chart on the navigation table
-          desired = base.clone().addScaledVector(fwd, -1.5).setY(46);
+          desired = base.clone().addScaledVector(fwd, -1.2).setY(34);
           look = base.clone().addScaledVector(fwd, 0.5);
           break;
         default: {
           // stern chase
-          const dist = 19 + Math.min(8, b.speed * 1.2);
-          desired = base.clone().addScaledVector(fwd, -dist).setY(8.5);
-          look = base.clone().addScaledVector(fwd, 8).setY(2.5);
+          const dist = 15 + Math.min(6, b.speed * 0.9);
+          desired = base.clone().addScaledVector(fwd, -dist).setY(6.8);
+          look = base.clone().addScaledVector(fwd, 6).setY(2);
         }
       }
       if (s.cameraPreset !== "chart") desired.addScaledVector(drift, this.motion);

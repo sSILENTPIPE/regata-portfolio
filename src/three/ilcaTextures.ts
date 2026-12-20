@@ -270,6 +270,8 @@ export interface SailLayout {
   height: number;
   /** batten pockets: height fraction and length (m) from the leech */
   battens: { v: number; len: number }[];
+  /** sail number, e.g. "ESP-219028", shown on both sides */
+  number: string;
 }
 
 /**
@@ -378,34 +380,42 @@ export function sailTextures(L: SailLayout): PBRSet & { decals: THREE.CanvasText
   r.g.fillRect(0, 0, 8, 8);
   const roughnessMap = tex(r.c, false);
 
-  // decals: draw each mark in its own channel with additive "lighter" compositing
-  const d = canvas(S, S);
+  // decals: draw each mark in its own channel with additive "lighter" compositing, at 2048²
+  // so the sail number stays crisp in the close-up camera presets
+  const DS = 2048;
+  const DX = (u: number) => u * DS, DY = (v: number) => (1 - v) * DS;
+  const d = canvas(DS, DS);
   d.g.fillStyle = "#000";
-  d.g.fillRect(0, 0, S, S);
+  d.g.fillRect(0, 0, DS, DS);
   d.g.globalCompositeOperation = "lighter";
-  const number = "ESP 13";
+  /**
+   * Sail number on one line, as the class rules show it: nationality letters, hyphen, number.
+   * Letters ≈ 0.26 m tall, shrunk if needed so the line keeps a margin inside the chord.
+   */
   const drawNumber = (v: number, color: string, mirror: boolean) => {
     const ch = L.chord(v);
-    const pxPerMu = S / ch, pxPerMv = S / L.height;
-    const hM = 0.36; // letter height, metres
+    const pxPerMu = DS / ch, pxPerMv = DS / L.height;
     d.g.save();
-    d.g.translate(X(0.42), Y(v));
-    d.g.scale((mirror ? -1 : 1) * pxPerMu, pxPerMv);
-    d.g.font = `700 ${hM}px Arial, Helvetica, sans-serif`;
+    d.g.font = `700 100px Arial, Helvetica, sans-serif`;
+    const wPer100 = d.g.measureText(L.number).width; // width of the text at 100 px, in px
+    const hM = Math.min(0.26, (0.78 * ch * 100) / (wPer100 * 1.0)); // letter height, metres
+    d.g.translate(DX(0.47), DY(v));
+    d.g.scale((mirror ? -1 : 1) * pxPerMu * (hM / 100), pxPerMv * (hM / 100));
     d.g.textAlign = "center";
     d.g.textBaseline = "middle";
     d.g.fillStyle = color;
-    d.g.fillText(number, 0, 0);
+    d.g.fillText(L.number, 0, 0);
     d.g.restore();
   };
-  drawNumber(0.56, "#ff0000", false); // starboard side, higher
-  drawNumber(0.45, "#00ff00", true); // port side, lower, pre-mirrored
+  // staggered between the lower and middle battens: starboard higher, port lower
+  drawNumber(0.445, "#ff0000", false); // starboard side
+  drawNumber(0.36, "#00ff00", true); // port side, pre-mirrored so it reads from that side
   // class sunburst near the head
   {
     const v = 0.83, ch = L.chord(v);
-    const sx = S / ch, sy = S / L.height;
+    const sx = DS / ch, sy = DS / L.height;
     d.g.save();
-    d.g.translate(X(0.38), Y(v));
+    d.g.translate(DX(0.38), DY(v));
     d.g.scale(sx, sy);
     d.g.fillStyle = "#0000ff";
     const R = 0.23, r0 = 0.085, rays = 16;

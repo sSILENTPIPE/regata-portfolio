@@ -1,4 +1,5 @@
 "use client";
+import { useRef, type ReactNode } from "react";
 import { projects } from "@/data/profile";
 import { useT } from "@/i18n";
 import { activeProject, portfolio, usePortfolio } from "@/context/PortfolioStateContext";
@@ -8,6 +9,52 @@ import { ApproachContent, Contact } from "../ZoneContent";
 
 const num = (n: number) => String(n).padStart(3, "0");
 
+/**
+ * Drag / swipe between projects. The content gives a little under the pointer (a third of
+ * the drag, transform only) and springs back on release; past 64 px it changes project.
+ * Inline-start drag = next in LTR, mirrored in RTL. Text selection still works on a click.
+ */
+function SwipeArea({ children, rtl, still }: { children: ReactNode; rtl: boolean; still: boolean }) {
+  const el = useRef<HTMLDivElement>(null);
+  const drag = useRef<{ x: number; id: number; moved: boolean } | null>(null);
+  const set = (dx: number, settle: boolean) => {
+    if (!el.current) return;
+    el.current.style.transition = settle && !still ? "transform 0.45s cubic-bezier(0.22,1,0.36,1)" : "none";
+    el.current.style.transform = dx ? `translate3d(${dx}px,0,0)` : "";
+  };
+  return (
+    <div
+      ref={el}
+      className="cursor-grab touch-pan-y active:cursor-grabbing"
+      onPointerDown={(e) => {
+        if (e.button !== 0 || (e.target as HTMLElement).closest("a,button,input,textarea,select")) return;
+        drag.current = { x: e.clientX, id: e.pointerId, moved: false };
+      }}
+      onPointerMove={(e) => {
+        const d = drag.current;
+        if (!d || d.id !== e.pointerId) return;
+        const dx = e.clientX - d.x;
+        if (!d.moved && Math.abs(dx) > 6) {
+          d.moved = true;
+          el.current?.setPointerCapture(e.pointerId);
+        }
+        if (d.moved) set(still ? 0 : dx / 3, false);
+      }}
+      onPointerUp={(e) => {
+        const d = drag.current;
+        drag.current = null;
+        if (!d?.moved) return;
+        const dx = e.clientX - d.x;
+        set(0, true);
+        if (Math.abs(dx) > 64) portfolio.cycleProject((dx < 0) !== rtl ? 1 : -1);
+      }}
+      onPointerCancel={() => ((drag.current = null), set(0, true))}
+    >
+      {children}
+    </div>
+  );
+}
+
 /** The three slide-over drawers. Only one is open at a time (store: activeDrawer). */
 export function Drawers() {
   const t = useT();
@@ -15,6 +62,8 @@ export function Drawers() {
   const project = usePortfolio(activeProject);
   const i = projects.findIndex((p) => p.id === project.id);
   const single = projects.length < 2;
+  const rtl = usePortfolio((s) => s.locale === "ar");
+  const still = usePortfolio((s) => s.soundAndMotion === "off");
 
   return (
     <>
@@ -47,7 +96,9 @@ export function Drawers() {
           </div>
         }
       >
-        <ProjectDetail p={project} t={t} />
+        <SwipeArea rtl={rtl} still={still}>
+          <ProjectDetail p={project} t={t} />
+        </SwipeArea>
       </Drawer>
 
       <Drawer id="approach" open={drawer === "approach"} kicker="03 · 04" title={t.drawer.approach}>
