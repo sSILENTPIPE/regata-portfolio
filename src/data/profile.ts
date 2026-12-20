@@ -64,12 +64,18 @@ export const profile: Profile = {
   },
 };
 
-/** Verified client work. Extend only with confirmed projects; copy lives in i18n under `case.<id>`. */
-export interface CaseStudy {
-  id: "rafa";
+/** Verified client work. Extend only with confirmed projects; copy lives in i18n under `case.<copyKey>`. */
+export interface Project {
+  /** Stable id used in the URL-less state store (`activeProjectId`). */
+  id: string;
+  /** Key of this project's copy in the dictionaries (`case.<copyKey>`). */
+  copyKey: "rafa";
   client: string;
   url: string;
   urlDisplay: string;
+  /** Year the work went live, as stated by Ismael. */
+  year: number;
+  place: string;
   /** Role keys resolved through i18n: `case.roles.<key>` */
   roles: ("design" | "development" | "publishing")[];
   /**
@@ -78,16 +84,23 @@ export interface CaseStudy {
    */
   shots?: { desktop?: string; mobile?: string };
 }
+/** @deprecated alias kept for older imports */
+export type CaseStudy = Project;
 
-export const caseStudies: CaseStudy[] = [
+/** Ordered list: the marquee, the project index and the Project info drawer all read from here. */
+export const projects: Project[] = [
   {
-    id: "rafa",
+    id: "restaurante-rafa",
+    copyKey: "rafa",
     client: "Restaurante Rafa",
     url: "https://rafarestaurante.com",
     urlDisplay: "rafarestaurante.com",
+    year: 2025, // from Ismael's brief: confirm before publishing more detail
+    place: "Mallorca",
     roles: ["design", "development", "publishing"],
   },
 ];
+export const caseStudies = projects;
 
 /* ------------------------------------------------------------------------- */
 /* World layout: five zones on the cove. Coordinates are in world units (m). */

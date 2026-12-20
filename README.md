@@ -27,12 +27,17 @@ src/
 │  ├─ ar.ts, fr.ts        ← DeepPartial stubs, deep-merged over `en` at runtime (ar = RTL)
 │  └─ index.ts            ← getDict / useT / locales / dirOf
 ├─ state/machine.ts       ← reducer state machine + tiny store + per-frame telemetry channel
+├─ context/PortfolioStateContext.tsx ← typed selectors + actions: lights, soundAndMotion, drawers, project, section, camera
+├─ three/                 ← ILCA / Laser model kit
+│  ├─ ilcaGeometry.ts     ← lofted hull, deck with cockpit, lip, NACA foils, rods, gaskets
+│  ├─ ilcaTextures.ts     ← procedural PBR CanvasTextures (gelcoat, non-skid, brushed spars, Dacron + decals)
+│  └─ ilcaSail.ts         ← sail mesh + camber/twist/flutter/translucency shader, CPU twin, tell-tales
 ├─ scene/                 ← direct Three.js (no R3F): full control of loop, DPR, disposal
 │  ├─ Engine.ts           ← renderer, loop, input, camera, zones, store bridge, dispose()
 │  ├─ height.ts           ← pure height field (shared by terrain mesh, collisions, 2D chart)
 │  ├─ terrain.ts          ← cove mesh (vertex colours, flat shaded), height texture, instanced pines
 │  ├─ shaders.ts          ← water (Gerstner + shallows + shore foam + V-wake), sky, wind streaks, cloth
-│  ├─ boat.ts             ← procedural dinghy + polar-based sailing physics + auto-tacking
+│  ├─ boat.ts             ← ILCA assembly (spars, foils, rigging, sailor) + polar-based sailing physics + auto-tacking
 │  ├─ world.ts            ← buoys, committee boat, marina, chart hut, lab, signal mast, lighthouse, secret mark
 │  ├─ audio.ts            ← procedural Web Audio ambience (no files)
 │  └─ quality.ts          ← Low/Med/High presets, device detection, editorial triggers
@@ -48,6 +53,8 @@ src/
 │  ├─ FlagK.tsx / ContactForm.tsx
 │  ├─ ZoneContent.tsx     ← THE content, rendered by both Inspector and Editorial mode
 │  ├─ Toasts.tsx, ui.tsx  ← easter-egg toasts, spring HudButton, LocaleSwitcher
+│  ├─ chrome/             ← TelemetryBar (top/bottom bars), MallorcaClock, Drawer, Drawers (project/approach/contacts)
+│  ├─ work/               ← Marquee, ProjectIndex, ProjectDetail, Showcase (desktop + phone frames)
 └─ app/
    ├─ layout.tsx, page.tsx, globals.css, icon.svg
    └─ legal/[doc]/page.tsx ← aviso-legal / privacidad / cookies placeholders (SSG)
@@ -60,9 +67,11 @@ loading ──LOADED──▶ intro ──START──▶ explore ⇄ inspecting(
    └──────── FORCE_EDITORIAL (any phase) ────────▶ editorial ──EXIT_EDITORIAL──▶ loading
 ```
 
-The rest of the state sits alongside the phase and is valid in any phase: `locale`, `quality`, `audio{enabled,muted}`, `chartOpen`, `activeZone`, `visited[]`, `night`, `secretFound`, and `autopilot`.
+The rest of the state sits alongside the phase and is valid in any phase: `locale`, `quality`, `lights` (`on`/`off`, persisted), `soundAndMotion` (`on`/`off`, defaults to `off` under reduced motion, persisted only once chosen), `activeDrawer` (`none`/`project`/`approach`/`contacts`), `activeProjectId`, `activeSection` (`01`–`05`), `cameraPreset` (`profile`/`deck`/`stern`/`chart`), `chartOpen`, `activeZone`, `visited[]`, `secretFound`, and `autopilot`.
 
-Every control is an action. The HUD buttons, the chart entries, the keyboard (`1–5`, `C`, `E`, `M`, `Esc`, Konami), and the 3D picks (buoy, lighthouse) all dispatch to the same reducer. The engine subscribes and reacts to quality, autopilot, audio, and night. It dispatches `ENTER_ZONE`, `OPEN_INSPECTOR`, and `SECRET_FOUND` back.
+Components read it through `usePortfolio(selector)`, so each one re-renders only when its own slice changes. The Mallorca clock writes its own text node once a second and never re-renders anything else.
+
+Every control is an action. The HUD buttons, the chart entries, the keyboard (`1–5`, `C`, `E`, `M`, `Esc`, Konami), and the 3D picks (buoy, lighthouse) all dispatch to the same reducer. The engine subscribes and reacts to quality, autopilot, audio, and night. It dispatches `ENTER_ZONE`, `OPEN_INSPECTOR`, `SECRET_FOUND` and `TOGGLE_LIGHTS` (lighthouse) back. While a drawer is open the engine ignores helm keys and pointer input.
 
 Per-frame values (KTS, HDG, TWA, FPS, position) go through a separate telemetry channel at 10 Hz. The HUD writes them into DOM nodes directly, so React never re-renders at frame rate.
 
@@ -76,8 +85,10 @@ Per-frame values (KTS, HDG, TWA, FPS, position) go through a separate telemetry 
 | click buoy | open if near, else autopilot there |
 | `1–5` | autopilot to zone (auto-tacks if the mark is upwind) |
 | `E` / `Enter` | open the zone you're in |
-| `C` | chart drawer · `M` sound · `Esc` close |
-| click the lighthouse / Konami code | night sailing (bioluminescent wake) |
+| `C` | chart drawer · `M` sound & motion · `Esc` close (drawers restore focus to their trigger; ignored while typing in a field) |
+| `← →` in the project drawer | previous / next project (mirrored in Arabic) |
+| Perfil · Cubierta · Popa · Carta pills | camera presets: broadside, over the windward quarter, stern chase, overhead |
+| Lights toggle / lighthouse / Konami code | lights off: twilight, moon rim light, deck lantern, bioluminescent wake |
 | hidden purple mark south-west of the cove | secret beacon |
 
 ### Performance
@@ -88,6 +99,8 @@ Per-frame values (KTS, HDG, TWA, FPS, position) go through a separate telemetry 
 - **Disposal on unmount:** `Engine.dispose()` traverses the scene and frees every geometry, material, and texture, including those in uniforms. It also disposes the renderer, calls `forceContextLoss()`, closes the AudioContext, and removes all listeners. An async-init guard makes it safe under React StrictMode.
 - **Perf guard:** if FPS stays under 26 for 5 s, the HUD offers Low quality, then Editorial mode.
 - **Context loss:** the app falls back to Editorial mode.
+- **Shadows:** one sun shadow map that follows the boat; 512 / 1024 / 2048 by preset, halved on touch devices. The water gets a contact-shadow ellipse instead (its shader doesn't sample shadow maps).
+- **Sound & motion off:** sail flutter, tell-tales, flags, the intro orbit and camera drift ease to a stop over ~1 s; ambience is muted; the marquee freezes.
 - **Code-splitting:** `three` and the engine are loaded with `import()`. First-load JS for `/` is ~185 kB, without Three.js.
 
 ---
@@ -98,7 +111,7 @@ Per-frame values (KTS, HDG, TWA, FPS, position) go through a separate telemetry 
 
 | Slot | Now | Upgrade path |
 |---|---|---|
-| Dinghy hull | lofted `BufferGeometry` in `boat.ts` | A ~30 kB Draco `.glb` (one ILCA/Optimist-style hull, ≤3k tris). Load with `GLTFLoader` + `DRACOLoader` in `Engine.init()` and keep the `Dinghy` group API. Sail stays procedural (flutter shader). |
+| Dinghy | procedural ILCA in `src/three/` + `boat.ts`: lofted hull with clearcoat gelcoat, deck with non-skid and cockpit, NACA foils, two-piece mast, rigging, tell-tales | A measured hull scan as a Draco `.glb` could replace `buildHull()` only; keep the sail shader, rigging and `Dinghy` API. The sail number `ESP 13` and the sunburst emblem are decorative placeholders. |
 | Portrait | chart vignette in the hero | Add `public/portrait.webp` (4:5, about 1000×1250), then set `profile.portrait = { src: "portrait.webp", width, height }`. |
 | Restaurante Rafa screenshots | typographic cover in desktop + phone frames | Add `public/cases/rafa-desktop.webp` (16:10) and `rafa-mobile.webp` (9:19.5), then set `shots` on the case study. **Get client permission first.** To add more case studies, extend `caseStudies` and `case.<id>` in each dictionary. |
 | Contact form | composes the message in WhatsApp (plus an email link) | Set `profile.contact.formEndpoint` to a JSON form endpoint (e.g. Formspree). The form then reports sent/failed from the server's answer. |
@@ -112,6 +125,7 @@ Per-frame values (KTS, HDG, TWA, FPS, position) go through a separate telemetry 
 - No "pending" labels are shown anywhere. Unconfirmed facts are left out of `profile.ts` and the dictionaries.
 - Restaurante Rafa scope points ("Diseño y maquetación a medida", "Adaptada a móvil", "Publicada y en uso"): **confirm with Ismael**.
 - `labBench.web` and `lab.design / lab.studies` in each dictionary: review the lists.
+- Restaurante Rafa year `2025` (`projects` in `profile.ts`): **confirm with Ismael**.
 - All five dictionaries are complete. **Arabic (`ar.ts`) needs a native speaker's review.**
 - Legal pages contain **no compliance claims**: no RGPD/LSSI statements, NIF, or registry data. Each section says `[PENDIENTE: texto a redactar y validar por asesor legal]`.
 - `layout.tsx › metadataBase` comes from `NEXT_PUBLIC_SITE_URL` (the Pages workflow sets it) and falls back to `https://example.com`.

@@ -8,12 +8,14 @@ export interface QualityPreset {
   windStreaks: number;
   waves: number; // number of Gerstner waves evaluated in the water shader (1..4)
   antialias: boolean;
+  /** Sun shadow map resolution (halved on touch devices). */
+  shadowMap: number;
 }
 
 export const QUALITY: Record<Quality, QualityPreset> = {
-  low: { dpr: 1, waterSegments: 72, trees: 160, windStreaks: 120, waves: 2, antialias: false },
-  med: { dpr: 1.5, waterSegments: 140, trees: 420, windStreaks: 320, waves: 3, antialias: true },
-  high: { dpr: 2, waterSegments: 220, trees: 900, windStreaks: 700, waves: 4, antialias: true },
+  low: { dpr: 1, waterSegments: 72, trees: 160, windStreaks: 120, waves: 2, antialias: false, shadowMap: 512 },
+  med: { dpr: 1.5, waterSegments: 140, trees: 420, windStreaks: 320, waves: 3, antialias: true, shadowMap: 1024 },
+  high: { dpr: 2, waterSegments: 220, trees: 900, windStreaks: 700, waves: 4, antialias: true, shadowMap: 2048 },
 };
 
 export const MAX_TREES = QUALITY.high.trees;

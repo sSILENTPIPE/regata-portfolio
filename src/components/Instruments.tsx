@@ -3,6 +3,9 @@ import { motion, useMotionValue, useReducedMotion, useSpring, useTransform, type
 import { useEffect, useRef, useState } from "react";
 import { headings, zones, type ZoneId } from "@/data/profile";
 import type { Dict } from "@/i18n";
+import { onTelemetry } from "@/state/machine";
+import { portfolio } from "@/context/PortfolioStateContext";
+import type { ActiveSection } from "@/state/machine";
 
 const prefersReduced = () => typeof window !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -52,6 +55,7 @@ export function useChapters(enabled: boolean) {
       const idx = atEnd ? tops.length - 1 : i;
       progress.set(atEnd ? 1 : Math.min(1, (i + frac) / (tops.length - 1)));
       setActive((a) => (a === idx ? a : idx));
+      portfolio.setSection(`0${idx + 1}` as ActiveSection);
     };
     const onScroll = () => {
       if (!raf) raf = requestAnimationFrame(measure);
@@ -72,9 +76,16 @@ export function useChapters(enabled: boolean) {
  * Razor-thin marine compass. The card settles on each chapter's true heading with a
  * low-stiffness, lightly damped spring, like a liquid-filled compass: one slow overshoot, then still.
  */
-export function AmbientCompass({ active, t }: { active: number; t: Dict }) {
+export function AmbientCompass({ active, t, live = false }: { active: number; t: Dict; live?: boolean }) {
   const reduce = useReducedMotion();
-  const target = headings[zones[active].id];
+  const sectionTarget = headings[zones[active].id];
+  const [liveHdg, setLiveHdg] = useState<number | null>(null);
+  // in Cala 3D the card follows the boat's live heading instead of the chapter heading
+  useEffect(() => {
+    if (!live) return setLiveHdg(null);
+    return onTelemetry((v) => setLiveHdg((p) => (p !== null && Math.abs(p - Math.round(v.hdg)) < 1 ? p : Math.round(v.hdg))));
+  }, [live]);
+  const target = live && liveHdg !== null ? liveHdg : sectionTarget;
   const raw = useMotionValue(target);
   const unwrapped = useRef(target);
   useEffect(() => {
@@ -86,11 +97,11 @@ export function AmbientCompass({ active, t }: { active: number; t: Dict }) {
   }, [target, raw]);
   const spring = useSpring(raw, reduce ? { duration: 0 } : { stiffness: 22, damping: 7.5, mass: 1.2 });
   const card = useTransform(spring, (v) => `rotate(${-v}deg)`);
-  const label = useTransform(spring, (v) => `${String(Math.round(((v % 360) + 360) % 360) % 360).padStart(3, "0")}°`);
+  const label = useTransform(spring, (v) => `N${String(Math.round(((v % 360) + 360) % 360) % 360).padStart(3, "0")}°`);
 
   return (
-    <div className="flex items-center gap-2.5" role="img" aria-label={`${t.nav.heading} ${String(target).padStart(3, "0")}°`}>
-      <svg viewBox="-50 -50 100 100" className="size-9 text-ink" aria-hidden>
+    <div className="flex items-center gap-2" role="img" aria-label={`${t.nav.heading} ${String(target).padStart(3, "0")}°`}>
+      <svg viewBox="-50 -50 100 100" className="size-7 text-ink" aria-hidden>
         <circle r="47" fill="none" stroke="currentColor" strokeOpacity=".35" strokeWidth=".6" />
         <motion.g style={{ transform: card, transformOrigin: "0 0", transformBox: "view-box" }}>
           {Array.from({ length: 72 }).map((_, i) => (
@@ -101,10 +112,10 @@ export function AmbientCompass({ active, t }: { active: number; t: Dict }) {
           <text y="-16" textAnchor="middle" fontSize="10" className="fill-current font-mono">N</text>
         </motion.g>
         {/* lubber line: the fixed mark the heading is read against */}
-        <line x1="0" y1="-50" x2="0" y2="-41" stroke="var(--color-flare)" strokeWidth=".9" />
+        <line x1="0" y1="-50" x2="0" y2="-41" stroke="var(--color-kilo)" strokeWidth="1.2" />
         <circle r="1.4" fill="currentColor" />
       </svg>
-      <motion.span className="w-10 font-mono text-[11px] text-slate tabular-nums" aria-hidden dir="ltr">
+      <motion.span className="w-11 font-mono text-[11px] text-ink tabular-nums" aria-hidden dir="ltr">
         {label}
       </motion.span>
     </div>

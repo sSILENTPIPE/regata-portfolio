@@ -15,11 +15,10 @@ export const HudButton = forwardRef<HTMLButtonElement, HTMLMotionProps<"button">
     <motion.button
       ref={ref}
       type="button"
-      whileHover={{ scale: 1.06, y: -1 }}
-      whileTap={{ scale: 0.92 }}
+      whileTap={{ scale: 0.96 }}
       transition={spring}
-      className={`glass pointer-events-auto inline-flex h-10 items-center gap-2 rounded-full px-4 font-mono text-xs uppercase tracking-[0.14em] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal ${
-        active ? "bg-paper text-night" : "text-paper hover:text-signal"
+      className={`pointer-events-auto inline-flex h-9 items-center gap-2 rounded-full border px-4 font-mono text-[11px] tracking-[0.04em] transition-colors duration-500 ${
+        active ? "border-ink bg-ink text-paper" : "glass hover:border-ink/40"
       } ${className}`}
       {...rest}
     >
@@ -42,8 +41,8 @@ export function LocaleSwitcher({ compact = false, variant = "glass" }: { compact
               aria-pressed={locale === l.code}
               title={l.label}
               onClick={() => dispatch({ type: "SET_LOCALE", locale: l.code })}
-              className={`relative px-1 py-2 transition-colors duration-500 focus-visible:outline-1 focus-visible:outline-accent ${
-                locale === l.code ? "text-fg after:absolute after:inset-x-1 after:bottom-1 after:h-px after:bg-accent" : "text-muted hover:text-fg"
+              className={`relative px-1 py-2 transition-colors duration-500  ${
+                locale === l.code ? "text-ink after:absolute after:inset-x-1 after:bottom-1 after:h-px after:bg-kilo" : "text-ink-muted hover:text-ink"
               }`}
             >
               {l.label}
@@ -66,10 +65,10 @@ export function LocaleSwitcher({ compact = false, variant = "glass" }: { compact
           whileTap={{ scale: 0.9 }}
           transition={spring}
           className={`relative h-8 rounded-full font-mono text-[11px] ${compact ? "px-2" : "px-3"} ${
-            locale === l.code ? "text-night" : "text-paper/70 hover:text-paper"
+            locale === l.code ? "text-paper" : "text-ink-muted hover:text-ink"
           }`}
         >
-          {locale === l.code && <motion.span layoutId="locale-pill" transition={spring} className="absolute inset-0 rounded-full bg-paper" />}
+          {locale === l.code && <motion.span layoutId="locale-pill" transition={spring} className="absolute inset-0 rounded-full bg-ink" />}
           <span className="relative">{l.label}</span>
         </motion.button>
       ))}

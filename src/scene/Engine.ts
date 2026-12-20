@@ -9,8 +9,13 @@ import { buildWorld, type Pick, type WorldProps } from "./world";
 import { Ambience } from "./audio";
 
 const WORLD_SIZE = 560;
-const DAY = { fog: new THREE.Color("#d7e6ea"), hemiSky: new THREE.Color("#cfe8f5"), hemiGround: new THREE.Color("#b49a6a") };
-const NIGHT = { fog: new THREE.Color("#0b1426"), hemiSky: new THREE.Color("#2a3e66"), hemiGround: new THREE.Color("#0e1420") };
+const DAY = { fog: new THREE.Color("#d7e6ea"), hemiSky: new THREE.Color("#cfe8f5"), hemiGround: new THREE.Color("#b49a6a"), sun: new THREE.Color("#FFE2B8") };
+const NIGHT = { fog: new THREE.Color("#0b1426"), hemiSky: new THREE.Color("#2a3e66"), hemiGround: new THREE.Color("#0e1420"), sun: new THREE.Color("#9fb4d8") };
+/** Low warm sun (matches the sky/water shader sun direction). */
+const SUN_DIR = new THREE.Vector3(105, 84, -270).normalize();
+/** The moon sits behind the boat's usual course for a cool rim light. */
+const MOON_DIR = new THREE.Vector3(-0.55, 0.42, 0.72).normalize();
+const coarsePointer = () => typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
 const nextFrame = () => new Promise<void>((r) => requestAnimationFrame(() => r()));
 
 /**
@@ -27,6 +32,8 @@ export class Engine {
   private pines!: THREE.InstancedMesh;
   private hemi!: THREE.HemisphereLight;
   private sun!: THREE.DirectionalLight;
+  private moon!: THREE.DirectionalLight;
+  private lantern!: THREE.PointLight;
   private world!: WorldProps;
   private boat = new Dinghy();
   private audio: Ambience | null = null;
@@ -38,6 +45,10 @@ export class Engine {
   private fpsAcc = { frames: 0, t: 0, value: 60 };
   private telemetryT = 0;
   private night = 0;
+  /** Motion master (Sound & motion), eased 0..1, and the time that only runs while it's on. */
+  private motion = 1;
+  private mtime = 0;
+  private sunView = new THREE.Vector3();
 
   private keys = new Set<string>();
   private input: BoatInput = { throttle: 0, rudder: 0, target: null };
@@ -67,6 +78,8 @@ export class Engine {
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, preset.dpr));
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.05;
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.canvas.addEventListener("webglcontextlost", this.onContextLost);
     this.resize();
     dispatch({ type: "PROGRESS", value: 0.15 });
@@ -76,9 +89,18 @@ export class Engine {
     this.scene.fog = new THREE.FogExp2(DAY.fog.clone(), 0.0042);
     this.scene.background = DAY.fog.clone();
     this.hemi = new THREE.HemisphereLight(DAY.hemiSky.clone(), DAY.hemiGround.clone(), 1.5);
-    this.sun = new THREE.DirectionalLight("#fff1d6", 2.4);
-    this.sun.position.set(105, 84, -270); // matches the shader sun direction
-    this.scene.add(this.hemi, this.sun);
+    this.sun = new THREE.DirectionalLight(DAY.sun.clone(), 2.6);
+    this.sun.castShadow = true;
+    const sc = this.sun.shadow.camera;
+    sc.left = sc.bottom = -7;
+    sc.right = sc.top = 7;
+    sc.near = 20;
+    sc.far = 110;
+    this.sun.shadow.bias = -0.0004;
+    this.sun.shadow.normalBias = 0.03;
+    this.moon = new THREE.DirectionalLight("#bcd2ff", 0);
+    this.lantern = new THREE.PointLight("#ffb36b", 0, 9, 1.6);
+    this.scene.add(this.hemi, this.sun, this.sun.target, this.moon, this.moon.target);
 
     this.sky = new THREE.Mesh(new THREE.SphereGeometry(900, 32, 16), createSkyMaterial());
     this.sky.frustumCulled = false;
@@ -111,6 +133,11 @@ export class Engine {
     this.scene.add(this.world.group);
     this.boat.heading = 0;
     this.scene.add(this.boat.root);
+    this.lantern.position.set(0, 1.25, 1.55); // a warm deck lantern in the cockpit, boat space
+    this.boat.root.add(this.lantern);
+    this.motion = st.soundAndMotion === "on" ? 1 : 0;
+    this.boat.setMotion(st.soundAndMotion === "on");
+    this.night = st.lights === "off" ? 1 : 0;
     this.applyQuality(st.quality);
     dispatch({ type: "PROGRESS", value: 0.8 });
     await nextFrame();
@@ -149,14 +176,42 @@ export class Engine {
       this.autopilotZone = z.id;
       this.input.target = new THREE.Vector2(z.position[0], z.position[1]);
     }
-    if (s.audio.enabled && !this.audio) this.audio = new Ambience();
-    if (this.audio && (s.audio.muted !== p.audio.muted || s.audio.enabled !== p.audio.enabled)) this.audio.setMuted(s.audio.muted);
-    if (s.activeZone !== p.activeZone && s.activeZone && this.audio && !s.audio.muted) this.audio.chime(660 + zones.findIndex((z) => z.id === s.activeZone) * 110);
+    if (s.soundAndMotion !== p.soundAndMotion) this.boat.setMotion(s.soundAndMotion === "on");
+    this.syncAudio(s, p);
+    if (s.activeZone !== p.activeZone && s.activeZone && this.audio && s.soundAndMotion === "on") this.audio.chime(660 + zones.findIndex((z) => z.id === s.activeZone) * 110);
+    if (s.activeDrawer !== "none" && p.activeDrawer === "none") {
+      this.keys.clear();
+      this.dragging = false;
+    }
     if (s.phase === "editorial") this.stop();
   };
 
+  /** Ambience plays only in the 3D cove and only while Sound & motion is on. */
+  private syncAudio(s: AppState, p: AppState | null) {
+    const on = (x: AppState) => x.soundAndMotion === "on" && x.phase !== "editorial" && x.phase !== "loading";
+    const want = on(s);
+    const had = p ? on(p) : false;
+    if (!want) {
+      if (this.audio && had) this.audio.setMuted(true);
+      return;
+    }
+    // browsers only allow an AudioContext after a gesture; until then, wait for the next state change
+    const activated = (navigator as Navigator & { userActivation?: { hasBeenActive: boolean } }).userActivation?.hasBeenActive ?? true;
+    if (!activated) return;
+    if (!this.audio) {
+      this.audio = new Ambience();
+      this.audio.setMuted(false);
+    } else if (!had) this.audio.setMuted(false);
+  }
+
   private applyQuality(q: Quality) {
     const preset = QUALITY[q];
+    const size = coarsePointer() ? Math.max(512, preset.shadowMap / 2) : preset.shadowMap;
+    if (this.sun.shadow.mapSize.x !== size) {
+      this.sun.shadow.mapSize.set(size, size);
+      this.sun.shadow.map?.dispose();
+      this.sun.shadow.map = null;
+    }
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, preset.dpr));
     this.resize();
     const old = this.water.geometry;
@@ -191,8 +246,9 @@ export class Engine {
   private onKeyDown = (e: KeyboardEvent) => {
     if (!this.steeringKeys.has(e.code)) return;
     const t = e.target as HTMLElement | null;
-    if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
-    if (getState().phase !== "explore") return;
+    if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable)) return;
+    const st = getState();
+    if (st.phase !== "explore" || st.activeDrawer !== "none") return;
     if (e.code.startsWith("Arrow")) e.preventDefault();
     this.keys.add(e.code);
     // manual helm overrides click-steering and autopilot
@@ -225,7 +281,9 @@ export class Engine {
 
   private onPointerDown = (e: PointerEvent) => {
     const s = getState();
-    if (s.phase !== "explore") return;
+    if (s.phase !== "explore" || s.activeDrawer !== "none") return;
+    // a gesture: let a suspended AudioContext start if sound is on
+    if (s.soundAndMotion === "on") this.audio?.setMuted(false);
     this.setPointer(e);
     const pk = this.pick();
     if (pk?.kind === "buoy") {
@@ -236,7 +294,7 @@ export class Engine {
       return;
     }
     if (pk?.kind === "lighthouse") {
-      dispatch({ type: "TOGGLE_NIGHT" });
+      dispatch({ type: "TOGGLE_LIGHTS" });
       return;
     }
     if (pk?.kind === "secret") {
@@ -293,6 +351,9 @@ export class Engine {
     const s = getState();
     this.time += dt;
     const t = this.time;
+    this.motion = THREE.MathUtils.damp(this.motion, s.soundAndMotion === "on" ? 1 : 0, 2.2, dt);
+    this.mtime += dt * this.motion;
+    const mt = this.mtime;
 
     // wind: slow veer + gusts
     this.windFrom = (300 * Math.PI) / 180 + Math.sin(t * 0.045) * 0.16 + Math.sin(t * 0.17) * 0.04;
@@ -300,11 +361,11 @@ export class Engine {
 
     // helm input
     const k = this.keys;
-    const exploring = s.phase === "explore";
+    const exploring = s.phase === "explore" && s.activeDrawer === "none";
     this.input.throttle = exploring ? (k.has("KeyW") || k.has("ArrowUp") ? 1 : k.has("KeyS") || k.has("ArrowDown") ? -1 : 0) : -0.6;
     this.input.rudder = exploring ? (k.has("KeyD") || k.has("ArrowRight") ? 1 : 0) - (k.has("KeyA") || k.has("ArrowLeft") ? 1 : 0) : 0;
     const steerTo = exploring ? this.input.target : null;
-    this.boat.update(dt, { ...this.input, target: steerTo }, this.windFrom, s.phase === "intro" || s.phase === "loading" ? 0 : this.windSpeed, t);
+    this.boat.update(dt, { ...this.input, target: steerTo }, this.windFrom, s.phase === "intro" || s.phase === "loading" ? 0 : this.windSpeed);
     this.boat.syncMesh(t);
 
     // arrival at steer target / autopilot destination
@@ -341,8 +402,8 @@ export class Engine {
     this.world.secret.rotation.y = t * 0.8;
     this.world.secret.position.y = Math.sin(t * 2) * 0.2;
 
-    // night easter egg blend
-    this.night = THREE.MathUtils.damp(this.night, s.night ? 1 : 0, 1.8, dt);
+    // Lights on/off: warm low sun ↔ twilight with a moon rim and a deck lantern
+    this.night = THREE.MathUtils.damp(this.night, s.lights === "off" ? 1 : 0, 1.8, dt);
     this.applyAtmosphere(t);
 
     // uniforms
@@ -360,12 +421,13 @@ export class Engine {
     this.sky.position.copy(this.camera.position);
     for (const m of this.world.flags) {
       const u = m.userData.uniforms;
-      u.uTime.value = t;
+      u.uTime.value = mt;
       u.uGust.value = 0.8 + this.windSpeed / 15;
     }
     this.world.ledMat.emissiveIntensity = Math.sin(t * 4) > 0.3 ? 3 : 0.2;
 
-    this.updateCamera(dt, s, t);
+    this.updateCamera(dt, s, mt);
+    this.updateLights();
     this.renderer.render(this.scene, this.camera);
 
     // fps + telemetry at 10 Hz (HUD reads it outside React render)
@@ -403,8 +465,13 @@ export class Engine {
     (this.scene.background as THREE.Color).copy(fog.color);
     this.hemi.color.copy(DAY.hemiSky).lerp(NIGHT.hemiSky, n);
     this.hemi.groundColor.copy(DAY.hemiGround).lerp(NIGHT.hemiGround, n);
-    this.hemi.intensity = 1.5 - n * 1.1;
-    this.sun.intensity = 2.4 - n * 2.05;
+    this.hemi.intensity = 1.5 - n * 1.15;
+    this.sun.intensity = 2.6 - n * 2.45;
+    this.sun.color.copy(DAY.sun).lerp(NIGHT.sun, n);
+    this.moon.intensity = n * 0.9;
+    this.lantern.intensity = n * 3.2;
+    this.renderer.toneMappingExposure = 1.05 - n * 0.12;
+    this.boat.setNight(n);
     const wu = this.water.material.uniforms;
     wu.uNight.value = n;
     wu.uFogColor.value.copy(fog.color);
@@ -420,6 +487,20 @@ export class Engine {
     beam.parent!.rotation.y = t * 0.6;
   }
 
+  /** Keep the sun's shadow frustum and the moon on the boat; feed the sail's backlight. */
+  private updateLights() {
+    const bp = this.boat.root.position;
+    this.sun.target.position.copy(bp);
+    this.sun.position.copy(bp).addScaledVector(SUN_DIR, 60);
+    this.moon.target.position.copy(bp);
+    this.moon.position.copy(bp).addScaledVector(MOON_DIR, 40);
+    this.camera.updateMatrixWorld();
+    const n = this.night;
+    // at night the backlight comes from the moon, softer and cooler
+    const dir = this.sunView.copy(SUN_DIR).lerp(MOON_DIR, n).normalize().transformDirection(this.camera.matrixWorldInverse);
+    this.boat.setSun(dir, this.sun.color, 0.55 - n * 0.3);
+  }
+
   private updateCamera(dt: number, s: AppState, t: number) {
     const b = this.boat;
     const fwd = new THREE.Vector3(Math.sin(b.heading), 0, -Math.cos(b.heading));
@@ -429,19 +510,40 @@ export class Engine {
       const a = t * 0.06 + 0.6;
       desired = new THREE.Vector3(Math.sin(a) * 58, 24, b.pos.y + Math.cos(a) * 58);
       look = new THREE.Vector3(b.pos.x, 2, b.pos.y);
-    } else {
-      const inspecting = s.phase === "inspecting";
-      const dist = inspecting ? 30 : 19 + Math.min(8, b.speed * 1.2);
-      const height = inspecting ? 14 : 8.5;
-      desired = new THREE.Vector3(b.pos.x, height, b.pos.y).addScaledVector(fwd, -dist);
+    } else if (s.phase === "inspecting") {
+      desired = new THREE.Vector3(b.pos.x, 14, b.pos.y).addScaledVector(fwd, -30);
       look = new THREE.Vector3(b.pos.x, 2.5, b.pos.y).addScaledVector(fwd, 8);
       // the inspector covers the inline-end half: slide camera + target sideways so the boat sits in the free half
-      if (inspecting) {
-        const side = document.documentElement.dir === "rtl" ? -1 : 1;
-        const right = new THREE.Vector3(-fwd.z, 0, fwd.x).multiplyScalar(11 * side);
-        desired.add(right);
-        look.add(right);
+      const rtl = document.documentElement.dir === "rtl" ? -1 : 1;
+      const right = new THREE.Vector3(-fwd.z, 0, fwd.x).multiplyScalar(11 * rtl);
+      desired.add(right);
+      look.add(right);
+    } else {
+      const right = new THREE.Vector3(-fwd.z, 0, fwd.x);
+      const windward = b.twa >= 0 ? 1 : -1; // the side the sailor hikes on
+      const drift = new THREE.Vector3(Math.sin(t * 0.21) * 0.9, Math.sin(t * 0.17 + 1) * 0.4, Math.cos(t * 0.13) * 0.6);
+      const base = new THREE.Vector3(b.pos.x, 0, b.pos.y);
+      switch (s.cameraPreset) {
+        case "profile": // broadside, from leeward so the belly and the sail number read
+          desired = base.clone().addScaledVector(right, -windward * 15).addScaledVector(fwd, 1.5).setY(3.2);
+          look = base.clone().setY(3.1);
+          break;
+        case "deck": // over the windward quarter, looking along the deck to the bow
+          desired = base.clone().addScaledVector(fwd, -6.4).addScaledVector(right, windward * 3.4).setY(3.4);
+          look = base.clone().addScaledVector(fwd, 2.2).setY(1.5);
+          break;
+        case "chart": // straight down, like the chart on the navigation table
+          desired = base.clone().addScaledVector(fwd, -1.5).setY(46);
+          look = base.clone().addScaledVector(fwd, 0.5);
+          break;
+        default: {
+          // stern chase
+          const dist = 19 + Math.min(8, b.speed * 1.2);
+          desired = base.clone().addScaledVector(fwd, -dist).setY(8.5);
+          look = base.clone().addScaledVector(fwd, 8).setY(2.5);
+        }
       }
+      if (s.cameraPreset !== "chart") desired.addScaledVector(drift, this.motion);
     }
     const k = s.phase === "explore" ? 2.6 : 1.2;
     this.camPos.x = THREE.MathUtils.damp(this.camPos.x, desired.x, k, dt);
@@ -480,6 +582,7 @@ export class Engine {
     this.canvas.removeEventListener("webglcontextlost", this.onContextLost);
     this.audio?.dispose();
     this.audio = null;
+    this.boat.dispose();
     const textures = new Set<THREE.Texture>();
     this.scene.traverse((o) => {
       const mesh = o as THREE.Mesh;

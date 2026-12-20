@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { dispatch, useApp } from "@/state/machine";
 import { useT } from "@/i18n";
 import { profile } from "@/data/profile";
-import { LocaleSwitcher, spring } from "./ui";
+import { spring } from "./ui";
 
 /** Instrument-style preloader: a compass bezel whose arc fills as the engine compiles. */
 export function Preloader() {
@@ -54,13 +54,10 @@ export function Preloader() {
       {visible && (
         <motion.div
           key="preloader"
-          className="theme-dark text-paper fixed inset-0 z-40 grid place-items-center bg-night/70 backdrop-blur-[2px]"
+          className="fixed inset-x-0 bottom-11 top-14 z-30 grid place-items-center bg-paper/72 text-ink backdrop-blur-[3px]"
           initial={{ opacity: 1 }}
           exit={{ opacity: 0, transition: { duration: 0.8 } }}
         >
-          <div className="absolute end-4 top-4">
-            <LocaleSwitcher compact />
-          </div>
           <div className="flex flex-col items-center gap-8 px-6 text-center">
             <div className="relative size-[220px]" role="progressbar" aria-label={t.preloader.label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(shown * 100)}>
               <svg viewBox="0 0 220 220" className="absolute inset-0" aria-hidden>
@@ -74,16 +71,16 @@ export function Preloader() {
                   />
                 ))}
                 <circle
-                  cx="110" cy="110" r={R} fill="none" stroke="var(--color-signal)" strokeWidth="3" strokeLinecap="round"
+                  cx="110" cy="110" r={R} fill="none" stroke="var(--color-kilo)" strokeWidth="2" strokeLinecap="round"
                   strokeDasharray={C} strokeDashoffset={C * (1 - shown)} transform="rotate(-90 110 110)"
                 />
                 {["N", "E", "S", "W"].map((l, i) => (
-                  <text key={l} x="110" y="40" textAnchor="middle" className="fill-paper/70 font-mono text-[11px]" transform={`rotate(${i * 90} 110 110)`}>
+                  <text key={l} x="110" y="40" textAnchor="middle" className="fill-current font-mono text-[11px] opacity-70" transform={`rotate(${i * 90} 110 110)`}>
                     {l}
                   </text>
                 ))}
                 <g style={{ transform: `rotate(${shown * 360 * 1.25}deg)`, transformOrigin: "110px 110px", transition: "transform .2s" }}>
-                  <path d="M110 52 L116 110 L110 118 L104 110 Z" fill="var(--color-flare)" />
+                  <path d="M110 52 L116 110 L110 118 L104 110 Z" fill="var(--color-regatta)" />
                   <path d="M110 168 L116 110 L110 102 L104 110 Z" fill="currentColor" opacity="0.6" />
                 </g>
               </svg>
@@ -92,12 +89,12 @@ export function Preloader() {
               </div>
             </div>
             <div className="space-y-1">
-              <p className="font-mono text-xs uppercase tracking-[0.22em] text-paper/60">{t.preloader.label}</p>
-              <p className="font-mono text-sm text-signal" aria-live="polite">{steps[stepIdx]}</p>
+              <p className="font-mono text-[11px] tracking-[0.16em] text-ink-muted">{t.preloader.label}</p>
+              <p className="font-mono text-sm text-kilo-ink" aria-live="polite">{steps[stepIdx]}</p>
             </div>
             <div>
-              <h1 className="font-display text-5xl md:text-7xl">{profile.name}</h1>
-              <p className="mt-3 max-w-xl text-paper/70">{t.zones.start.lead}</p>
+              <p className="font-display text-5xl md:text-7xl">{profile.name}</p>
+              <p className="mt-3 max-w-xl text-ink-muted">{t.zones.start.lead}</p>
             </div>
             <div className="flex min-h-24 flex-col items-center gap-3">
               {phase === "intro" && (
@@ -111,17 +108,17 @@ export function Preloader() {
                     whileTap={{ scale: 0.95 }}
                     transition={spring}
                     onClick={() => dispatch({ type: "START" })}
-                    className="rounded-full bg-paper px-8 py-3 font-medium text-night focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-signal"
+                    className="inline-flex h-12 items-center bg-navy px-8 text-[15px] text-paper"
                   >
-                    {t.preloader.start} <span aria-hidden>⛵</span>
+                    {t.preloader.start} <span aria-hidden className="ms-2 rtl:-scale-x-100">→</span>
                   </motion.button>
-                  <p className="font-mono text-[11px] text-paper/50">{t.preloader.startHint}</p>
+                  <p className="font-mono text-[11px] text-ink-muted">{t.preloader.startHint}</p>
                 </>
               )}
               <button
                 type="button"
                 onClick={() => dispatch({ type: "FORCE_EDITORIAL", reason: "user" })}
-                className="text-sm text-paper/60 underline decoration-paper/30 underline-offset-4 hover:text-paper"
+                className="hairline-link text-sm text-ink-muted hover:text-ink"
               >
                 {t.preloader.editorial}
               </button>

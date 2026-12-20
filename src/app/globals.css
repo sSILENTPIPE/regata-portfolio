@@ -1,61 +1,94 @@
 @import "tailwindcss";
 
-/* Contextual tokens: ZoneContent renders on the light editorial page and in the dark 3D inspector.
-   `inline` makes utilities reference var(--fg) etc. directly so each surface can override them. */
+/* ---------------------------------------------------------------------------
+   Regatta Paper & Brass
+   Semantic tokens live on <html> and swap with data-lights="on|off".
+   `@theme inline` makes every utility reference the runtime variable, so one
+   attribute flip re-themes the page, the drawers and the 3D chrome together.
+   --------------------------------------------------------------------------- */
 @theme inline {
-  --color-fg: var(--fg);
-  --color-bg: var(--bg);
-  --color-accent: var(--accent);
-  --color-muted: var(--muted);
-  --color-line: var(--line);
+  --color-paper: var(--bg-paper);
+  --color-chart: var(--bg-chart);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-rule: var(--rule);
+  --color-navy: var(--navy);
+  --color-kilo: var(--signal-kilo);
+  --color-kilo-ink: var(--kilo-ink);
+  --color-regatta: var(--signal-regatta);
+  --color-regatta-ink: var(--regatta-ink);
+
+  /* aliases used across components */
+  --color-fg: var(--ink);
+  --color-bg: var(--bg-paper);
+  --color-accent: var(--navy);
+  --color-muted: var(--ink-muted);
+  --color-line: var(--rule);
+  --color-sail: var(--bg-paper);
+  --color-slate: var(--ink-muted);
+  --color-aegean: var(--navy);
+  --color-ochre: var(--signal-kilo);
+  --color-flare: var(--signal-regatta);
+  --color-signal: var(--signal-kilo);
 }
 
 @theme {
-  /* editorial "sunlit paper" palette */
-  --color-sail: #f7f5f0;
-  --color-ink: #1a1d21;
-  --color-slate: #5b6470;
-  --color-aegean: #1b365d;
-  --color-ochre: #c9a24a;
-  /* 3D world palette */
+  /* fixed colours for the 3D canvas surround and buoy glyphs */
   --color-night: #0a1926;
-  --color-paper: #f4f1e8;
   --color-sea: #1f8aa6;
   --color-sea-bright: #5fd3c8;
-  --color-signal: #f2b134;
-  --color-flare: #e4572e;
   --color-lab: #2bb673;
+
   --font-display: var(--font-newsreader), "Iowan Old Style", Georgia, serif;
   --font-sans: var(--font-inter), system-ui, sans-serif;
   --font-mono: var(--font-mono-face), ui-monospace, "SFMono-Regular", Menlo, monospace;
   --ease-sail: cubic-bezier(0.22, 0.61, 0.36, 1);
 }
 
+/* Lights ON: warm rag paper & brass (default) */
 :root {
-  --fg: #1a1d21;
-  --bg: #f7f5f0;
-  --accent: #1b365d;
-  --muted: #5b6470;
-  --line: rgb(26 29 33 / 0.12);
+  --bg-paper: #f5f2eb;
+  --bg-chart: #ece7dc;
+  --ink: #14191f;
+  --ink-muted: #525b66;
+  --rule: rgb(20 25 31 / 0.14);
+  --navy: #1f3a4d;
+  --signal-kilo: #b8862d;
+  --signal-regatta: #9e3b2b;
+  /* text-safe variants (WCAG AA on paper): brass is a mark colour, not a text colour, by day */
+  --kilo-ink: #8a6118;
+  --regatta-ink: #9e3b2b;
+  --chrome: rgb(245 242 235 / 0.78);
   color-scheme: light;
 }
-/* the dark 3D surfaces (inspector, HUD) */
-.theme-dark {
-  --fg: #f4f1e8;
-  --bg: #0a1926;
-  --accent: #f2b134;
-  --muted: rgb(244 241 232 / 0.68);
-  --line: rgb(244 241 232 / 0.14);
+
+/* Lights OFF: night-watch chart */
+:root[data-lights="off"] {
+  --bg-paper: #0f141a;
+  --bg-chart: #161d26;
+  --ink: #ece7dc;
+  --ink-muted: #98a2ae;
+  --rule: rgb(236 231 220 / 0.14);
+  --navy: #7ba0ba;
+  --signal-kilo: #d4a146;
+  --signal-regatta: #c85a46;
+  --kilo-ink: #d4a146;
+  --regatta-ink: #d66a55;
+  --chrome: rgb(15 20 26 / 0.74);
   color-scheme: dark;
 }
 
 html {
-  background: var(--color-sail);
-  color: var(--color-ink);
+  background: var(--bg-paper);
+  color: var(--ink);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
-  scroll-padding-top: 88px;
+  scroll-padding-top: 96px;
+}
+body {
+  background: var(--bg-paper);
+  color: var(--ink);
 }
 html[dir="rtl"] body {
   font-family: var(--font-inter), var(--font-arabic), system-ui, sans-serif;
@@ -64,21 +97,34 @@ html[dir="rtl"] .font-display {
   font-family: var(--font-newsreader), var(--font-arabic-serif), serif;
 }
 ::selection {
-  background: rgb(27 54 93 / 0.16);
+  background: color-mix(in srgb, var(--signal-kilo) 30%, transparent);
+}
+:focus-visible {
+  outline: 1px solid var(--navy);
+  outline-offset: 3px;
 }
 
-/* frosted instrument glass for the 3D HUD */
-.glass {
-  background: rgb(10 25 38 / 0.55);
-  border: 1px solid rgb(244 241 232 / 0.12);
-  backdrop-filter: blur(14px) saturate(1.3);
-  -webkit-backdrop-filter: blur(14px) saturate(1.3);
-  box-shadow: 0 8px 30px -12px rgb(0 0 0 / 0.5);
-}
-
+/* tabular figures everywhere numbers are read as instruments */
 .tabular-nums,
 .font-mono {
   font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1, "zero" 0;
+}
+
+/* translucent chrome bars, bounded by hairlines */
+.chrome {
+  background: var(--chrome);
+  backdrop-filter: blur(10px) saturate(1.15);
+  -webkit-backdrop-filter: blur(10px) saturate(1.15);
+}
+
+/* instrument glass for the 3D HUD panels: follows the lights too */
+.glass {
+  background: var(--chrome);
+  border: 1px solid var(--rule);
+  color: var(--ink);
+  backdrop-filter: blur(12px) saturate(1.2);
+  -webkit-backdrop-filter: blur(12px) saturate(1.2);
 }
 
 /* hairline underline that slides in on hover / focus */
@@ -93,9 +139,7 @@ html[dir="rtl"] .hairline-link {
   background-position: 100% 100%;
 }
 .hairline-link:hover,
-.hairline-link:focus-visible {
-  background-size: 100% 1px;
-}
+.hairline-link:focus-visible,
 .hairline-link.is-underlined {
   background-size: 100% 1px;
 }
@@ -109,6 +153,39 @@ html[dir="rtl"] .hairline-link {
 .js .reveal.is-in {
   opacity: 1;
   transform: none;
+}
+
+/* International Code flag K: cloth wave on hover, only while Sound & motion is on */
+.flag-strip {
+  transform-box: fill-box;
+}
+[data-motion="on"] .flag-wave:hover .flag-strip,
+[data-motion="on"] .flag-wave:focus-visible .flag-strip {
+  animation: flag-wave 1.6s var(--ease-sail) infinite;
+  animation-delay: calc(var(--i) * -0.11s);
+}
+@keyframes flag-wave {
+  0%,
+  100% {
+    transform: translateY(0) scaleY(1);
+  }
+  50% {
+    transform: translateY(calc(var(--amp) * 1px)) scaleY(0.985);
+  }
+}
+
+/* View-transition crossfade when the lights change */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.55s;
+  animation-timing-function: var(--ease-sail);
+}
+
+/* Sound & motion OFF: everything settles immediately */
+[data-motion="off"] .reveal {
+  opacity: 1 !important;
+  transform: none !important;
+  transition: none !important;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -121,7 +121,12 @@ export function createWaterMaterial(heightTex: THREE.Texture, size: number) {
         float vline = abs(abs(side) - along*0.3);
         float wake = smoothstep(0.45 + along*0.02, 0.0, vline) * smoothstep(0.0, 2.0, along) * smoothstep(26.0, 3.0, along);
         float trail = smoothstep(0.8, 0.0, abs(side)) * smoothstep(-0.5, 1.5, along) * smoothstep(14.0, 1.0, along);
-        float foam = (wake*0.5 + trail*0.8) * spd * smoothstep(0.35, 0.75, vn(vWorld.xz*2.3 - uTime*1.5));
+        // bow wave: a crest wrapping the stem and two ribbons peeling off along the topsides
+        float hb = 0.92*clamp(1.0 - pow(max(-along - 0.3, 0.0)/2.6, 1.7), 0.0, 1.0);
+        float bowD = length(vec2(side*1.4, along + 2.75));
+        float bow = smoothstep(0.75, 0.1, bowD);
+        float ribbon = smoothstep(0.3, 0.0, abs(abs(side) - hb - 0.1)) * smoothstep(2.9, 2.5, abs(along)) * mix(0.35, 1.0, smoothstep(2.0, -2.6, along));
+        float foam = (wake*0.5 + trail*0.8 + (bow*1.1 + ribbon*0.9)*smoothstep(0.08, 0.5, spd)) * spd * smoothstep(0.35, 0.75, vn(vWorld.xz*2.3 - uTime*1.5));
         vec3 foamCol = mix(vec3(0.96), vec3(0.25,0.95,1.0)*1.6, uNight); // bioluminescence at night
         col = mix(col, foamCol, clamp(foam,0.,1.)*0.8);
 

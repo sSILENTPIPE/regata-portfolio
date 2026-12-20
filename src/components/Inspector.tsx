@@ -35,16 +35,16 @@ export function Inspector() {
           role="dialog"
           aria-modal="false"
           aria-labelledby="inspector-title"
-          className="theme-dark fixed inset-y-0 end-0 z-30 flex w-full max-w-[560px] flex-col bg-night/88 text-paper shadow-2xl backdrop-blur-xl"
+          className="fixed bottom-11 end-0 top-14 z-30 flex w-full max-w-[560px] flex-col border-s border-rule bg-paper/92 text-ink backdrop-blur-xl"
           initial={{ x: rtl ? "-100%" : "100%" }}
           animate={{ x: 0 }}
           exit={{ x: rtl ? "-100%" : "100%" }}
-          transition={{ type: "spring", stiffness: 260, damping: 32 }}
+          transition={{ duration: 0.6, ease: [0.22, 0.61, 0.36, 1] }}
         >
-          <div className="h-1 w-full" style={{ background: def.buoyColor }} />
-          <div className="flex items-center justify-between gap-2 border-b border-paper/10 p-3">
-            <div className="flex items-center gap-2 font-mono text-xs text-paper/60">
-              <span className="grid size-7 place-items-center rounded-full text-night" style={{ background: def.buoyColor }}>{def.flag}</span>
+          <div className="h-px w-full" style={{ background: def.buoyColor }} />
+          <div className="flex items-center justify-between gap-2 border-b border-rule p-3">
+            <div className="flex items-center gap-2 font-mono text-xs text-ink-muted">
+              <span className="grid size-7 place-items-center rounded-full text-[#14191f]" style={{ background: def.buoyColor }}>{def.flag}</span>
               <span id="inspector-title" className="sr-only">{t.zones[zone].title}</span>
               <span className="tabular-nums">0{def.index} / 0{zones.length}</span>
             </div>

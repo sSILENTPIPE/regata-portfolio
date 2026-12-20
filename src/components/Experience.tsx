@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef } from "react";
-import { dispatch, getState, hydratePrefs, useApp } from "@/state/machine";
+import { dispatch, getState, useApp } from "@/state/machine";
+import { portfolio } from "@/context/PortfolioStateContext";
 import { dirOf, getDict } from "@/i18n";
 import { zones } from "@/data/profile";
 import { detectEditorialReason, detectQuality } from "@/scene/quality";
@@ -12,15 +13,24 @@ import { ChartDrawer } from "./ChartDrawer";
 import { EditorialMode } from "./EditorialMode";
 import { Toasts } from "./Toasts";
 import { ChartDefs } from "./ChartArt";
+import { BottomBar, TopBar } from "./chrome/TelemetryBar";
+import { Drawers } from "./chrome/Drawers";
+import { CameraPresets } from "./HUD";
 
 const KONAMI = ["ArrowUp", "ArrowUp", "ArrowDown", "ArrowDown", "ArrowLeft", "ArrowRight", "ArrowLeft", "ArrowRight", "KeyB", "KeyA"];
 
-/** Root orchestrator: boot detection, engine lifecycle, global shortcuts, <html lang/dir>. */
+/**
+ * Root orchestrator: boot detection, engine lifecycle, global shortcuts, <html lang/dir>.
+ * Keyboard: Esc closes the open drawer (focus returns to its trigger), then the inspector /
+ * chart; ← → cycle projects while Project info is open. Nothing fires while typing in an
+ * input, textarea or select.
+ */
 export function Experience() {
   const phase = useApp((s) => s.phase);
   const locale = useApp((s) => s.locale);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const worldActive = phase !== "editorial";
+  const drawerOpen = useApp((s) => s.activeDrawer !== "none");
 
   // boot: prefs → device detection → maybe editorial
   useEffect(() => {
@@ -30,7 +40,6 @@ export function Experience() {
     } catch {
       /* storage blocked (private mode / sandboxed frame) */
     }
-    hydratePrefs();
     if (!hadPrefs) {
       const nav = navigator.language.slice(0, 2);
       if (nav === "ca" || nav === "en" || nav === "fr" || nav === "ar") dispatch({ type: "SET_LOCALE", locale: nav });
@@ -40,10 +49,6 @@ export function Experience() {
     const reason = detectEditorialReason();
     if (reason === "no-webgl") dispatch({ type: "FORCE_EDITORIAL", reason });
     else if (new URLSearchParams(location.search).get("mode") === "world" && reason !== "reduced-motion") dispatch({ type: "EXIT_EDITORIAL" });
-    const mq = matchMedia("(prefers-reduced-motion: reduce)");
-    const onMq = () => mq.matches && getState().phase !== "editorial" && dispatch({ type: "FORCE_EDITORIAL", reason: "reduced-motion" });
-    mq.addEventListener("change", onMq);
-    return () => mq.removeEventListener("change", onMq);
   }, []);
 
   // engine lifecycle: created when the world is active, fully disposed otherwise
@@ -78,13 +83,25 @@ export function Experience() {
     let konami = 0;
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement | null;
-      if (el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.isContentEditable)) return;
+      if (el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT" || el.isContentEditable)) return;
       konami = e.code === KONAMI[konami] ? konami + 1 : e.code === KONAMI[0] ? 1 : 0;
       if (konami === KONAMI.length) {
         konami = 0;
-        dispatch({ type: "TOGGLE_NIGHT" });
+        portfolio.toggleLights();
       }
       const s = getState();
+      if (s.activeDrawer !== "none") {
+        if (e.key === "Escape") {
+          e.preventDefault();
+          portfolio.closeDrawer();
+        } else if (s.activeDrawer === "project" && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
+          if (e.metaKey || e.ctrlKey || e.altKey) return;
+          e.preventDefault();
+          const rtl = document.documentElement.dir === "rtl";
+          portfolio.cycleProject((e.key === "ArrowRight") !== rtl ? 1 : -1);
+        }
+        return;
+      }
       if (e.key === "Escape") {
         if (s.phase === "inspecting") dispatch({ type: "CLOSE_INSPECTOR" });
         else if (s.chartOpen) dispatch({ type: "TOGGLE_CHART", open: false });
@@ -99,7 +116,7 @@ export function Experience() {
       const isButton = el instanceof HTMLButtonElement || el instanceof HTMLAnchorElement;
       if ((e.code === "KeyE" || (e.key === "Enter" && !isButton)) && s.activeZone && s.phase === "explore") dispatch({ type: "OPEN_INSPECTOR", zone: s.activeZone });
       else if (e.code === "KeyC") dispatch({ type: "TOGGLE_CHART" });
-      else if (e.code === "KeyM") dispatch({ type: s.audio.enabled ? "TOGGLE_MUTE" : "ENABLE_AUDIO" });
+      else if (e.code === "KeyM") portfolio.toggleSoundAndMotion();
       else if (/^Digit[1-5]$/.test(e.code)) {
         const z = zones.find((z) => z.index === Number(e.code.slice(5)));
         if (z) dispatch({ type: "AUTOPILOT", zone: z.id });
@@ -112,21 +129,28 @@ export function Experience() {
   return (
     <>
       <ChartDefs />
-      {worldActive && (
-        <div className="fixed inset-0 bg-night">
-          <canvas ref={canvasRef} className="block size-full touch-none" aria-hidden />
-        </div>
-      )}
-      <EditorialMode hidden={worldActive} />
-      {worldActive && (
-        <>
-          <HUD />
-          <ChartDrawer />
-          <Inspector />
-          <Preloader />
-          <Toasts />
-        </>
-      )}
+      {/* everything behind an open drawer is inert, so the dialog is truly modal */}
+      <div inert={drawerOpen}>
+        {worldActive && (
+          <div className="fixed inset-0 bg-night">
+            <canvas ref={canvasRef} className="block size-full touch-none" aria-hidden />
+          </div>
+        )}
+        <EditorialMode hidden={worldActive} />
+        <TopBar mode={worldActive ? "world" : "page"} />
+        {worldActive && (
+          <>
+            <HUD />
+            <CameraPresets />
+            <ChartDrawer />
+            <Inspector />
+            <Preloader />
+            <Toasts />
+          </>
+        )}
+        <BottomBar mode={worldActive ? "world" : "page"} />
+      </div>
+      <Drawers />
     </>
   );
 }

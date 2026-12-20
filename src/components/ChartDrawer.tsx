@@ -57,19 +57,19 @@ export function ChartDrawer() {
           role="dialog"
           aria-modal="false"
           aria-label={t.hud.chart}
-          className="fixed inset-y-0 start-0 z-30 flex w-full max-w-[420px] flex-col gap-4 overflow-y-auto bg-[#f3ecd9] p-5 text-ink shadow-2xl"
+          className="fixed bottom-11 start-0 top-14 z-30 flex w-full max-w-[420px] flex-col gap-4 overflow-y-auto border-e border-rule bg-chart p-5 text-ink"
           initial={{ x: rtl ? "100%" : "-100%" }}
           animate={{ x: 0 }}
           exit={{ x: rtl ? "100%" : "-100%" }}
-          transition={{ type: "spring", stiffness: 260, damping: 32 }}
+          transition={{ duration: 0.6, ease: [0.22, 0.61, 0.36, 1] }}
         >
           <div className="flex items-center justify-between">
             <h2 className="font-display text-3xl">{t.hud.chart}</h2>
-            <button type="button" onClick={() => dispatch({ type: "TOGGLE_CHART", open: false })} className="rounded-full border border-ink/20 px-3 py-1 font-mono text-xs hover:bg-ink hover:text-paper">
+            <button type="button" onClick={() => dispatch({ type: "TOGGLE_CHART", open: false })} className="border border-rule px-3 py-1 font-mono text-xs hover:border-ink/40">
               {t.common.close} ✕
             </button>
           </div>
-          <div className="relative aspect-square overflow-hidden rounded-xl border border-ink/20">
+          <div className="relative aspect-square overflow-hidden rounded-[3px] border border-rule">
             <canvas ref={canvas} className="absolute inset-0 size-full [image-rendering:pixelated]" aria-hidden />
             <svg viewBox="0 0 100 100" className="absolute inset-0 size-full">
               {zones.map((z) => {
@@ -96,21 +96,21 @@ export function ChartDrawer() {
                     ref={i === 0 ? first : undefined}
                     type="button"
                     onClick={() => dispatch({ type: "AUTOPILOT", zone: z.id })}
-                    className="flex flex-1 items-center gap-3 rounded-xl border border-ink/15 bg-white/50 p-3 text-start hover:border-ink focus-visible:outline-2 focus-visible:outline-ink"
+                    className="flex flex-1 items-center gap-3 border border-rule bg-paper/60 p-3 text-start hover:border-ink/40"
                   >
                     <span className="grid size-8 shrink-0 place-items-center rounded-full font-mono text-sm" style={{ background: z.buoyColor }}>{z.flag}</span>
                     <span className="min-w-0 flex-1">
-                      <span className="block font-mono text-[10px] uppercase tracking-widest text-ink/60">{`0${z.index} · ${t.zones[z.id].chapter}`}</span>
+                      <span className="block font-mono text-[10px] uppercase tracking-widest text-ink-muted">{`0${z.index} · ${t.zones[z.id].chapter}`}</span>
                       <span className="block truncate font-display text-xl">{t.zones[z.id].title}</span>
                     </span>
-                    {visited.includes(z.id) && <span className="font-mono text-[10px] text-ink/50" title={t.hud.visited}>✓</span>}
-                    <kbd className="rounded border border-ink/20 px-1.5 font-mono text-[10px] text-ink/60">{z.index}</kbd>
+                    {visited.includes(z.id) && <span className="font-mono text-[10px] text-ink-muted" title={t.hud.visited}>✓</span>}
+                    <kbd className="border border-rule px-1.5 font-mono text-[10px] text-ink-muted">{z.index}</kbd>
                   </button>
                   <button
                     type="button"
                     aria-label={`${t.common.open}: ${t.zones[z.id].title}`}
                     onClick={() => { dispatch({ type: "TOGGLE_CHART", open: false }); dispatch({ type: "OPEN_INSPECTOR", zone: z.id }); }}
-                    className="rounded-xl border border-ink/15 px-3 font-mono text-xs hover:bg-ink hover:text-paper"
+                    className="border border-rule px-3 font-mono text-xs hover:border-ink/40"
                   >
                     {t.common.open}
                   </button>
@@ -118,7 +118,7 @@ export function ChartDrawer() {
               </li>
             ))}
           </ol>
-          <p className="font-mono text-[10px] text-ink/50">{t.hud.autopilot}: 1–5 · {t.hud.chart}: C · Esc</p>
+          <p className="font-mono text-[10px] text-ink-muted">{t.hud.autopilot}: 1–5 · {t.hud.chart}: C · Esc</p>
         </motion.aside>
       )}
     </AnimatePresence>
