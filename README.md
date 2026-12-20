@@ -150,6 +150,7 @@ Checked in this build (headless Chromium, SwiftShader):
 - [x] `?mode=editorial` on iPhone 13 viewport, Catalan
 - [x] Redesign: compass headings, course-line glide + focus, form validation, copy buttons, Arabic RTL, 390px with no overflow, 3D from the top bar; zero console errors
 - [x] Lighthouse 12 (mobile, simulated slow 4G): **Perf 87 · A11y 100 · Best practices 100 · SEO 100**
+- [x] Darkroom & Grid restyle: 33/33 interactive smoke checks, 0px overflow from 390 to 1440px, contrast table and RTL checks. See [docs/darkroom-grid-restyle.md](docs/darkroom-grid-restyle.md). Lighthouse was not re-run after it.
 
 Still to do on real hardware:
 

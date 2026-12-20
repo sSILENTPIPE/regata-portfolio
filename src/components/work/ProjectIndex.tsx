@@ -37,7 +37,7 @@ export function ProjectIndex({ t }: { t: Dict }) {
     <div className="grid gap-12 @4xl:grid-cols-12 @4xl:gap-14">
       <div className="@4xl:col-span-7">
         <h3 className="sr-only">{t.index.title}</h3>
-        <div aria-hidden className="hidden grid-cols-[4.5rem_1fr_9rem_3.5rem] gap-4 pb-3 font-mono text-[10px] text-ink-muted @2xl:grid">
+        <div aria-hidden className="caps hidden grid-cols-[4.5rem_1fr_9rem_3.5rem] gap-4 pb-3 ps-3 font-mono text-[10px] text-ink-muted @2xl:grid">
           <span>No.</span>
           <span>{t.index.project}</span>
           <span>{t.index.sector}</span>

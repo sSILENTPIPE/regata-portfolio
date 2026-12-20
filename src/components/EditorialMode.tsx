@@ -6,6 +6,7 @@ import { zones, profile, type ZoneId } from "@/data/profile";
 import { ChapterHeader, ZoneContent } from "./ZoneContent";
 import { ChartBackdrop, ChartVignette } from "./ChartArt";
 import { CourseLine, glideTo, useChapters } from "./Instruments";
+import { MallorcaClock } from "./chrome/MallorcaClock";
 
 /**
  * The default reading experience: an editorial, print-like page. The 3D cove is an
@@ -52,13 +53,15 @@ export function EditorialMode({ hidden }: { hidden: boolean }) {
 
   return (
     <div className="relative min-h-dvh bg-paper pb-11 pt-14 text-ink">
+      {/* film grain: decorative, fixed, pointer-events none (globals.css › .ed-grain) */}
+      <div aria-hidden className="ed-grain" />
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:start-4 focus:top-16 focus:z-50 focus:bg-ink focus:px-4 focus:py-2 focus:text-paper">
         {t.common.skip}
       </a>
 
       <CourseLine active={active} progress={progress} t={t} />
 
-      <main id="main" ref={mainRef} className="mx-auto max-w-[1240px] px-6 md:px-10 lg:ps-28 xl:ps-32">
+      <main id="main" ref={mainRef} className="ed-columns mx-auto max-w-[1240px] px-6 md:px-10 lg:ps-28 xl:ps-32">
         {zones.map((z) => {
           const isHero = z.id === "start";
           return (
@@ -67,7 +70,7 @@ export function EditorialMode({ hidden }: { hidden: boolean }) {
               id={`zone-${z.id}`}
               aria-labelledby={isHero ? "hero-title" : undefined}
               aria-label={isHero ? undefined : t.zones[z.id].title}
-              className={`relative isolate border-b border-rule last:border-b-0 ${isHero ? "pb-20 pt-14 md:flex md:min-h-[calc(100dvh-6.25rem)] md:flex-col md:justify-center md:py-10" : "py-24 md:py-36"}`}
+              className={`ed-section relative isolate border-b border-rule last:border-b-0 ${isHero ? "pb-20 pt-14 md:flex md:min-h-[calc(100dvh-6.25rem)] md:flex-col md:justify-center md:py-10" : "py-24 md:py-36"}`}
             >
               {(z.id === "chart" || z.id === "signals") && <ChartBackdrop rose={z.id === "chart"} />}
               {isHero ? (
@@ -95,7 +98,9 @@ export function EditorialMode({ hidden }: { hidden: boolean }) {
                   <div className="reveal">
                     <ChapterHeader zone={z.id} t={t} />
                     {z.id !== "signals" && (
-                      <p className="-mt-4 mb-14 max-w-[52ch] text-[17px] leading-relaxed text-ink-muted md:mb-20" dir="auto">
+                      // Swiss offset: the lead hangs from the second half of the measure, under a short signal rule
+                      <p className="-mt-2 mb-14 max-w-[52ch] border-t border-rule pt-4 text-[17px] leading-relaxed text-ink-muted md:mb-20 md:ms-[50%] md:max-w-[min(52ch,50%)]" dir="auto">
+                        <span aria-hidden className="-mt-[17px] mb-3 block h-px w-10 bg-kilo" />
                         {t.zones[z.id].lead}
                       </p>
                     )}
@@ -110,15 +115,34 @@ export function EditorialMode({ hidden }: { hidden: boolean }) {
         })}
       </main>
 
+      {/* Colophon: a wordmark anchor over a row of instrument cells. Legal links unchanged. */}
       <footer className="border-t border-rule">
-        <div className="mx-auto flex max-w-[1240px] flex-col gap-6 px-6 py-10 text-[13px] text-ink-muted md:flex-row md:items-center md:justify-between md:px-10 lg:ps-28 xl:ps-32">
-          <p>© {new Date().getFullYear()} · {t.footer.rights}</p>
-          <nav aria-label={t.legal.title} className="flex flex-wrap gap-x-6 gap-y-2">
-            <a href={legalHref("aviso-legal")} className="hairline-link">{t.legal.notice}</a>
-            <a href={legalHref("privacidad")} className="hairline-link">{t.legal.privacy}</a>
-            <a href={legalHref("cookies")} className="hairline-link">{t.legal.cookies}</a>
-          </nav>
-          <p className="font-mono text-[11px] tabular-nums" dir="ltr">{profile.places[1].coords}</p>
+        <div className="mx-auto max-w-[1240px] px-6 pb-8 pt-14 md:px-10 md:pt-20 lg:ps-28 xl:ps-32">
+          <p aria-hidden className="font-display text-[clamp(2.9rem,10.4vw,9.75rem)] font-medium leading-[0.86] tracking-[-0.055em] text-ink text-balance">
+            {profile.name}
+          </p>
+          <div className="mt-10 grid border-s border-t border-rule font-mono text-[11px] text-ink-muted sm:grid-cols-2 lg:grid-cols-4 md:mt-14">
+            <div className="border-b border-e border-rule p-4">
+              <p aria-hidden className="caps text-[10px] text-kilo-ink">©</p>
+              <p className="mt-2 leading-relaxed" dir="auto">{new Date().getFullYear()} · {t.footer.rights}</p>
+            </div>
+            <div className="border-b border-e border-rule p-4">
+              <p aria-hidden className="caps text-[10px] text-kilo-ink" dir="auto">{t.legal.title}</p>
+              <nav aria-label={t.legal.title} className="mt-2 flex flex-wrap gap-x-5 gap-y-2 font-sans text-[13px]">
+                <a href={legalHref("aviso-legal")} className="hairline-link">{t.legal.notice}</a>
+                <a href={legalHref("privacidad")} className="hairline-link">{t.legal.privacy}</a>
+                <a href={legalHref("cookies")} className="hairline-link">{t.legal.cookies}</a>
+              </nav>
+            </div>
+            <div className="border-b border-e border-rule p-4">
+              <p aria-hidden className="caps text-[10px] text-kilo-ink" dir="auto">{t.chrome.clock}</p>
+              <MallorcaClock label={t.chrome.clock} className="ed-live mt-2 inline-block" />
+            </div>
+            <div className="border-b border-e border-rule p-4">
+              <p aria-hidden className="caps text-[10px] text-kilo-ink" dir="auto">{t.chrome.position}</p>
+              <p className="mt-2 tabular-nums text-ink" dir="ltr">{profile.places[1].coords}</p>
+            </div>
+          </div>
         </div>
       </footer>
     </div>

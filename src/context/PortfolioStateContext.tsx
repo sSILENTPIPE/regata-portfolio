@@ -89,7 +89,7 @@ export function PortfolioStateProvider({ children }: { children: ReactNode }) {
       if (s.lights !== last.lights) {
         root.dataset.lights = s.lights;
         root.style.colorScheme = s.lights === "on" ? "light" : "dark";
-        document.querySelector('meta[name="theme-color"]')?.setAttribute("content", s.lights === "on" ? "#F5F2EB" : "#0F141A");
+        document.querySelector('meta[name="theme-color"]')?.setAttribute("content", s.lights === "on" ? "#070707" : "#0A0605");
       }
       if (s.soundAndMotion !== last.motion) root.dataset.motion = s.soundAndMotion;
       last = { lights: s.lights, motion: s.soundAndMotion };
