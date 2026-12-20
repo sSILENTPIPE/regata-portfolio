@@ -89,7 +89,7 @@ export function TopBar({ mode }: { mode: Mode }) {
             {profile.name}
             <span className="sr-only"> — {t.chrome.brandHome}</span>
           </a>
-          <MallorcaClock label={t.chrome.clock} className="hidden sm:inline" />
+          <MallorcaClock label={t.chrome.clock} className="ed-live hidden sm:inline" />
         </div>
         <div className="hidden items-center gap-4 md:flex" role="group" aria-label={t.chrome.position}>
           <SectionCounter />

@@ -1,13 +1,13 @@
 import type { Metadata, Viewport } from "next";
-import { Newsreader, Inter, JetBrains_Mono, IBM_Plex_Sans_Arabic, Noto_Naskh_Arabic } from "next/font/google";
+import { Inter_Tight, Inter, JetBrains_Mono, IBM_Plex_Sans_Arabic } from "next/font/google";
 import es from "@/i18n/es";
 import "./globals.css";
 
-const serif = Newsreader({ subsets: ["latin"], variable: "--font-newsreader", display: "swap", axes: ["opsz"], style: ["normal", "italic"] });
+// display: a tightly tracked grotesque (variable, so 400–600 come from one file)
+const display = Inter_Tight({ subsets: ["latin"], variable: "--font-display-face", display: "swap" });
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
 const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-mono-face", display: "swap" });
 const arabic = IBM_Plex_Sans_Arabic({ subsets: ["arabic"], weight: ["400", "600"], variable: "--font-arabic", display: "swap", preload: false });
-const arabicSerif = Noto_Naskh_Arabic({ subsets: ["arabic"], weight: ["400", "500"], variable: "--font-arabic-serif", display: "swap", preload: false });
 
 /**
  * Runs before first paint: marks JS, and applies the stored Lights / Sound & motion choice
@@ -26,14 +26,14 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#F5F2EB",
+  themeColor: "#070707",
   width: "device-width",
   initialScale: 1,
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="es" dir="ltr" className={`${serif.variable} ${inter.variable} ${mono.variable} ${arabic.variable} ${arabicSerif.variable}`} suppressHydrationWarning>
+    <html lang="es" dir="ltr" className={`${display.variable} ${inter.variable} ${mono.variable} ${arabic.variable}`} suppressHydrationWarning>
       <head>
         {/* enables reveal animations only when JS runs; content stays visible without it */}
         <script dangerouslySetInnerHTML={{ __html: BOOT }} />

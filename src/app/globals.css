@@ -1,10 +1,14 @@
 @import "tailwindcss";
 
 /* ---------------------------------------------------------------------------
-   Regatta Paper & Brass
+   Regatta · Darkroom & Grid
+   A monochrome darkroom (grain, terminal restraint) set on a stark Swiss
+   cellular grid (1px rules, 0 radius, binary accents).
    Semantic tokens live on <html> and swap with data-lights="on|off".
    `@theme inline` makes every utility reference the runtime variable, so one
    attribute flip re-themes the page, the drawers and the 3D chrome together.
+   Token NAMES are unchanged from the previous theme (paper, ink, navy, kilo,
+   regatta…), so no interactive component needed a class change.
    --------------------------------------------------------------------------- */
 @theme inline {
   --color-paper: var(--bg-paper);
@@ -12,11 +16,14 @@
   --color-ink: var(--ink);
   --color-ink-muted: var(--ink-muted);
   --color-rule: var(--rule);
+  --color-rule-strong: var(--rule-strong);
   --color-navy: var(--navy);
   --color-kilo: var(--signal-kilo);
   --color-kilo-ink: var(--kilo-ink);
   --color-regatta: var(--signal-regatta);
   --color-regatta-ink: var(--regatta-ink);
+  --color-cobalt: var(--signal-cobalt);
+  --color-cobalt-ink: var(--cobalt-ink);
 
   /* aliases used across components */
   --color-fg: var(--ink);
@@ -39,43 +46,83 @@
   --color-sea-bright: #5fd3c8;
   --color-lab: #2bb673;
 
-  --font-display: var(--font-newsreader), "Iowan Old Style", Georgia, serif;
+  /* tightly tracked grotesque for display, Inter for reading, mono for every instrument value */
+  --font-display: var(--font-display-face), "Inter Tight", "Helvetica Neue", Arial, system-ui, sans-serif;
   --font-sans: var(--font-inter), system-ui, sans-serif;
-  --font-mono: var(--font-mono-face), ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --font-mono: var(--font-mono-face), "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
   --ease-sail: cubic-bezier(0.22, 1, 0.36, 1); /* = EASE in src/lib/motion.ts */
 }
 
-/* Lights ON: warm rag paper & brass (default) */
+/* Lights ON (default): the darkroom under white light. Contrast on --bg-paper:
+   ink 17.9:1 · ink-muted 6.1:1 · kilo-ink 5.8:1 · cobalt-ink 7.0:1 (WCAG AA for small text).
+   --signal-kilo (#D91E18, 4.0:1) and --signal-cobalt (#1E5EFF, 3.9:1) are MARK colours:
+   rules, squares, needles and type ≥ 24px only. */
 :root {
-  --bg-paper: #f5f2eb;
-  --bg-chart: #ece7dc;
-  --ink: #14191f;
-  --ink-muted: #525b66;
-  --rule: rgb(20 25 31 / 0.14);
-  --navy: #1f3a4d;
-  --signal-kilo: #b8862d;
-  --signal-regatta: #9e3b2b;
-  /* text-safe variants (WCAG AA on paper): brass is a mark colour, not a text colour, by day */
-  --kilo-ink: #8a6118;
-  --regatta-ink: #9e3b2b;
-  --chrome: rgb(245 242 235 / 0.78);
-  color-scheme: light;
+  --bg-paper: #070707;
+  --bg-chart: #101010;
+  --ink: #f2f2ed;
+  --ink-muted: #8e8e88;
+  --rule: rgb(242 242 237 / 0.2);
+  /* ≥ 3:1 against the ground: used where a hairline identifies a form control (WCAG 1.4.11) */
+  --rule-strong: rgb(242 242 237 / 0.42);
+  /* the 12-column guides behind the page */
+  --grid: rgb(242 242 237 / 0.045);
+  /* "navy" is the action colour: solid ink blocks with ground-coloured text (17.9:1) */
+  --navy: #f2f2ed;
+  --signal-kilo: #d91e18;
+  --signal-regatta: #ff4136;
+  --signal-cobalt: #1e5eff;
+  --kilo-ink: #ff4136;
+  --regatta-ink: #ff4136;
+  --cobalt-ink: #6b93ff;
+  --chrome: rgb(7 7 7 / 0.82);
+  --grain-opacity: 0.05;
+  color-scheme: dark;
 }
 
-/* Lights OFF: night-watch chart */
+/* Lights OFF: night watch under a red lamp (the chart-table light that keeps night vision,
+   and the darkroom safelight). Same grid and polarity; rules and marks turn red.
+   Contrast on --bg-paper: ink 14.9:1 · ink-muted 6.9:1 · kilo-ink 6.6:1. */
 :root[data-lights="off"] {
-  --bg-paper: #0f141a;
-  --bg-chart: #161d26;
-  --ink: #ece7dc;
-  --ink-muted: #98a2ae;
-  --rule: rgb(236 231 220 / 0.14);
-  --navy: #7ba0ba;
-  --signal-kilo: #d4a146;
-  --signal-regatta: #c85a46;
-  --kilo-ink: #d4a146;
-  --regatta-ink: #d66a55;
-  --chrome: rgb(15 20 26 / 0.74);
-  color-scheme: dark;
+  --bg-paper: #0a0605;
+  --bg-chart: #140b09;
+  --ink: #f0d8d2;
+  --ink-muted: #b48f88;
+  --rule: rgb(255 90 76 / 0.26);
+  --rule-strong: rgb(240 216 210 / 0.44);
+  --grid: rgb(255 90 76 / 0.06);
+  --navy: #f0d8d2;
+  --signal-kilo: #ff3b2f;
+  --signal-regatta: #ff5a4c;
+  --signal-cobalt: #ff8a7a;
+  --kilo-ink: #ff5a4c;
+  --regatta-ink: #ff5a4c;
+  --cobalt-ink: #ff8a7a;
+  --chrome: rgb(10 6 5 / 0.84);
+}
+
+/* Both polarities are dark. The Lights bridge still writes `color-scheme: light` inline for
+   lights="on" (PortfolioStateContext); an author !important outranks that inline value, so
+   scrollbars, autofill and native widgets stay dark without touching the state code. */
+:root,
+:root[data-lights] {
+  color-scheme: dark !important;
+}
+
+/* More contrast on request: stronger rules and muted text, no grain */
+@media (prefers-contrast: more) {
+  :root {
+    --rule: rgb(242 242 237 / 0.42);
+    --ink-muted: #b4b4ae;
+    --grid: transparent;
+    --grain-opacity: 0;
+  }
+  :root[data-lights="off"] {
+    --rule: rgb(240 216 210 / 0.42);
+    --ink-muted: #cfaca5;
+    --grid: transparent;
+    --grain-opacity: 0;
+  }
 }
 
 html {
@@ -93,11 +140,26 @@ body {
 html[dir="rtl"] body {
   font-family: var(--font-inter), var(--font-arabic), system-ui, sans-serif;
 }
-html[dir="rtl"] .font-display {
-  font-family: var(--font-newsreader), var(--font-arabic-serif), serif;
+/* display face: medium weight by default; explicit weight utilities still win (base layer) */
+@layer base {
+  .font-display {
+    font-weight: 500;
+    letter-spacing: -0.012em;
+  }
 }
+/* Arabic: the grotesque has no Arabic glyphs, so the Arabic sans carries them. Cursive
+   scripts must never be tracked (it breaks the joins), so tracking and caps are reset. */
+html[dir="rtl"] .font-display {
+  font-family: var(--font-display-face), var(--font-arabic), system-ui, sans-serif;
+  letter-spacing: 0;
+}
+html[dir="rtl"] .font-mono {
+  font-family: var(--font-mono-face), var(--font-arabic), ui-monospace, monospace;
+}
+/* selection inverts polarity: ink ground, ground-coloured type */
 ::selection {
-  background: color-mix(in srgb, var(--signal-kilo) 30%, transparent);
+  background: var(--ink);
+  color: var(--bg-paper);
 }
 :focus-visible {
   outline: 1px solid var(--navy);
@@ -346,6 +408,213 @@ html.lights-fading * {
 ::view-transition-new(root) {
   animation-duration: 0.45s;
   animation-timing-function: var(--ease-sail);
+}
+
+/* ===========================================================================
+   DARKROOM & GRID: the static editorial layer
+   Everything below styles NON-interactive surfaces only (frames, labels, rules,
+   overlays). Each class is prefixed `ed-`, is never placed on a control, and
+   every decorative layer is `pointer-events: none`.
+   =========================================================================== */
+
+/* Spec label: uppercase mono with open tracking (indices, coordinates, tags) */
+.caps {
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+html[dir="rtl"] .caps,
+.caps:lang(ar),
+:lang(ar) > .caps {
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+/* Film grain: one fixed layer above the page and its bars, below drawers (z 60+).
+   Grey fractal noise, ≤ 5% opacity. It jitters in steps only while Sound & motion is on,
+   and never under prefers-reduced-motion. Not rendered in Cala 3D (the page unmounts). */
+.ed-grain {
+  position: fixed;
+  inset: -64px;
+  z-index: 45;
+  pointer-events: none;
+  opacity: var(--grain-opacity);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+  background-size: 220px 220px;
+}
+[data-motion="on"] .ed-grain {
+  animation: ed-grain 0.8s steps(1, end) infinite;
+}
+@keyframes ed-grain {
+  0% { transform: translate3d(0, 0, 0); }
+  20% { transform: translate3d(-37px, 23px, 0); }
+  40% { transform: translate3d(29px, -41px, 0); }
+  60% { transform: translate3d(-17px, -29px, 0); }
+  80% { transform: translate3d(43px, 11px, 0); }
+}
+
+/* 12-column guides on the reading measure (4 on tablets). Background only: no layout,
+   no hit area, no overflow. */
+@media (min-width: 768px) {
+  .ed-columns {
+    background-image:
+      linear-gradient(to right, var(--grid) 1px, transparent 1px),
+      linear-gradient(to left, var(--grid) 1px, transparent 1px);
+    background-size: calc(100% / 4) 100%, 100% 100%;
+    background-repeat: repeat-x, no-repeat;
+    background-origin: content-box;
+    background-clip: content-box;
+  }
+}
+@media (min-width: 1024px) {
+  .ed-columns {
+    background-size: calc(100% / 12) 100%, 100% 100%;
+  }
+}
+
+/* Registration crosses where a section's bottom rule meets the measure */
+.ed-section::before,
+.ed-section::after {
+  content: "";
+  position: absolute;
+  bottom: -5px;
+  width: 9px;
+  height: 9px;
+  pointer-events: none;
+  background:
+    linear-gradient(var(--ink), var(--ink)) center / 1px 100% no-repeat,
+    linear-gradient(var(--ink), var(--ink)) center / 100% 1px no-repeat;
+  opacity: 0.55;
+}
+.ed-section::before { inset-inline-start: -4px; }
+.ed-section::after { inset-inline-end: -4px; }
+.ed-section:last-child::before,
+.ed-section:last-child::after { display: none; }
+
+/* Brutalist anchor: the closing chapter's title is set monumental (page only, not in drawers) */
+#zone-signals [data-chapter-heading] {
+  font-size: clamp(3.4rem, 15.5cqi, 11rem);
+  line-height: 0.86;
+  letter-spacing: -0.06em;
+}
+html[dir="rtl"] #zone-signals [data-chapter-heading] {
+  line-height: 1.15;
+  letter-spacing: 0;
+}
+
+/* Boxed mono token (stack items, deliverables) */
+.ed-token {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--rule-strong);
+  padding: 0.32em 0.6em 0.28em;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 1.3;
+  color: var(--ink);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+html[dir="rtl"] .ed-token:not([dir="ltr"]) {
+  /* Arabic in a mono label needs the Arabic sans, not a monospace fallback (broken joins) */
+  font-family: var(--font-mono-face), var(--font-arabic), ui-monospace, monospace;
+  text-transform: none;
+  letter-spacing: 0;
+}
+/* Arabic display lines need room for dots, hamza and tanween inside the line masks */
+html[dir="rtl"] :is(.mask-hero, .mask-reveal) {
+  line-height: 1.22;
+}
+
+/* Chart plate (hero vignette): graduated neatline along the top and inline-start edges,
+   alternating ink / ground like the latitude-longitude border of a printed chart. */
+.ed-plate::before,
+.ed-plate::after {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+}
+.ed-plate::before {
+  inset-inline: 0;
+  top: 0;
+  height: 5px;
+  border-bottom: 1px solid var(--rule-strong);
+  background: repeating-linear-gradient(90deg, var(--ink) 0 22px, transparent 22px 44px);
+  opacity: 0.85;
+}
+.ed-plate::after {
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 5px;
+  border-inline-end: 1px solid var(--rule-strong);
+  background: repeating-linear-gradient(180deg, var(--ink) 0 22px, transparent 22px 44px);
+  opacity: 0.85;
+}
+/* terminal scanlines over the plate only (not over text you read) */
+.ed-scanlines {
+  pointer-events: none;
+  background: repeating-linear-gradient(to bottom, rgb(255 255 255 / 0.035) 0 1px, transparent 1px 3px);
+}
+
+/* Frame around the untouched contact form. It only re-scopes the --rule token, so the
+   form's own `border-rule` underlines and chips reach ≥ 3:1 without any class change. */
+.ed-frame {
+  --rule: var(--rule-strong);
+  position: relative;
+  border: 1px solid var(--rule-strong);
+  padding: clamp(1.25rem, 3cqi, 2.25rem);
+}
+.ed-frame::before,
+.ed-frame::after {
+  content: "";
+  position: absolute;
+  top: -5px;
+  width: 9px;
+  height: 9px;
+  pointer-events: none;
+  background:
+    linear-gradient(var(--signal-kilo), var(--signal-kilo)) center / 1px 100% no-repeat,
+    linear-gradient(var(--signal-kilo), var(--signal-kilo)) center / 100% 1px no-repeat;
+}
+.ed-frame::before { inset-inline-start: -5px; }
+.ed-frame::after { inset-inline-end: -5px; }
+
+/* Live readout: a small signal square that blinks with the clock's seconds (motion only) */
+.ed-live::before {
+  content: "";
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  margin-inline-end: 0.6em;
+  vertical-align: 0.08em;
+  background: var(--signal-kilo);
+}
+[data-motion="on"] .ed-live::before {
+  animation: ed-blink 2s steps(1, end) infinite;
+}
+@keyframes ed-blink {
+  50% { opacity: 0.15; }
+}
+
+/* 3D chart drawer: its map canvas is drawn in fixed light colours, so its zone labels
+   (fill-ink) need a fixed dark ink on both polarities. Labels only; no hit area touched. */
+#chart-drawer canvas + svg text {
+  fill: #070707;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ed-grain,
+  .ed-live::before {
+    animation: none !important;
+  }
+}
+@media (forced-colors: active) {
+  .ed-grain,
+  .ed-scanlines,
+  .ed-plate::before,
+  .ed-plate::after {
+    display: none;
+  }
 }
 
 /* Sound & motion OFF: everything settles immediately */

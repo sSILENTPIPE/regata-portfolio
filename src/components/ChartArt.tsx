@@ -154,8 +154,8 @@ export function ChartVignette({ caption, coords }: { caption: string; coords: st
   }, [motion]);
 
   return (
-    <figure ref={host} className="relative aspect-[4/5] overflow-hidden border border-chart bg-chart/70 md:aspect-auto md:h-full md:min-h-[420px]">
-      <svg ref={far} aria-hidden focusable="false" className="absolute inset-0 size-full text-navy/45 will-change-transform">
+    <figure ref={host} className="ed-plate relative aspect-[4/5] overflow-hidden border border-rule bg-chart md:aspect-auto md:h-full md:min-h-[420px]">
+      <svg ref={far} aria-hidden focusable="false" className="absolute inset-0 size-full text-ink/35 will-change-transform">
         <use href="#chart-contours" width="100%" height="100%" preserveAspectRatio="xMidYMid slice" />
       </svg>
       <div ref={near} aria-hidden className="absolute end-[8%] top-[7%] size-[30%] text-ink/55 will-change-transform">
@@ -166,9 +166,10 @@ export function ChartVignette({ caption, coords }: { caption: string; coords: st
           <use href="#chart-needle" width="100%" height="100%" />
         </svg>
       </div>
-      <figcaption className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 border-t border-rule bg-paper/85 px-4 py-3 text-xs text-ink-muted backdrop-blur-[2px]">
-        <span>{caption}</span>
-        <span className="font-mono tabular-nums" dir="ltr">{coords}</span>
+      <div aria-hidden className="ed-scanlines absolute inset-0" />
+      <figcaption className="absolute inset-x-0 bottom-0 z-[3] flex items-end justify-between gap-3 border-t border-rule bg-paper px-4 py-3 font-mono text-[10px] text-ink-muted">
+        <span className="caps">{caption}</span>
+        <span className="shrink-0 whitespace-nowrap tabular-nums text-ink" dir="ltr">{coords}</span>
       </figcaption>
     </figure>
   );

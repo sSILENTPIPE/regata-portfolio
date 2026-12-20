@@ -1,6 +1,6 @@
 "use client";
 import { useState, type CSSProperties } from "react";
-import { labBench, profile, workflow, zones, type ZoneId } from "@/data/profile";
+import { headings, labBench, profile, workflow, zones, type ZoneId } from "@/data/profile";
 import type { Dict } from "@/i18n";
 import { ContactForm } from "./ContactForm";
 import { FlagK } from "./FlagK";
@@ -12,7 +12,7 @@ import { Roll } from "./motion/primitives";
 /**
  * The content of each chapter. Rendered by the editorial page, the 3D inspector and the
  * Approach / Contacts drawers, so the modes can never drift apart. Colours come from the
- * Paper & Brass tokens, and layout adapts to the container's width (@container), so the
+ * Darkroom & Grid tokens, and layout adapts to the container's width (@container), so the
  * same markup sets wide on the page and single-column in a 560px panel.
  */
 interface Props {
@@ -24,18 +24,30 @@ interface Props {
   heroAs?: "h1" | "h2";
 }
 
+const pad2 = (n: number) => String(n).padStart(2, "0");
+
+/**
+ * Chapter strip: [01] · CHAPTER ──────── RUMBO 000°, then the title in the tight grotesque.
+ * The header is its own size container, so the title scales to the page, a drawer or the
+ * 3D inspector alike. The heading's focus contract (data-chapter-heading, tabIndex -1) is unchanged.
+ */
 export function ChapterHeader({ zone, t, as = "h2" }: { zone: ZoneId; t: Dict; as?: "h1" | "h2" }) {
   const z = zones.find((x) => x.id === zone)!;
   const H = as;
   return (
-    <header className="mb-10 @3xl:mb-16">
-      <p className="flex items-baseline gap-3 text-sm text-ink-muted" dir="auto">
-        <span className="font-mono text-xs tabular-nums text-kilo-ink">0{z.index}</span>
-        <span aria-hidden className="h-px w-8 translate-y-[-3px] bg-rule" />
-        <span>{t.zones[zone].chapter}</span>
+    <header className="@container mb-10 @3xl:mb-16">
+      <p className="flex items-center gap-3 font-mono text-[11px] text-ink-muted" dir="auto">
+        <span className="tabular-nums text-kilo-ink" dir="ltr">
+          <span aria-hidden>[</span>0{z.index}<span aria-hidden>]</span>
+        </span>
+        <span className="caps text-ink">{t.zones[zone].chapter}</span>
+        <span aria-hidden className="h-px min-w-6 flex-1 bg-rule" />
+        <span aria-hidden className="caps whitespace-nowrap">
+          {t.nav.heading} <span className="tabular-nums text-ink" dir="ltr">{String(headings[zone]).padStart(3, "0")}°</span>
+        </span>
       </p>
       {zone !== "start" && (
-        <H data-chapter-heading tabIndex={-1} className="mask-reveal mt-5 font-display text-[clamp(2.4rem,5.2vw,4.25rem)] font-normal leading-[1.02] tracking-[-0.01em] text-ink outline-none" dir="auto">
+        <H data-chapter-heading tabIndex={-1} className="mask-reveal mt-7 font-display text-[clamp(2.5rem,8.6cqi,5.5rem)] font-medium leading-[0.95] tracking-[-0.038em] text-ink outline-none" dir="auto">
           <span className="mask-line">
             <span>{t.zones[zone].title}</span>
           </span>
@@ -67,7 +79,7 @@ function Hero({ t, onNavigate, as }: { t: Dict; onNavigate: Props["onNavigate"];
         id={as === "h1" ? "hero-title" : undefined}
         data-chapter-heading={as === "h1" ? true : undefined}
         tabIndex={as === "h1" ? -1 : undefined}
-        className="mask-hero max-w-[16ch] font-display text-[clamp(2.7rem,min(6.4vw,10.5dvh),5.6rem)] font-normal leading-[0.97] tracking-[-0.02em] text-ink outline-none"
+        className="mask-hero max-w-[16ch] font-display text-[clamp(2.6rem,min(13.4cqi,10.5dvh),6.25rem)] font-medium leading-[0.95] tracking-[-0.042em] text-ink outline-none"
         dir="auto"
       >
         {t.hero.headlineLines.map((line, i) => (
@@ -77,7 +89,7 @@ function Hero({ t, onNavigate, as }: { t: Dict; onNavigate: Props["onNavigate"];
           </span>
         ))}
       </H>
-      <p className="max-w-[44ch] text-[clamp(1.05rem,1.5vw,1.25rem)] leading-relaxed text-ink-muted text-pretty" dir="auto">
+      <p className="max-w-[44ch] border-s border-kilo ps-4 text-[clamp(1.05rem,1.5vw,1.25rem)] leading-relaxed text-ink-muted text-pretty" dir="auto">
         {t.hero.sub}
       </p>
       <div className="flex flex-wrap items-center gap-x-8 gap-y-4">
@@ -101,13 +113,21 @@ function Hero({ t, onNavigate, as }: { t: Dict; onNavigate: Props["onNavigate"];
 /** Calm secondary metadata strip: the personal context, after the commercial message. */
 export function Bitacora({ t }: { t: Dict }) {
   return (
-    <section aria-label={t.bitacora.title} className="border-t border-rule pt-5">
-      <p aria-hidden className="font-mono text-[10px] text-kilo-ink">{t.bitacora.title}</p>
-      <ul className="mt-2.5 flex flex-wrap gap-x-6 gap-y-1.5 text-[13px] text-ink-muted">
-        {t.bitacora.items.map((it) => (
-          <li key={it} dir="auto">{it}</li>
+    <section aria-label={t.bitacora.title}>
+      <p aria-hidden className="flex items-center gap-3 font-mono text-[10px] text-ink-muted">
+        <span className="caps text-kilo-ink">{t.bitacora.title}</span>
+        <span className="h-px flex-1 bg-rule" />
+        <span className="tabular-nums" dir="ltr">{pad2(t.bitacora.items.length)}</span>
+      </p>
+      {/* metadata cells: 1px ledger grid, mono index per entry, coordinates across the foot */}
+      <ul className="mt-3 grid border-s border-t border-rule text-[13px] leading-snug text-ink-muted @lg:grid-cols-2">
+        {t.bitacora.items.map((it, i) => (
+          <li key={it} className="flex gap-3 border-b border-e border-rule px-3 py-2.5" dir="auto">
+            <span aria-hidden className="pt-px font-mono text-[10px] tabular-nums text-ink-muted/70" dir="ltr">{pad2(i + 1)}</span>
+            <span>{it}</span>
+          </li>
         ))}
-        <li className="font-mono text-[11px] tabular-nums" dir="ltr">{profile.places[1].coords}</li>
+        <li className="border-b border-e border-rule px-3 py-2.5 font-mono text-[11px] tabular-nums text-ink @lg:col-span-2" dir="ltr">{profile.places[1].coords}</li>
       </ul>
     </section>
   );
@@ -128,18 +148,24 @@ function Work({ t }: { t: Dict }) {
 
 export function Workflow({ t }: { t: Dict }) {
   return (
-    <ol className="border-t border-rule">
+    // spec cells: 4 columns on the page, 2 in a drawer, stacked on phones; borders collapse to 1px
+    <ol className="grid border-s border-t border-rule @lg:grid-cols-2 @4xl:grid-cols-4">
       {workflow.map((k, i) => (
-        <li
-          key={k}
-          className="grid grid-cols-[2.5rem_1fr] items-baseline gap-x-4 gap-y-1 border-b border-rule py-6 @3xl:grid-cols-[3.5rem_13rem_1fr_15rem] @3xl:py-7"
-        >
-          <span className="font-mono text-xs text-kilo-ink tabular-nums">0{i + 1}</span>
-          <h3 className="font-display text-2xl text-ink @3xl:text-[1.65rem]" dir="auto">{t.workflow[k].label}</h3>
-          <p className="col-start-2 text-[16px] text-ink-muted @3xl:col-start-3" dir="auto">{t.workflow[k].line}</p>
-          <p className="col-start-2 mt-1 font-mono text-[11px] text-ink @3xl:col-start-4 @3xl:mt-0 @3xl:text-end" dir="auto">
-            <span className="text-ink-muted">{t.workflowMeta.deliverable} · </span>
-            {t.workflow[k].deliverable}
+        <li key={k} className="flex min-h-[17rem] flex-col border-b border-e border-rule p-5 @4xl:min-h-[22rem] @4xl:p-6">
+          <div className="flex items-start justify-between gap-3">
+            <span dir="ltr" className="font-display text-[clamp(3.25rem,7.4cqi,5.75rem)] font-medium leading-[0.78] tracking-[-0.06em] tabular-nums text-ink">
+              {pad2(i + 1)}
+            </span>
+            <span aria-hidden dir="ltr" className="font-mono text-[10px] tabular-nums text-ink-muted">
+              <span className="me-1.5 inline-block size-[7px] bg-kilo" />
+              {i + 1}/{workflow.length}
+            </span>
+          </div>
+          <h3 className="mt-9 font-display text-[1.65rem] leading-[1.05] tracking-[-0.03em] text-ink" dir="auto">{t.workflow[k].label}</h3>
+          <p className="mt-3 text-[15px] leading-relaxed text-ink-muted" dir="auto">{t.workflow[k].line}</p>
+          <p className="mt-auto pt-7 font-mono text-[10px]" dir="auto">
+            <span className="caps block text-ink-muted">{t.workflowMeta.deliverable}</span>
+            <span className="ed-token mt-2">{t.workflow[k].deliverable}</span>
           </p>
         </li>
       ))}
@@ -151,30 +177,62 @@ export function Workflow({ t }: { t: Dict }) {
 
 export function Lab({ t }: { t: Dict }) {
   return (
-    <div className="grid border-t border-rule @2xl:grid-cols-2">
-      <section className="py-8 @2xl:pe-10">
-        <h3 className="text-xs text-ink-muted">{t.lab.valueTitle}</h3>
-        <ul className="mt-4">
+    // bill of materials: two panels, designators A1–A4 / B1–B4, the stack as boxed mono tokens
+    <div className="grid border-s border-t border-rule @2xl:grid-cols-2">
+      <section className="border-b border-e border-rule">
+        <BomHead title={t.lab.valueTitle} range={`A1–A${t.lab.value.length}`} />
+        <ul>
           {t.lab.value.map((v, i) => (
-            <li key={v} className="flex items-baseline justify-between gap-4 border-b border-rule py-3">
-              <span className="font-display text-[1.5rem] leading-tight text-ink" dir="auto">{v}</span>
-              {i === 0 && <span className="min-w-0 text-end font-mono text-[10px] leading-relaxed text-ink-muted" dir="ltr">{labBench.web.slice(0, 6).join(" · ")}</span>}
-            </li>
+            <BomRow key={v} designator={`A${i + 1}`} last={i === t.lab.value.length - 1}>
+              <span className="justify-self-start font-display text-[1.5rem] leading-tight tracking-[-0.03em] text-ink" dir="auto">{v}</span>
+              {i === 0 && (
+                <span className="col-span-full flex flex-wrap gap-1.5 justify-self-start @md:col-start-2" dir="ltr">
+                  {labBench.web.slice(0, 6).map((tool) => (
+                    <span key={tool} className="ed-token" dir="ltr">{tool}</span>
+                  ))}
+                </span>
+              )}
+            </BomRow>
           ))}
         </ul>
       </section>
-      <section className="border-rule py-8 @2xl:border-s @2xl:ps-10">
-        <h3 className="text-xs text-ink-muted">{t.lab.trainingTitle}</h3>
-        <ul className="mt-4">
-          {t.lab.training.map((v) => (
-            <li key={v} className="border-b border-rule py-3 font-display text-[1.5rem] leading-tight text-ink" dir="auto">
-              {v}
-            </li>
+      <section className="border-b border-e border-rule">
+        <BomHead title={t.lab.trainingTitle} range={`B1–B${t.lab.training.length}`} />
+        <ul>
+          {t.lab.training.map((v, i) => (
+            <BomRow key={v} designator={`B${i + 1}`} last={i === t.lab.training.length - 1}>
+              <span className="justify-self-start font-display text-[1.5rem] leading-tight tracking-[-0.03em] text-ink" dir="auto">{v}</span>
+            </BomRow>
           ))}
         </ul>
-        <p className="mt-5 max-w-[42ch] text-sm leading-relaxed text-ink-muted" dir="auto">{t.lab.goal}</p>
+        {/* engineering note */}
+        <div className="m-4 border border-rule-strong p-4">
+          <p className="flex items-center gap-2 font-mono text-[10px] text-cobalt-ink">
+            <span aria-hidden className="inline-block size-[7px] bg-cobalt" />
+            <span className="caps">{t.lab.goalTitle}</span>
+          </p>
+          <p className="mt-2 max-w-[42ch] text-sm leading-relaxed text-ink-muted" dir="auto">{t.lab.goal}</p>
+        </div>
       </section>
     </div>
+  );
+}
+
+function BomHead({ title, range }: { title: string; range: string }) {
+  return (
+    <header className="flex items-center justify-between gap-4 border-b border-rule px-4 py-3 font-mono text-[10px] text-ink-muted">
+      <h3 className="caps text-ink" dir="auto">{title}</h3>
+      <span aria-hidden className="tabular-nums" dir="ltr">{range}</span>
+    </header>
+  );
+}
+
+function BomRow({ designator, last, children }: { designator: string; last: boolean; children: React.ReactNode }) {
+  return (
+    <li className={`grid grid-cols-[2.75rem_1fr] items-baseline gap-x-3 gap-y-3 px-4 py-3.5 ${last ? "" : "border-b border-rule"}`}>
+      <span aria-hidden className="font-mono text-[10px] tabular-nums text-kilo-ink" dir="ltr">{designator}</span>
+      {children}
+    </li>
   );
 }
 
@@ -222,7 +280,7 @@ export function Contact({ t, compact = false }: { t: Dict; compact?: boolean }) 
             return (
               <li key={r.key} className="flex items-center justify-between gap-4 border-b border-rule py-4">
                 <div className="min-w-0">
-                  <p className="text-xs text-ink-muted">{r.label}</p>
+                  <p className="caps font-mono text-[10px] text-ink-muted">{r.label}</p>
                   <a href={r.href} dir="ltr" className="hairline-link mt-0.5 inline-block truncate text-[17px] text-ink"
                     {...(r.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
                     {r.value}
@@ -241,17 +299,18 @@ export function Contact({ t, compact = false }: { t: Dict; compact?: boolean }) 
           })}
         </ul>
         <div>
-          <h3 className="text-xs text-ink-muted">{t.contact.languagesTitle}</h3>
-          <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-[15px] text-ink">
+          <h3 className="caps font-mono text-[10px] text-ink-muted">{t.contact.languagesTitle}</h3>
+          <ul className="mt-3 flex flex-wrap gap-1.5 text-[14px] text-ink">
             {profile.languages.map((l) => (
-              <li key={l.code} lang={l.code} dir={l.dir}>
+              <li key={l.code} lang={l.code} dir={l.dir} className="border border-rule px-2.5 py-1">
                 {l.native}
               </li>
             ))}
           </ul>
         </div>
       </div>
-      <div className={compact ? "" : "@3xl:col-span-6 @3xl:col-start-7"}>
+      {/* the form itself is untouched; this frame only draws a 1px border and re-scopes --rule */}
+      <div className={`ed-frame ${compact ? "" : "@3xl:col-span-6 @3xl:col-start-7 @3xl:self-start"}`}>
         <ContactForm t={t} />
       </div>
     </div>
