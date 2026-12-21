@@ -1,11 +1,11 @@
 import type { Dict } from "./es";
 
-/** Français : dictionnaire complet. */
+/** Français : dictionnaire complet. */
 const fr: Dict = {
   meta: {
     title: "Ismael Aish Ghali · Sites web sur mesure pour les entreprises de Majorque",
     description:
-      "Ismael Aish Ghali conçoit et développe des sites sur mesure pour les entreprises de Majorque : rapides, pensés pour le mobile et soignés dans le détail. Depuis Palma.",
+      "Ismael Aish Ghali conçoit et développe des sites sur mesure pour les entreprises de Majorque : rapides, pensés pour le mobile et soignés dans le détail. Depuis Palma.",
   },
   common: {
     skip: "Aller au contenu",
@@ -56,18 +56,61 @@ const fr: Dict = {
     unmute: "Rétablir le son",
     arrive: "Appuyez sur E ou touchez la bouée pour ouvrir",
     controls: "W/↑ border · A D/← → barre · S/↓ choquer · Cliquez ou glissez sur l'eau pour barrer · 1–5 pilote automatique · C carte",
-    inIrons: "Bout au vent : abattez pour reprendre de la vitesse",
-    lowFps: "La 3D est lente sur cet appareil. Baisser la qualité ou revenir à la carte ?",
+    inIrons: "Bout au vent : abattez pour reprendre de la vitesse",
+    lowFps: "La 3D est lente sur cet appareil. Baisser la qualité ou revenir à la carte ?",
     switchLow: "Qualité basse",
     visited: "visité",
     autopilot: "Pilote automatique",
   },
   zones: {
-    start: { chapter: "Ligne de départ", title: "Ismael Aish Ghali", lead: "Développeur web et graphiste à Palma de Majorque." },
-    marina: { chapter: "Amarrage à la marina", title: "Projets clients", lead: "Des projets en ligne et en service." },
-    chart: { chapter: "Table à cartes", title: "Ma méthode", lead: "Quatre bords, un cap clair." },
-    lab: { chapter: "Établi d'électronique", title: "Laboratoire", lead: "Les outils d'aujourd'hui, et le cap vers l'ingénierie." },
-    signals: { chapter: "Pavillons de signaux", title: "Contact", lead: "Parlons de votre projet. Le plus rapide : WhatsApp." },
+    start: {
+      chapter: "Ligne de départ",
+      title: "Ismael Aish Ghali",
+      lead: "Développeur web et graphiste à Palma de Majorque.",
+      entry: [
+        "Je m'appelle Ismael Aish Ghali. Je conçois et développe des sites sur mesure pour les entreprises de Majorque : rapides, pensés d'abord pour le mobile et soignés jusqu'au moindre détail.",
+        "Je travaille en indépendant depuis Palma. La personne qui écoute vos besoins est aussi celle qui conçoit le site, le développe et le met en ligne, sans intermédiaire.",
+        "Loin de l'écran, je régate en dériveur et j'enseigne la voile au RCN Puerto de Pollença ; c'est de là que viennent les bouées, les caps et les coordonnées de cette page.",
+      ],
+    },
+    marina: {
+      chapter: "Amarrage à la marina",
+      title: "Projets clients",
+      lead: "Des projets en ligne et en service.",
+      entry: [
+        "La meilleure façon de juger un site est de l'ouvrir. Celui du Restaurante Rafa, à Majorque, est en ligne depuis 2025 et vous pouvez le visiter sur rafarestaurante.com.",
+        "Je me suis chargé du design, du développement et de la mise en ligne. L'idée était de présenter le restaurant avec clarté et de permettre aux clients de trouver l'essentiel depuis leur mobile.",
+        "Cet index ne contient que des projets en ligne et en service. Ouvrez la fiche pour voir le périmètre et le résultat.",
+      ],
+    },
+    chart: {
+      chapter: "Table à cartes",
+      title: "Ma méthode",
+      lead: "Quatre bords, un cap clair.",
+      entry: [
+        "Avant de partir, on trace la route. Avec un site, je fais de même : je comprends d'abord votre activité, nous convenons ensuite de ce qui sera fait et du prix, et c'est seulement alors que je commence à construire.",
+        "Il y a quatre étapes, et chacune vous laisse quelque chose de concret. Le périmètre et le prix sont fixés avant de commencer, et vous voyez une version navigable avant toute mise en ligne.",
+      ],
+    },
+    lab: {
+      chapter: "Établi d'électronique",
+      title: "Laboratoire",
+      lead: "Les outils d'aujourd'hui, et le cap vers l'ingénierie.",
+      entry: [
+        "Je code depuis l'âge de 13 ans. Je suis aujourd'hui en terminale scientifique (Bachillerato de Ciencias), cap sur l'ingénierie électronique.",
+        "Ce qui m'intéresse, c'est ce qu'il y a sous le logiciel : l'électronique qui le rend possible et les limites qu'elle lui impose. Les garder à l'esprit mène à des sites plus légers, qui fonctionnent bien sur les téléphones que vos clients ont déjà.",
+        "Sur l'établi : HTML, CSS, JavaScript et TypeScript comme base ; React et Next.js pour construire ; design d'interface et typographie pour que tout se lise bien ; et Three.js, avec lequel est faite la crique en 3D de ce site.",
+      ],
+    },
+    signals: {
+      chapter: "Pavillons de signaux",
+      title: "Contact",
+      lead: "Parlons de votre projet. Le plus rapide : WhatsApp.",
+      entry: [
+        "Dites-moi ce que vous faites et ce dont vous avez besoin. Inutile d'avoir tout prévu : quelques lignes suffisent pour commencer.",
+        "Vous pouvez m'écrire en espagnol, catalan, anglais, arabe ou français, par WhatsApp, par e-mail ou avec le formulaire.",
+      ],
+    },
   },
   case: {
     roles: { design: "Design", development: "Développement", publishing: "Mise en ligne" },
@@ -82,10 +125,14 @@ const fr: Dict = {
     mobile: "Version mobile",
   },
   workflow: {
-    talk: { label: "On échange", line: "Je comprends votre activité et ce que votre site doit faire.", deliverable: "Brief et objectifs" },
-    proposal: { label: "Proposition", line: "Périmètre, délai et prix fixés avant de commencer.", deliverable: "Périmètre et prix fixés" },
-    first: { label: "Première version", line: "Une version navigable que nous relisons ensemble.", deliverable: "Lien de relecture navigable" },
-    publish: { label: "Mise en ligne", line: "Domaine, mise en ligne et livraison, prêt à servir.", deliverable: "Domaine et livraison finale" },
+    talk: { label: "On échange", line: "Je comprends votre activité et ce que votre site doit faire.", detail: "Vous me dites ce que vous faites, qui vous cherche et ce que le site doit résoudre. Si vous en avez déjà un, nous le regardons ensemble.", deliverable: "Brief et objectifs" },
+    proposal: { label: "Proposition", line: "Périmètre, délai et prix fixés avant de commencer.", detail: "Vous savez ce qui est inclus, quand ce sera prêt et combien cela coûte. Si cela ne convient pas, nous ajustons avant de commencer.", deliverable: "Périmètre et prix fixés" },
+    first: { label: "Première version", line: "Une version navigable que nous relisons ensemble.", detail: "Vous l'ouvrez sur votre mobile, vous l'essayez comme un client et vous me dites quoi ajuster.", deliverable: "Lien de relecture navigable" },
+    publish: { label: "Mise en ligne", line: "Domaine, mise en ligne et livraison, prêt à servir.", detail: "Je connecte le domaine, je mets le site en ligne et je vous le livre en état de marche.", deliverable: "Domaine et livraison finale" },
+  },
+  sailing: {
+    lines: ["Lire le vent.", "Fixer le cap.", "Décider avec calme."],
+    body: "Je régate en dériveur et j'enseigne la voile au RCN Puerto de Pollença. Sur l'eau, on apprend à observer avant de manœuvrer et à corriger tôt, par petites touches. Je mène un projet web de la même façon.",
   },
   lab: {
     valueTitle: "Valeur pour les clients",
@@ -98,7 +145,7 @@ const fr: Dict = {
     studiesTitle: "Études",
     studies: ["Bachillerato scientifique", "Physique", "Mathématiques"],
     goalTitle: "Cap",
-    goal: "Ingénierie électronique : comprendre le matériel sous le logiciel.",
+    goal: "Ingénierie électronique : comprendre le matériel sous le logiciel.",
   },
   contact: {
     typeTitle: "Type de projet (facultatif)",
@@ -112,18 +159,21 @@ const fr: Dict = {
     copy: "Copier",
     copied: "Copié",
     copyFailed: "Copie impossible",
-    formTitle: "Ou laissez-moi trois informations",
+    formTitle: "Ou laissez-moi quatre informations",
     name: "Nom",
     business: "Type d'activité",
     businessHint: "Restaurant, boutique, location…",
-    need: "De quoi avez-vous besoin ?",
+    reply: "E-mail ou téléphone",
+    replyHint: "Pour que je puisse vous répondre",
+    replyInvalid: "Saisissez un e-mail ou un numéro de téléphone valide",
+    need: "De quoi avez-vous besoin ?",
     send: "Envoyer",
     required: "Ce champ est obligatoire",
     sending: "Envoi…",
     sent: "Message envoyé. Merci, je vous réponds rapidement.",
     failed: "Envoi impossible. Écrivez-moi sur WhatsApp ou par e-mail.",
-    composed: "WhatsApp s'est ouvert avec votre message : il ne reste qu'à l'envoyer.",
-    viaEmail: "Plutôt l'e-mail ? Ouvrez-le avec le même message",
+    composed: "WhatsApp s'est ouvert avec votre message : il ne reste qu'à l'envoyer.",
+    viaEmail: "Plutôt l'e-mail ? Ouvrez-le avec le même message",
     greeting: "Bonjour Ismael",
   },
   flag: {
@@ -145,8 +195,8 @@ const fr: Dict = {
     lightsOff: "Lumières éteintes",
     lightsHint: "Bascule entre le papier de jour et la carte du quart de nuit",
     motion: "Son et mouvement",
-    motionOn: "Son et mouvement : oui",
-    motionOff: "Son et mouvement : non",
+    motionOn: "Son et mouvement : oui",
+    motionOff: "Son et mouvement : non",
     toolbar: "Commandes",
   },
   drawer: {
@@ -169,7 +219,7 @@ const fr: Dict = {
     open: "Ouvrir la fiche",
     playing: "En cours. Survolez pour arrêter",
     held: "À l'arrêt",
-    still: "Immobile : mouvement désactivé",
+    still: "Immobile : mouvement désactivé",
   },
   bitacora: {
     title: "Livre de bord",
@@ -193,13 +243,13 @@ const fr: Dict = {
     placeholder:
       "Texte provisoire. Ce document est en attente de rédaction et de validation par un conseiller juridique. Il ne constitue pas une information légale en vigueur.",
     noCookies:
-      "Brouillon technique (en attente de validation) : ce site enregistre votre langue et la qualité graphique dans le stockage local du navigateur, et ne charge aucune analyse ni publicité tierce.",
+      "Brouillon technique (en attente de validation) : ce site enregistre votre langue et la qualité graphique dans le stockage local du navigateur, et ne charge aucune analyse ni publicité tierce.",
   },
   easter: {
-    secret: "Vous avez trouvé la balise cachée. J'ai écrit ma première ligne de code à 13 ans ; ce ne sera pas la dernière.",
+    secret: "Vous avez trouvé la balise cachée. J'ai écrit ma première ligne de code à 13 ans ; ce ne sera pas la dernière.",
     night: "Navigation de nuit activée",
   },
-  footer: { rights: "Design et développement : Ismael Aish Ghali." },
+  footer: { rights: "Design et développement : Ismael Aish Ghali." },
 };
 
 export default fr;

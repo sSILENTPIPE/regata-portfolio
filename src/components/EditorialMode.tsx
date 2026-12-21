@@ -3,7 +3,9 @@ import { useEffect, useRef } from "react";
 import { legalHref } from "@/lib/links";
 import { useT } from "@/i18n";
 import { zones, profile, type ZoneId } from "@/data/profile";
-import { ChapterHeader, ZoneContent } from "./ZoneContent";
+import { Bitacora, ChapterHeader, ZoneContent } from "./ZoneContent";
+import { ChapterEntry, ChapterProgress, ChapterStrip, MEASURE, SailingBand, toneOf } from "./Chapter";
+import { useReveal } from "@/lib/useReveal";
 import { ChartBackdrop, ChartVignette } from "./ChartArt";
 import { CourseLine, glideTo, useChapters } from "./Instruments";
 import { MallorcaClock } from "./chrome/MallorcaClock";
@@ -18,17 +20,7 @@ export function EditorialMode({ hidden }: { hidden: boolean }) {
   const { active, progress } = useChapters(!hidden);
   const mainRef = useRef<HTMLElement>(null);
 
-  // quiet fade-up reveals; content is visible without JS (see .js .reveal in globals.css)
-  useEffect(() => {
-    if (hidden || !mainRef.current) return;
-    const els = mainRef.current.querySelectorAll<HTMLElement>(".reveal");
-    const io = new IntersectionObserver(
-      (entries) => entries.forEach((e) => e.isIntersecting && (e.target.classList.add("is-in"), io.unobserve(e.target))),
-      { rootMargin: "0px 0px -8% 0px", threshold: 0.05 },
-    );
-    els.forEach((el) => io.observe(el));
-    return () => io.disconnect();
-  }, [hidden]);
+  useReveal(mainRef, !hidden, t);
 
   // deep links (#zone-marina) on first load
   useEffect(() => {
@@ -44,6 +36,7 @@ export function EditorialMode({ hidden }: { hidden: boolean }) {
         {zones.map((z) => (
           <section key={z.id} aria-label={t.zones[z.id].title}>
             <h2>{t.zones[z.id].title}</h2>
+            {t.zones[z.id].entry.map((p, i) => <p key={i}>{p}</p>)}
             <ZoneContent zone={z.id} t={t} onNavigate={() => {}} />
           </section>
         ))}
@@ -60,56 +53,61 @@ export function EditorialMode({ hidden }: { hidden: boolean }) {
       </a>
 
       <CourseLine active={active} progress={progress} t={t} />
+      <ChapterProgress active={active} progress={progress} />
 
-      <main id="main" ref={mainRef} className="ed-columns mx-auto max-w-[1240px] px-6 md:px-10 lg:ps-28 xl:ps-32">
-        {zones.map((z) => {
+      {/* Five chapters. Each one is a full-width sheet: hairline, header strip, its own surface. */}
+      <main id="main" ref={mainRef}>
+        {zones.map((z, i) => {
           const isHero = z.id === "start";
           return (
             <section
               key={z.id}
               id={`zone-${z.id}`}
+              data-tone={toneOf(i)}
+              data-active={i === active || undefined}
               aria-labelledby={isHero ? "hero-title" : undefined}
               aria-label={isHero ? undefined : t.zones[z.id].title}
-              className={`ed-section relative isolate border-b border-rule last:border-b-0 ${isHero ? "pb-20 pt-14 md:flex md:min-h-[calc(100dvh-6.25rem)] md:flex-col md:justify-center md:py-10" : "py-24 md:py-36"}`}
+              className="ed-section relative isolate border-rule [&:not(:first-child)]:border-t"
             >
-              {(z.id === "chart" || z.id === "signals") && <ChartBackdrop rose={z.id === "chart"} />}
-              {isHero ? (
-                // viewport-locked stage on desktop: the hero fills the space between the two bars
-                // (grows rather than overflows on short screens); 65 / 35 split
-                <div className="grid gap-12 md:grid-cols-[minmax(0,65fr)_minmax(0,35fr)] md:items-stretch md:gap-10">
-                  <div className="flex flex-col justify-center">
-                    <ChapterHeader zone="start" t={t} />
-                    <ZoneContent zone="start" t={t} onNavigate={glideTo} heroAs="h1" />
+              <div aria-hidden className="ed-surface" />
+              <ChapterStrip zone={z.id} t={t} />
+              {/* the column guides run the full height of the sheet, behind its content */}
+              <div className={`${MEASURE} ed-columns ed-sheet relative`}>
+                {(z.id === "chart" || z.id === "signals") && <ChartBackdrop rose={z.id === "chart"} />}
+                {isHero ? (
+                  <>
+                    {/* viewport-locked stage on desktop: the hero fills the space between the bars
+                        (grows rather than overflows on short screens); 65 / 35 split */}
+                    <div className="ed-stage grid gap-12 pb-20 pt-14 md:grid-cols-[minmax(0,65fr)_minmax(0,35fr)] md:items-stretch md:gap-10 md:py-10">
+                      <div className="flex flex-col justify-center">
+                        <ZoneContent zone="start" t={t} onNavigate={glideTo} heroAs="h1" page />
+                      </div>
+                      <div className="md:py-2">
+                        {profile.portrait ? (
+                          <figure className="overflow-hidden rounded-[3px] border border-rule">
+                            {/* eslint-disable-next-line @next/next/no-img-element -- static export */}
+                            <img src={profile.portrait.src} width={profile.portrait.width} height={profile.portrait.height}
+                              alt={profile.name} className="aspect-[4/5] w-full object-cover grayscale-[15%]" />
+                          </figure>
+                        ) : (
+                          <ChartVignette caption={t.hero.chartCaption} coords={profile.places[1].coords} />
+                        )}
+                      </div>
+                    </div>
+                    <div className="ed-body border-t border-rule">
+                      <ChapterEntry zone="start" t={t} />
+                      <div className="reveal @container"><Bitacora t={t} /></div>
+                    </div>
+                  </>
+                ) : (
+                  <div className="ed-body">
+                    <div className="reveal"><ChapterHeader zone={z.id} t={t} kicker={false} /></div>
+                    <ChapterEntry zone={z.id} t={t} />
+                    <ZoneContent zone={z.id} t={t} onNavigate={glideTo} page />
                   </div>
-                  <div className="md:py-2">
-                    {profile.portrait ? (
-                      <figure className="overflow-hidden rounded-[3px] border border-rule">
-                        {/* eslint-disable-next-line @next/next/no-img-element -- static export */}
-                        <img src={profile.portrait.src} width={profile.portrait.width} height={profile.portrait.height}
-                          alt={profile.name} className="aspect-[4/5] w-full object-cover grayscale-[15%]" />
-                      </figure>
-                    ) : (
-                      <ChartVignette caption={t.hero.chartCaption} coords={profile.places[1].coords} />
-                    )}
-                  </div>
-                </div>
-              ) : (
-                <>
-                  <div className="reveal">
-                    <ChapterHeader zone={z.id} t={t} />
-                    {z.id !== "signals" && (
-                      // Swiss offset: the lead hangs from the second half of the measure, under a short signal rule
-                      <p className="-mt-2 mb-14 max-w-[52ch] border-t border-rule pt-4 text-[17px] leading-relaxed text-ink-muted md:mb-20 md:ms-[50%] md:max-w-[min(52ch,50%)]" dir="auto">
-                        <span aria-hidden className="-mt-[17px] mb-3 block h-px w-10 bg-kilo" />
-                        {t.zones[z.id].lead}
-                      </p>
-                    )}
-                  </div>
-                  <div className="reveal" style={{ transitionDelay: "80ms" }}>
-                    <ZoneContent zone={z.id} t={t} onNavigate={glideTo} />
-                  </div>
-                </>
-              )}
+                )}
+              </div>
+              {z.id === "chart" && <SailingBand t={t} />}
             </section>
           );
         })}
@@ -117,7 +115,7 @@ export function EditorialMode({ hidden }: { hidden: boolean }) {
 
       {/* Colophon: a wordmark anchor over a row of instrument cells. Legal links unchanged. */}
       <footer className="border-t border-rule">
-        <div className="mx-auto max-w-[1240px] px-6 pb-8 pt-14 md:px-10 md:pt-20 lg:ps-28 xl:ps-32">
+        <div className={`${MEASURE} pb-8 pt-14 md:pt-20`}>
           <p aria-hidden className="font-display text-[clamp(2.9rem,10.4vw,9.75rem)] font-medium leading-[0.86] tracking-[-0.055em] text-ink text-balance">
             {profile.name}
           </p>

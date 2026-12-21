@@ -63,11 +63,54 @@ const en: Dict = {
     autopilot: "Autopilot",
   },
   zones: {
-    start: { chapter: "Start line", title: "Ismael Aish Ghali", lead: "Web developer and graphic designer in Palma de Mallorca." },
-    marina: { chapter: "Marina berth", title: "Client work", lead: "Projects that are live and in use." },
-    chart: { chapter: "Chart table", title: "How I work", lead: "Four tacks, one clear course." },
-    lab: { chapter: "Electronics bench", title: "Lab", lead: "Today's tools, and the course toward engineering." },
-    signals: { chapter: "Signal flags", title: "Contact", lead: "Let's talk about your project. Fastest: WhatsApp." },
+    start: {
+      chapter: "Start line",
+      title: "Ismael Aish Ghali",
+      lead: "Web developer and graphic designer in Palma de Mallorca.",
+      entry: [
+        "I'm Ismael Aish Ghali. I design and build custom websites for businesses in Mallorca: fast, mobile-first and finished with care down to the last detail.",
+        "I work independently from Palma. The person who listens to what you need is the same one who designs the site, builds it and puts it online, with no one in between.",
+        "Away from the screen I race dinghies and teach sailing at RCN Puerto de Pollença, which is where the buoys, bearings and coordinates on this page come from.",
+      ],
+    },
+    marina: {
+      chapter: "Marina berth",
+      title: "Client work",
+      lead: "Projects that are live and in use.",
+      entry: [
+        "The best way to judge a website is to open it. Restaurante Rafa's, here in Mallorca, has been live since 2025, and you can visit it at rafarestaurante.com.",
+        "I handled the design, the development and the launch. The idea was to present the restaurant clearly and let diners find the essentials from their phone.",
+        "Only projects that are live and in use go into this index. Open the project info to see the scope and the outcome.",
+      ],
+    },
+    chart: {
+      chapter: "Chart table",
+      title: "How I work",
+      lead: "Four tacks, one clear course.",
+      entry: [
+        "Before setting out, you plot a course. I do the same with a website: first I learn your business, then we agree what gets done and what it costs, and only then do I start building.",
+        "There are four steps, and each one leaves you with something concrete. Scope and price are fixed before any work starts, and you see a clickable version before anything goes live.",
+      ],
+    },
+    lab: {
+      chapter: "Electronics bench",
+      title: "Lab",
+      lead: "Today's tools, and the course toward engineering.",
+      entry: [
+        "I've been coding since I was 13. Today I'm in my final year of Bachillerato (Sciences), heading for Electronic Engineering.",
+        "I'm interested in what sits under the software: the electronics that make it possible and the limits they set. Keeping those in mind leads to lighter websites that run well on the phones your customers already have.",
+        "On the bench: HTML, CSS, JavaScript and TypeScript as the base; React and Next.js to build with; interface design and typography so everything reads well; and Three.js, which the 3D cove on this site is made with.",
+      ],
+    },
+    signals: {
+      chapter: "Signal flags",
+      title: "Contact",
+      lead: "Let's talk about your project. Fastest: WhatsApp.",
+      entry: [
+        "Tell me what you do and what you need. You don't have to have it all worked out: a few lines are enough to start.",
+        "You can write to me in Spanish, Catalan, English, Arabic or French, by WhatsApp, by email or with the form.",
+      ],
+    },
   },
   case: {
     roles: { design: "Design", development: "Development", publishing: "Publishing" },
@@ -82,10 +125,14 @@ const en: Dict = {
     mobile: "Mobile version",
   },
   workflow: {
-    talk: { label: "We talk", line: "I learn your business and what your site needs to do.", deliverable: "Brief & goals" },
-    proposal: { label: "Proposal", line: "Scope, timeline and a fixed price before any work starts.", deliverable: "Fixed scope & price" },
-    first: { label: "First version", line: "A clickable version we review together.", deliverable: "Clickable review link" },
-    publish: { label: "Launch", line: "Domain, launch and handover, ready to run.", deliverable: "Domain & final handover" },
+    talk: { label: "We talk", line: "I learn your business and what your site needs to do.", detail: "You tell me what you do, who looks for you and what the site has to solve. If you already have one, we go through it together.", deliverable: "Brief & goals" },
+    proposal: { label: "Proposal", line: "Scope, timeline and a fixed price before any work starts.", detail: "You know what's included, when it will be ready and what it costs. If it doesn't fit, we adjust it before starting.", deliverable: "Fixed scope & price" },
+    first: { label: "First version", line: "A clickable version we review together.", detail: "You open it on your phone, try it the way a customer would and tell me what to change.", deliverable: "Clickable review link" },
+    publish: { label: "Launch", line: "Domain, launch and handover, ready to run.", detail: "I connect the domain, put the site online and hand it over running.", deliverable: "Domain & final handover" },
+  },
+  sailing: {
+    lines: ["Read the wind.", "Set the course.", "Decide calmly."],
+    body: "I race dinghies and teach sailing at RCN Puerto de Pollença. On the water you learn to look before you manoeuvre, and to correct early with small changes. I run a web project the same way.",
   },
   lab: {
     valueTitle: "Value for clients",
@@ -112,10 +159,13 @@ const en: Dict = {
     copy: "Copy",
     copied: "Copied",
     copyFailed: "Couldn't copy",
-    formTitle: "Or leave me three details",
+    formTitle: "Or leave me four details",
     name: "Name",
     business: "Type of business",
     businessHint: "Restaurant, shop, rentals…",
+    reply: "Email or phone",
+    replyHint: "So I can reply to you",
+    replyInvalid: "Enter a valid email or phone number",
     need: "What do you need?",
     send: "Send",
     required: "This field is required",

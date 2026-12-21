@@ -22,32 +22,47 @@ interface Props {
   onNavigate: (zone: ZoneId) => void;
   /** Heading level for the hero headline: h1 on the page, h2 elsewhere. */
   heroAs?: "h1" | "h2";
+  /**
+   * On the page the chapter entry carries the lead and the logbook facts (Chapter.tsx), so the
+   * hero and the contact column leave them out. The 3D inspector and drawers show them here.
+   */
+  page?: boolean;
 }
 
 const pad2 = (n: number) => String(n).padStart(2, "0");
+
+/** [01]: the chapter index. Screen readers hear the number without the brackets. */
+export function MarkedIndex({ n }: { n: number }) {
+  return (
+    <span className="tabular-nums text-kilo-ink" dir="ltr">
+      <span aria-hidden>[</span>{pad2(n)}<span aria-hidden>]</span>
+    </span>
+  );
+}
 
 /**
  * Chapter strip: [01] · CHAPTER ──────── RUMBO 000°, then the title in the tight grotesque.
  * The header is its own size container, so the title scales to the page, a drawer or the
  * 3D inspector alike. The heading's focus contract (data-chapter-heading, tabIndex -1) is unchanged.
+ * `kicker={false}` on the page, where the chapter strip already carries that row.
  */
-export function ChapterHeader({ zone, t, as = "h2" }: { zone: ZoneId; t: Dict; as?: "h1" | "h2" }) {
+export function ChapterHeader({ zone, t, as = "h2", kicker = true }: { zone: ZoneId; t: Dict; as?: "h1" | "h2"; kicker?: boolean }) {
   const z = zones.find((x) => x.id === zone)!;
   const H = as;
   return (
     <header className="@container mb-10 @3xl:mb-16">
-      <p className="flex items-center gap-3 font-mono text-[11px] text-ink-muted" dir="auto">
-        <span className="tabular-nums text-kilo-ink" dir="ltr">
-          <span aria-hidden>[</span>0{z.index}<span aria-hidden>]</span>
-        </span>
-        <span className="caps text-ink">{t.zones[zone].chapter}</span>
-        <span aria-hidden className="h-px min-w-6 flex-1 bg-rule" />
-        <span aria-hidden className="caps whitespace-nowrap">
-          {t.nav.heading} <span className="tabular-nums text-ink" dir="ltr">{String(headings[zone]).padStart(3, "0")}°</span>
-        </span>
-      </p>
+      {kicker && (
+        <p className="mb-7 flex items-center gap-3 font-mono text-[11px] text-ink-muted" dir="auto">
+          <MarkedIndex n={z.index} />
+          <span className="caps text-ink">{t.zones[zone].chapter}</span>
+          <span aria-hidden className="h-px min-w-6 flex-1 bg-rule" />
+          <span aria-hidden className="caps whitespace-nowrap">
+            {t.nav.heading} <span className="tabular-nums text-ink" dir="ltr">{String(headings[zone]).padStart(3, "0")}°</span>
+          </span>
+        </p>
+      )}
       {zone !== "start" && (
-        <H data-chapter-heading tabIndex={-1} className="mask-reveal mt-7 font-display text-[clamp(2.5rem,8.6cqi,5.5rem)] font-medium leading-[0.95] tracking-[-0.038em] text-ink outline-none" dir="auto">
+        <H data-chapter-heading tabIndex={-1} className="mask-reveal font-display text-[clamp(2.5rem,8.6cqi,5.5rem)] font-medium leading-[0.95] tracking-[-0.038em] text-ink outline-none" dir="auto">
           <span className="mask-line">
             <span>{t.zones[zone].title}</span>
           </span>
@@ -57,21 +72,21 @@ export function ChapterHeader({ zone, t, as = "h2" }: { zone: ZoneId; t: Dict; a
   );
 }
 
-export function ZoneContent({ zone, t, onNavigate, heroAs = "h2" }: Props) {
+export function ZoneContent({ zone, t, onNavigate, heroAs = "h2", page = false }: Props) {
   return (
     <div className="@container">
-      {zone === "start" && <Hero t={t} onNavigate={onNavigate} as={heroAs} />}
+      {zone === "start" && <Hero t={t} onNavigate={onNavigate} as={heroAs} page={page} />}
       {zone === "marina" && <Work t={t} />}
       {zone === "chart" && <Workflow t={t} />}
       {zone === "lab" && <Lab t={t} />}
-      {zone === "signals" && <Contact t={t} />}
+      {zone === "signals" && <Contact t={t} page={page} />}
     </div>
   );
 }
 
 /* ------------------------------------------------------------------ 01 */
 
-function Hero({ t, onNavigate, as }: { t: Dict; onNavigate: Props["onNavigate"]; as: "h1" | "h2" }) {
+function Hero({ t, onNavigate, as, page }: { t: Dict; onNavigate: Props["onNavigate"]; as: "h1" | "h2"; page: boolean }) {
   const H = as;
   return (
     <div className="space-y-9">
@@ -105,7 +120,7 @@ function Hero({ t, onNavigate, as }: { t: Dict; onNavigate: Props["onNavigate"];
           <Roll>{t.hero.secondary}</Roll>
         </button>
       </div>
-      <Bitacora t={t} />
+      {!page && <Bitacora t={t} />}
     </div>
   );
 }
@@ -137,9 +152,9 @@ export function Bitacora({ t }: { t: Dict }) {
 
 function Work({ t }: { t: Dict }) {
   return (
-    <div className="space-y-14">
-      <Marquee t={t} />
-      <ProjectIndex t={t} />
+    <div className="space-y-16 @3xl:space-y-24">
+      <div className="reveal"><Marquee t={t} /></div>
+      <div className="reveal"><ProjectIndex t={t} /></div>
     </div>
   );
 }
@@ -151,7 +166,7 @@ export function Workflow({ t }: { t: Dict }) {
     // spec cells: 4 columns on the page, 2 in a drawer, stacked on phones; borders collapse to 1px
     <ol className="grid border-s border-t border-rule @lg:grid-cols-2 @4xl:grid-cols-4">
       {workflow.map((k, i) => (
-        <li key={k} className="flex min-h-[17rem] flex-col border-b border-e border-rule p-5 @4xl:min-h-[22rem] @4xl:p-6">
+        <li key={k} className="reveal flex min-h-[19rem] flex-col border-b border-e border-rule p-5 @4xl:min-h-[27rem] @4xl:p-6">
           <div className="flex items-start justify-between gap-3">
             <span dir="ltr" className="font-display text-[clamp(3.25rem,7.4cqi,5.75rem)] font-medium leading-[0.78] tracking-[-0.06em] tabular-nums text-ink">
               {pad2(i + 1)}
@@ -162,7 +177,8 @@ export function Workflow({ t }: { t: Dict }) {
             </span>
           </div>
           <h3 className="mt-9 font-display text-[1.65rem] leading-[1.05] tracking-[-0.03em] text-ink" dir="auto">{t.workflow[k].label}</h3>
-          <p className="mt-3 text-[15px] leading-relaxed text-ink-muted" dir="auto">{t.workflow[k].line}</p>
+          <p className="mt-4 text-[15px] leading-relaxed text-ink" dir="auto">{t.workflow[k].line}</p>
+          <p className="mt-3 text-[14px] leading-relaxed text-ink-muted" dir="auto">{t.workflow[k].detail}</p>
           <p className="mt-auto pt-7 font-mono text-[10px]" dir="auto">
             <span className="caps block text-ink-muted">{t.workflowMeta.deliverable}</span>
             <span className="ed-token mt-2">{t.workflow[k].deliverable}</span>
@@ -179,7 +195,7 @@ export function Lab({ t }: { t: Dict }) {
   return (
     // bill of materials: two panels, designators A1–A4 / B1–B4, the stack as boxed mono tokens
     <div className="grid border-s border-t border-rule @2xl:grid-cols-2">
-      <section className="border-b border-e border-rule">
+      <section className="reveal border-b border-e border-rule">
         <BomHead title={t.lab.valueTitle} range={`A1–A${t.lab.value.length}`} />
         <ul>
           {t.lab.value.map((v, i) => (
@@ -196,7 +212,7 @@ export function Lab({ t }: { t: Dict }) {
           ))}
         </ul>
       </section>
-      <section className="border-b border-e border-rule">
+      <section className="reveal border-b border-e border-rule">
         <BomHead title={t.lab.trainingTitle} range={`B1–B${t.lab.training.length}`} />
         <ul>
           {t.lab.training.map((v, i) => (
@@ -238,7 +254,7 @@ function BomRow({ designator, last, children }: { designator: string; last: bool
 
 /* ------------------------------------------------------------------ 05 */
 
-export function Contact({ t, compact = false }: { t: Dict; compact?: boolean }) {
+export function Contact({ t, compact = false, page = false }: { t: Dict; compact?: boolean; page?: boolean }) {
   const [copied, setCopied] = useState<{ v: string; ok: boolean } | null>(null);
   const copy = async (v: string) => {
     let ok = true;
@@ -256,10 +272,10 @@ export function Contact({ t, compact = false }: { t: Dict; compact?: boolean }) 
     { key: "tel", label: t.contact.phone, value: profile.contact.phoneDisplay, href: `tel:${profile.contact.phoneE164}` },
   ];
   return (
-    <div data-stagger={compact ? "" : undefined} className={`grid gap-14 ${compact ? "" : "@3xl:grid-cols-12 @3xl:gap-16"}`}>
-      <div className={`space-y-10 ${compact ? "" : "@3xl:col-span-5"}`}>
+    <div data-stagger={compact ? "" : undefined} className={`grid gap-14 ${compact ? "" : "@3xl:grid-cols-12 @3xl:gap-x-0"}`}>
+      <div className={`reveal space-y-10 ${compact ? "" : "@3xl:col-span-5"}`}>
         <FlagK t={t} />
-        <p className="max-w-[36ch] text-[17px] leading-relaxed text-ink-muted" dir="auto">{t.zones.signals.lead}</p>
+        {!page && <p className="max-w-[36ch] text-[17px] leading-relaxed text-ink-muted" dir="auto">{t.zones.signals.lead}</p>}
         <a
           href={profile.contact.whatsapp}
           target="_blank"
@@ -309,8 +325,8 @@ export function Contact({ t, compact = false }: { t: Dict; compact?: boolean }) 
           </ul>
         </div>
       </div>
-      {/* the form itself is untouched; this frame only draws a 1px border and re-scopes --rule */}
-      <div className={`ed-frame ${compact ? "" : "@3xl:col-span-6 @3xl:col-start-7 @3xl:self-start"}`}>
+      {/* the frame only draws a 1px border and re-scopes --rule for the form's underlines */}
+      <div className={`ed-frame reveal ${compact ? "" : "@3xl:col-span-6 @3xl:col-start-7 @3xl:self-start"}`}>
         <ContactForm t={t} />
       </div>
     </div>

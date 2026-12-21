@@ -63,11 +63,54 @@ const ca: Dict = {
     autopilot: "Pilot automàtic",
   },
   zones: {
-    start: { chapter: "Línia de sortida", title: "Ismael Aish Ghali", lead: "Desenvolupador web i dissenyador gràfic a Palma." },
-    marina: { chapter: "Amarratge a la marina", title: "Feina amb clients", lead: "Projectes publicats i en ús." },
-    chart: { chapter: "Taula de cartes", title: "Com treballo", lead: "Quatre bordades, un rumb clar." },
-    lab: { chapter: "Banc d'electrònica", title: "Laboratori", lead: "Les eines d'avui i el rumb cap a l'enginyeria." },
-    signals: { chapter: "Banderes de senyals", title: "Contacte", lead: "Parlem del teu projecte. El més ràpid: WhatsApp." },
+    start: {
+      chapter: "Línia de sortida",
+      title: "Ismael Aish Ghali",
+      lead: "Desenvolupador web i dissenyador gràfic a Palma.",
+      entry: [
+        "Soc Ismael Aish Ghali. Dissenyo i programo webs a mida per a negocis de Mallorca: ràpides, pensades primer per al mòbil i cuidades fins a l'últim detall.",
+        "Treballo de manera independent des de Palma. La mateixa persona que escolta el que necessites dissenya la web, la programa i la publica, sense intermediaris.",
+        "Fora de la pantalla competeixo en vela lleugera i soc monitor al RCN Puerto de Pollença; d'aquí venen les boies, els rumbs i les coordenades d'aquesta pàgina.",
+      ],
+    },
+    marina: {
+      chapter: "Amarratge a la marina",
+      title: "Feina amb clients",
+      lead: "Projectes publicats i en ús.",
+      entry: [
+        "La millor manera de jutjar una web és obrir-la. La del Restaurante Rafa, a Mallorca, està publicada des del 2025 i la pots visitar a rafarestaurante.com.",
+        "Em vaig encarregar del disseny, el desenvolupament i la publicació. La idea era presentar el restaurant amb claredat i que els comensals trobessin l'essencial des del mòbil.",
+        "En aquest índex només hi entren projectes publicats i en ús. Obre la fitxa per veure'n l'abast i el resultat.",
+      ],
+    },
+    chart: {
+      chapter: "Taula de cartes",
+      title: "Com treballo",
+      lead: "Quatre bordades, un rumb clar.",
+      entry: [
+        "Abans de sortir es traça el rumb. Amb una web faig el mateix: primer entenc el teu negoci, després acordem què es fa i quant costa, i només llavors començo a construir.",
+        "Són quatre passos i en cadascun reps una cosa concreta. L'abast i el preu queden tancats abans de començar, i veus una versió navegable abans de publicar res.",
+      ],
+    },
+    lab: {
+      chapter: "Banc d'electrònica",
+      title: "Laboratori",
+      lead: "Les eines d'avui i el rumb cap a l'enginyeria.",
+      entry: [
+        "Programo des dels 13 anys. Avui estudio 2n de Batxillerat de Ciències, amb rumb a Enginyeria Electrònica.",
+        "M'interessa el que hi ha sota el programari: l'electrònica que el fa possible i els límits que li posa. Tenir-los presents porta a webs més lleugeres, que van bé al mòbil que els teus clients ja tenen.",
+        "Al banc hi ha HTML, CSS, JavaScript i TypeScript com a base; React i Next.js per construir; disseny d'interfície i tipografia perquè tot es llegeixi bé; i Three.js, amb què està feta la cala en 3D d'aquesta web.",
+      ],
+    },
+    signals: {
+      chapter: "Banderes de senyals",
+      title: "Contacte",
+      lead: "Parlem del teu projecte. El més ràpid: WhatsApp.",
+      entry: [
+        "Explica'm a què et dediques i què necessites. No cal portar-ho tot pensat: amb unes línies n'hi ha prou per començar.",
+        "Em pots escriure en castellà, català, anglès, àrab o francès, per WhatsApp, per correu o amb el formulari.",
+      ],
+    },
   },
   case: {
     roles: { design: "Disseny", development: "Desenvolupament", publishing: "Publicació" },
@@ -82,10 +125,14 @@ const ca: Dict = {
     mobile: "Versió mòbil",
   },
   workflow: {
-    talk: { label: "Parlem", line: "Entenc el teu negoci i el que necessita el teu web.", deliverable: "Brief i objectius" },
-    proposal: { label: "Proposta", line: "Abast, termini i preu tancats abans de començar.", deliverable: "Abast i preu tancat" },
-    first: { label: "Primera versió", line: "Una versió navegable que revisem junts.", deliverable: "Enllaç de revisió navegable" },
-    publish: { label: "Publicació", line: "Domini, publicació i lliurament, a punt per funcionar.", deliverable: "Domini i lliurament final" },
+    talk: { label: "Parlem", line: "Entenc el teu negoci i el que necessita el teu web.", detail: "M'expliques què fas, qui et busca i què ha de resoldre la web. Si ja en tens una, la mirem junts.", deliverable: "Brief i objectius" },
+    proposal: { label: "Proposta", line: "Abast, termini i preu tancats abans de començar.", detail: "Saps què inclou, quan estarà i quant costa. Si no encaixa, ho ajustem abans de començar.", deliverable: "Abast i preu tancat" },
+    first: { label: "Primera versió", line: "Una versió navegable que revisem junts.", detail: "L'obres al mòbil, la proves com un client més i em dius què cal ajustar.", deliverable: "Enllaç de revisió navegable" },
+    publish: { label: "Publicació", line: "Domini, publicació i lliurament, a punt per funcionar.", detail: "Connecto el domini, publico la web i te la lliuro funcionant.", deliverable: "Domini i lliurament final" },
+  },
+  sailing: {
+    lines: ["Llegir el vent.", "Fixar el rumb.", "Decidir amb calma."],
+    body: "Competeixo en vela lleugera i soc monitor de vela al RCN Puerto de Pollença. A l'aigua s'aprèn a observar abans de maniobrar i a corregir aviat, amb canvis petits. Així porto també un projecte web.",
   },
   lab: {
     valueTitle: "Valor per als clients",
@@ -112,10 +159,13 @@ const ca: Dict = {
     copy: "Copia",
     copied: "Copiat",
     copyFailed: "No s'ha pogut copiar",
-    formTitle: "O deixa'm tres dades",
+    formTitle: "O deixa'm quatre dades",
     name: "Nom",
     business: "Tipus de negoci",
     businessHint: "Restaurant, botiga, lloguer…",
+    reply: "Correu o telèfon",
+    replyHint: "Per poder-te contestar",
+    replyInvalid: "Escriu un correu o un telèfon vàlid",
     need: "Què necessites?",
     send: "Envia",
     required: "Aquest camp és obligatori",

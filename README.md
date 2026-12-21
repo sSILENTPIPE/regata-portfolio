@@ -21,12 +21,15 @@ URL switch: `?mode=world` opens the 3D cove directly when WebGL is available and
 ```
 src/
 ├─ data/profile.ts        ← single source of truth: facts, contact, zones, case studies (NO prose)
+├─ config/contactForm.ts  ← where the contact form delivers (public key only, never a secret)
 ├─ i18n/
 │  ├─ es.ts               ← reference dictionary; its shape is the `Dict` type
 │  ├─ ca.ts, en.ts        ← full, type-checked against Dict
 │  ├─ ar.ts, fr.ts        ← DeepPartial stubs, deep-merged over `en` at runtime (ar = RTL)
 │  └─ index.ts            ← getDict / useT / locales / dirOf
 ├─ lib/motion.ts          ← the one easing curve (0.22, 1, 0.36, 1) and durations, shared with CSS --ease-sail
+├─ lib/useReveal.ts       ← IntersectionObserver reveals (.reveal / .reveal-fade), page only
+├─ lib/inquiry.ts         ← form validation helpers + the POST to the form service
 ├─ state/machine.ts       ← reducer state machine + tiny store + per-frame telemetry channel
 ├─ context/PortfolioStateContext.tsx ← typed selectors + actions: lights, soundAndMotion, drawers, project, section, camera
 ├─ three/                 ← ILCA / Laser model kit
@@ -49,6 +52,7 @@ src/
 │  ├─ Inspector.tsx       ← zone / case-study panel
 │  ├─ ChartDrawer.tsx     ← nautical chart: live boat, zones, logbook ticks, autopilot
 │  ├─ EditorialMode.tsx   ← the default page (also kept sr-only in 3D mode for SR + crawlers)
+│  ├─ Chapter.tsx         ← chapter strip, bio entry, sailing band, progress line
 │  ├─ Instruments.tsx     ← ambient compass, course line, glideTo
 │  ├─ ChartArt.tsx        ← contour + compass-rose SVG symbols, backdrops, hero vignette
 │  ├─ FlagK.tsx / ContactForm.tsx
@@ -105,8 +109,8 @@ Per-frame values (KTS, HDG, TWA, FPS, position) go through a separate telemetry 
 - **Context loss:** the app falls back to Editorial mode.
 - **Shadows:** one sun shadow map that follows the boat; 512 / 1024 / 2048 by preset, halved on touch devices. The water gets a contact-shadow ellipse instead (its shader doesn't sample shadow maps).
 - **Sound & motion off:** sail flutter, tell-tales, flags, the autopilot's course wander and swell yaw, the intro orbit and camera drift ease to a stop over ~1 s; ambience is muted; the marquee, line reveals, hover rolls, odometer, preview wipe, drawer stagger, hero parallax and compass needle all stop.
-- **Page motion:** only `transform`, `opacity` and `clip-path` animate, on one curve (`src/lib/motion.ts` = `--ease-sail`), 0.45–0.85 s. The hero's line reveal is a CSS animation that starts at first paint (no wait for hydration); the lights crossfade uses the View Transitions API, or a 0.45 s class-scoped colour transition where it's missing.
-- **Code-splitting:** `three` and the engine are loaded with `import()`. First-load JS for `/` is ~185 kB, without Three.js.
+- **Page motion:** only `transform`, `opacity` and `clip-path` animate, on one curve (`src/lib/motion.ts` = `--ease-sail`): 0.45–0.85 s for controls, 0.9–1.1 s for page reveals and chapter crossfades. The hero's line reveal is a CSS animation that starts at first paint (no wait for hydration); the lights crossfade uses the View Transitions API, or a 0.45 s class-scoped colour transition where it's missing.
+- **Code-splitting:** `three` and the engine are loaded with `import()`. First-load JS for `/` is ~204 kB, without Three.js.
 
 ---
 
@@ -119,7 +123,7 @@ Per-frame values (KTS, HDG, TWA, FPS, position) go through a separate telemetry 
 | Dinghy | procedural ILCA 7 at 1:1 in `src/three/` + `boat.ts`: LOA 4.23, LWL 3.81, beam 1.39, draft 0.79, mast 6.46 (lower 2.86, Ø 64 mm), boom 2.74, sail 5.13 / 2.74 / 5.57 m, 7.06 m²; sail number `ESP-219028` on both sides | A measured hull scan as a Draco `.glb` could replace `buildHull()` only (normalise it to these dimensions and the same origin); keep the sail shader, rigging and `Dinghy` API. The sunburst emblem is a generic stand-in, not the class logo. |
 | Portrait | chart vignette in the hero | Add `public/portrait.webp` (4:5, about 1000×1250), then set `profile.portrait = { src: "portrait.webp", width, height }`. |
 | Restaurante Rafa screenshots | typographic cover in desktop + phone frames | Add `public/cases/rafa-desktop.webp` (16:10) and `rafa-mobile.webp` (9:19.5), then set `shots` on the case study. **Get client permission first.** To add more case studies, extend `caseStudies` and `case.<id>` in each dictionary. |
-| Contact form | composes the message in WhatsApp (plus an email link) | Set `profile.contact.formEndpoint` to a JSON form endpoint (e.g. Formspree). The form then reports sent/failed from the server's answer. |
+| Contact form | composes the message in WhatsApp (plus an email link) | Paste a public Web3Forms access key into `src/config/contactForm.ts` (or set a Formspree URL). The form then emails each enquiry and reports sent/failed from the service's answer. Steps: [docs/pacing-and-contact-form.md](docs/pacing-and-contact-form.md). |
 | Zone landmarks | primitive groups in `world.ts` | Optional low-poly `.glb` kit, one file per landmark. Only worth it if a 3D artist is involved. |
 | Terrain | analytic height field | Keep procedural. Collisions, chart drawer and water shallows all read `height.ts`. |
 | Audio | procedural Web Audio | Optional 20–30 s looped `.ogg` ambience, still opt-in and muted by default. |
@@ -131,7 +135,7 @@ Per-frame values (KTS, HDG, TWA, FPS, position) go through a separate telemetry 
 - Restaurante Rafa scope points ("Diseño y maquetación a medida", "Adaptada a móvil", "Publicada y en uso"): **confirm with Ismael**.
 - `labBench.web` and `lab.design / lab.studies` in each dictionary: review the lists.
 - Restaurante Rafa year `2025` (`projects` in `profile.ts`): **confirm with Ismael**.
-- All five dictionaries are complete. **Arabic (`ar.ts`) needs a native speaker's review.**
+- All five dictionaries are complete. **Arabic (`ar.ts`) needs a native speaker's review; so does the new Catalan and French copy.**
 - Legal pages contain **no compliance claims**: no RGPD/LSSI statements, NIF, or registry data. Each section says `[PENDIENTE: texto a redactar y validar por asesor legal]`.
 - `layout.tsx › metadataBase` comes from `NEXT_PUBLIC_SITE_URL` (the Pages workflow sets it) and falls back to `https://example.com`.
 
@@ -151,9 +155,11 @@ Checked in this build (headless Chromium, SwiftShader):
 - [x] Redesign: compass headings, course-line glide + focus, form validation, copy buttons, Arabic RTL, 390px with no overflow, 3D from the top bar; zero console errors
 - [x] Lighthouse 12 (mobile, simulated slow 4G): **Perf 87 · A11y 100 · Best practices 100 · SEO 100**
 - [x] Darkroom & Grid restyle: 33/33 interactive smoke checks, 0px overflow from 390 to 1440px, contrast table and RTL checks. See [docs/darkroom-grid-restyle.md](docs/darkroom-grid-restyle.md). Lighthouse was not re-run after it.
+- [x] Pacing and contact form: 35/35 smoke checks, 20/20 form checks against a mocked service, CLS 0, 0px overflow. See [docs/pacing-and-contact-form.md](docs/pacing-and-contact-form.md).
 
 Still to do on real hardware:
 
+- [ ] One real enquiry delivered to the inbox, once the form's access key is set
 - [ ] Lighthouse on `/` (3D) on a real mid-range phone. Headless software GL makes Performance numbers meaningless for WebGL.
 - [ ] FPS on a real iPhone/Android at Low and Med. Confirm the perf guard triggers sensibly.
 - [ ] Memory: toggle Editorial ⇄ 3D 10× and check that the heap and GPU memory return to baseline (DevTools → Memory) to confirm disposal.
