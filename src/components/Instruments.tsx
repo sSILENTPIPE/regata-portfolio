@@ -13,7 +13,7 @@ const prefersReduced = () => typeof window !== "undefined" && matchMedia("(prefe
 export function glideTo(zone: ZoneId) {
   const el = document.getElementById(`zone-${zone}`);
   if (!el) return;
-  const top = el.getBoundingClientRect().top + window.scrollY - 72;
+  const top = el.getBoundingClientRect().top + window.scrollY - 56; // flush under the 56px top bar
   const focus = () => el.querySelector<HTMLElement>("[data-chapter-heading]")?.focus({ preventScroll: true });
   history.replaceState(null, "", `#zone-${zone}`);
   if (prefersReduced()) {
@@ -126,7 +126,7 @@ export function AmbientCompass({ active, t, live = false }: { active: number; t:
 export function CourseLine({ active, progress, t }: { active: number; progress: MotionValue<number>; t: Dict }) {
   const fill = useSpring(progress, { stiffness: 140, damping: 30 });
   return (
-    <nav aria-label={t.nav.label} className="fixed start-6 top-1/2 z-20 hidden -translate-y-1/2 lg:block xl:start-10">
+    <nav aria-label={t.nav.label} className="fixed start-6 top-1/2 z-20 hidden -translate-y-1/2 mix-blend-difference lg:block xl:start-10">
       <div className="relative h-[300px] w-px bg-line">
         <motion.div className="absolute inset-x-0 top-0 h-full origin-top bg-aegean" style={{ scaleY: fill }} />
       </div>
@@ -155,7 +155,10 @@ export function CourseLine({ active, progress, t }: { active: number; progress: 
                 </span>
                 <span
                   className={`whitespace-nowrap text-xs transition-all duration-500 ease-[var(--ease-sail)] ${
-                    on ? "opacity-100" : "pointer-events-none -translate-x-1 opacity-0 group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100 rtl:translate-x-1"
+                    on
+                      ? // below 1400px the label would run into the text; the chapter strip names it there
+                        "opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 min-[1400px]:opacity-100"
+                      : "pointer-events-none -translate-x-1 opacity-0 group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100 rtl:translate-x-1"
                   }`}
                 >
                   <span className="font-mono text-slate">0{z.index}</span>

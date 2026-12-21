@@ -37,8 +37,8 @@ export function ProjectIndex({ t }: { t: Dict }) {
     <div className="grid gap-12 @4xl:grid-cols-12 @4xl:gap-14">
       <div className="@4xl:col-span-7">
         <h3 className="sr-only">{t.index.title}</h3>
-        <div aria-hidden className="caps hidden grid-cols-[4.5rem_1fr_9rem_3.5rem] gap-4 pb-3 ps-3 font-mono text-[10px] text-ink-muted @2xl:grid">
-          <span>No.</span>
+        <div aria-hidden className="caps hidden grid-cols-[5.5rem_1fr_9rem_3.5rem] gap-4 pb-3 font-mono text-[10px] text-ink-muted @2xl:grid">
+          <span className="ps-3"><bdi dir="ltr">No.</bdi></span>
           <span>{t.index.project}</span>
           <span>{t.index.sector}</span>
           <span className="text-end">{t.index.year}</span>
@@ -62,7 +62,7 @@ export function ProjectIndex({ t }: { t: Dict }) {
                   onFocus={() => (portfolio.setProject(p.id), setRevealed(true))}
                   onKeyDown={(e) => onKey(e, i)}
                   onClick={(e) => portfolio.openDrawer("project", { projectId: p.id, trigger: e.currentTarget })}
-                  className="group relative grid w-full grid-cols-[4.5rem_1fr] items-baseline gap-x-4 gap-y-1 py-6 text-start @2xl:grid-cols-[4.5rem_1fr_9rem_3.5rem]"
+                  className="group relative grid w-full grid-cols-[5.5rem_1fr] items-baseline gap-x-4 gap-y-1 py-6 text-start @2xl:grid-cols-[5.5rem_1fr_9rem_3.5rem]"
                 >
                   <span aria-hidden className={`absolute inset-y-0 start-0 w-px origin-top bg-kilo transition-transform duration-700 ease-[var(--ease-sail)] ${on ? "scale-y-100" : "scale-y-0"}`} />
                   <span className="ps-3 font-mono text-xs text-ink-muted tabular-nums">
@@ -78,7 +78,7 @@ export function ProjectIndex({ t }: { t: Dict }) {
                   </span>
                   <span className="col-start-2 text-sm text-ink-muted @2xl:col-start-auto" dir="auto">{copy.sector}</span>
                   <span className="col-start-2 font-mono text-xs text-ink-muted tabular-nums @2xl:col-start-auto @2xl:text-end">{p.year}</span>
-                  <span className="col-start-2 mt-2 inline-flex items-center gap-1.5 text-[13px] text-navy @2xl:col-span-3">
+                  <span className="col-start-2 mt-2 inline-flex items-center gap-1.5 text-[13px] text-navy @2xl:col-end-5">
                     <Roll>{t.index.open}</Roll>
                     <span aria-hidden className="rtl:-scale-x-100">→</span>
                   </span>

@@ -4,7 +4,7 @@ import { projects } from "@/data/profile";
 import type { Dict } from "@/i18n";
 import { portfolio, usePortfolio } from "@/context/PortfolioStateContext";
 
-const SPEED = 38; // px / s at full way
+const SPEED = 22; // px / s at full way: slow enough to read without following it
 const COPIES = 6; // two identical halves of three runs each: enough for 2560px screens with one project
 
 /**

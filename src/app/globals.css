@@ -60,6 +60,7 @@
 :root {
   --bg-paper: #070707;
   --bg-chart: #101010;
+  --bg-charcoal: #0e0e0d;
   --ink: #f2f2ed;
   --ink-muted: #8e8e88;
   --rule: rgb(242 242 237 / 0.2);
@@ -86,6 +87,7 @@
 :root[data-lights="off"] {
   --bg-paper: #0a0605;
   --bg-chart: #140b09;
+  --bg-charcoal: #120a08;
   --ink: #f0d8d2;
   --ink-muted: #b48f88;
   --rule: rgb(255 90 76 / 0.26);
@@ -131,7 +133,7 @@ html {
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
-  scroll-padding-top: 96px;
+  scroll-padding-top: 116px; /* top bar + chapter strip */
 }
 body {
   background: var(--bg-paper);
@@ -206,13 +208,23 @@ html[dir="rtl"] .hairline-link {
   background-size: 100% 1px;
 }
 
-/* quiet scroll reveal: only hides content once JS has marked the page, so no-JS readers see everything */
-.js .reveal {
+/* Scroll reveal (src/lib/useReveal.ts): a calm fade with a 16px rise, staggered by --reveal-i
+   among the elements that enter together. Scoped to the page (#main): the same content also
+   renders in drawers and the 3D inspector, where nothing observes it. Without JS it is visible. */
+.js #main .reveal {
   opacity: 0;
-  transform: translateY(14px);
-  transition: opacity 1s var(--ease-sail), transform 1s var(--ease-sail);
+  transform: translate3d(0, 16px, 0);
+  transition:
+    opacity 0.9s var(--ease-sail),
+    transform 1.1s var(--ease-sail);
+  transition-delay: calc(var(--reveal-i, 0) * 110ms);
 }
-.js .reveal.is-in {
+/* full-width slabs only fade: a rise would open a gap at their lower edge */
+.js #main .reveal-fade {
+  opacity: 0;
+  transition: opacity 1.1s var(--ease-sail);
+}
+.js #main :is(.reveal, .reveal-fade):is(.is-in, :focus-within) {
   opacity: 1;
   transform: none;
 }
@@ -232,8 +244,16 @@ html[dir="rtl"] .hairline-link {
   display: block;
   overflow: hidden;
   /* room for descenders inside the mask, given back to the layout */
-  padding-bottom: 0.09em;
-  margin-bottom: -0.09em;
+  padding-bottom: var(--mask-room);
+  margin-bottom: calc(var(--mask-room) * -1);
+  --mask-room: 0.09em;
+  /* how far a line starts below its mask: past the line box and the room under it */
+  --mask-from: 105%;
+}
+/* Arabic: the dots of a final ya sit well below the baseline */
+html[dir="rtl"] .mask-line {
+  --mask-room: 0.32em;
+  --mask-from: 130%;
 }
 .mask-line > span {
   display: block;
@@ -245,16 +265,16 @@ html[dir="rtl"] .hairline-link {
 }
 /* section titles: wait for the scroll observer to mark their .reveal ancestor */
 [data-motion="on"].js .reveal .mask-reveal .mask-line > span {
-  transform: translateY(105%);
-  transition: transform 0.85s var(--ease-sail);
-  transition-delay: calc(0.06s + var(--i, 0) * 75ms);
+  transform: translateY(var(--mask-from));
+  transition: transform 1.1s var(--ease-sail);
+  transition-delay: calc(0.08s + var(--i, 0) * 90ms);
 }
 [data-motion="on"].js .reveal.is-in .mask-reveal .mask-line > span {
   transform: none;
 }
 @keyframes line-up {
   from {
-    transform: translateY(105%);
+    transform: translateY(var(--mask-from));
   }
   to {
     transform: none;
@@ -471,12 +491,111 @@ html[dir="rtl"] .caps,
   }
 }
 
-/* Registration crosses where a section's bottom rule meets the measure */
-.ed-section::before,
-.ed-section::after {
+/* Chapter sheet: a full-width section with its own surface, a header strip and one measure.
+   The page alternates between the void (--bg-paper) and charcoal. Each charcoal surface is a
+   separate layer, so becoming the active chapter is an opacity crossfade, never a repaint. */
+.ed-section {
+  --sheet: var(--bg-paper);
+}
+.ed-section[data-tone="charcoal"] {
+  --sheet: var(--bg-charcoal);
+}
+.ed-surface {
+  position: absolute;
+  inset: 0;
+  z-index: -20;
+  pointer-events: none;
+  background: var(--sheet);
+}
+[data-motion="on"].js .ed-surface {
+  opacity: 0.35;
+  transition: opacity 1.1s var(--ease-sail);
+}
+[data-motion="on"].js [data-active] > .ed-surface {
+  opacity: 1;
+}
+
+/* the strip of a finished chapter and the rule of the next one share a single line */
+.ed-section + .ed-section {
+  margin-top: -1px;
+}
+
+/* The bars cross the white band, so on the page they are nearly opaque: small muted labels
+   keep ≥ 4.5:1 there. Cala 3D keeps its lighter glass. */
+:root:has(#main) {
+  --chrome: rgb(7 7 7 / 0.94);
+}
+:root[data-lights="off"]:has(#main) {
+  --chrome: rgb(10 6 5 / 0.92);
+}
+
+/* Header strip: [02] AMARRE EN LA MARINA ──── 02/05. It sticks under the top bar for as long
+   as its chapter is on screen, and the next one pushes it out: the tab of a logbook page. */
+.ed-strip {
+  position: sticky;
+  top: 3.5rem;
+  z-index: 10;
+  height: var(--strip-h);
+  border-bottom: 1px solid var(--rule);
+  background: var(--sheet);
+}
+:root {
+  --strip-h: 2.75rem;
+}
+
+/* The pause between chapters */
+.ed-body {
+  padding-block: clamp(5rem, 12vh, 10rem);
+}
+.ed-body > * + * {
+  margin-top: clamp(4rem, 10vh, 8rem);
+}
+.ed-body > .reveal:first-child:has([data-chapter-heading]) + * {
+  margin-top: clamp(1rem, 4vh, 2.5rem);
+}
+@media (min-width: 768px) {
+  .ed-stage {
+    /* the viewport minus the top bar, the strip and the bottom bar */
+    min-height: calc(100dvh - 6.25rem - var(--strip-h));
+  }
+}
+
+/* The one inverted surface: ink ground, ground-coloured type. It re-scopes the tokens, so
+   every utility inside it follows. At night it is a red-lamp panel instead of a bright slab. */
+.ed-band {
+  --bg-paper: #f2f2ed;
+  --ink: #070707;
+  --ink-muted: #51514c;
+  --rule: rgb(7 7 7 / 0.28);
+  position: relative;
+  border-top: 1px solid var(--rule);
+  background: var(--bg-paper);
+  color: var(--ink);
+}
+[data-lights="off"] .ed-band {
+  --bg-paper: #35100b;
+  --ink: #f6ded8;
+  --ink-muted: #d9aca4;
+  --rule: rgb(255 90 76 / 0.4);
+}
+
+/* Honeypot input: off-screen instead of display:none, which many bots skip */
+.ed-trap {
+  position: absolute;
+  inset-inline-start: 0;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  clip-path: inset(50%);
+  pointer-events: none;
+}
+
+/* Registration crosses where a chapter's top rule meets the measure */
+.ed-sheet::before,
+.ed-sheet::after {
   content: "";
   position: absolute;
-  bottom: -5px;
+  top: -5px;
   width: 9px;
   height: 9px;
   pointer-events: none;
@@ -485,10 +604,13 @@ html[dir="rtl"] .caps,
     linear-gradient(var(--ink), var(--ink)) center / 100% 1px no-repeat;
   opacity: 0.55;
 }
-.ed-section::before { inset-inline-start: -4px; }
-.ed-section::after { inset-inline-end: -4px; }
-.ed-section:last-child::before,
-.ed-section:last-child::after { display: none; }
+.ed-sheet::before { inset-inline-start: calc(var(--measure-start) - 4px); }
+.ed-sheet::after { inset-inline-end: calc(var(--measure-end) - 4px); }
+/* the paddings of MEASURE (Chapter.tsx) */
+.ed-sheet { --measure-start: 1.5rem; --measure-end: 1.5rem; }
+@media (min-width: 768px) { .ed-sheet { --measure-start: 2.5rem; --measure-end: 2.5rem; } }
+@media (min-width: 1024px) { .ed-sheet { --measure-start: 7rem; } }
+@media (min-width: 1280px) { .ed-sheet { --measure-start: 8rem; } }
 
 /* Brutalist anchor: the closing chapter's title is set monumental (page only, not in drawers) */
 #zone-signals [data-chapter-heading] {
@@ -618,22 +740,34 @@ html[dir="rtl"] :is(.mask-hero, .mask-reveal) {
 }
 
 /* Sound & motion OFF: everything settles immediately */
-[data-motion="off"] .reveal {
-  opacity: 1 !important;
-  transform: none !important;
-  transition: none !important;
+.js[data-motion="off"] #main :is(.reveal, .reveal-fade) {
+  opacity: 1;
+  transform: none;
+  transition: none;
 }
 
+/* The system setting wins over any stored choice: static page, no hidden state, no delays */
 @media (prefers-reduced-motion: reduce) {
-  .js .reveal {
-    transform: none;
-    transition: opacity 0.01ms;
+  .js #main :is(.reveal, .reveal-fade),
+  .js #main .reveal .mask-line > span {
+    opacity: 1 !important;
+    transform: none !important;
   }
   *,
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
     transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* paper copies print everything, revealed or not */
+@media print {
+  .js #main :is(.reveal, .reveal-fade) {
+    opacity: 1;
+    transform: none;
   }
 }

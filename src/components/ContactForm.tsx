@@ -1,59 +1,79 @@
 "use client";
-import { useId, useState } from "react";
+import { useId, useLayoutEffect, useRef, useState } from "react";
 import { profile } from "@/data/profile";
 import type { Dict } from "@/i18n";
+import { canDeliver, isReachable, sendInquiry } from "@/lib/inquiry";
 
-type Field = "name" | "business" | "need";
+type Field = "name" | "business" | "reply" | "need";
+const EMPTY: Record<Field, string> = { name: "", business: "", reply: "", need: "" };
 type Status = { kind: "idle" | "sending" | "sent" | "failed" | "composed"; mailto?: string };
 
 /**
- * Three-field inline form. The site is static (GitHub Pages), so there is no server:
- * - with `profile.contact.formEndpoint` (e.g. Formspree) it POSTs JSON and reports the result;
- * - without it, it opens WhatsApp with the message composed and offers the same text by email.
- * It never claims a message was sent unless the endpoint confirmed it.
+ * Inline enquiry form. The site is static (GitHub Pages), so there is no server:
+ * - once src/config/contactForm.ts is set it posts to the form service, which emails Ismael;
+ * - until then it opens WhatsApp with the message composed and offers the same text by email.
+ * It never claims a message was sent unless the service confirmed it. Any failure offers a
+ * mailto: link with the message already written, and nothing typed is lost.
  */
 export function ContactForm({ t }: { t: Dict }) {
-  const [values, setValues] = useState<Record<Field, string>>({ name: "", business: "", need: "" });
+  const [values, setValues] = useState(EMPTY);
   const [errors, setErrors] = useState<Partial<Record<Field, boolean>>>({});
   const [status, setStatus] = useState<Status>({ kind: "idle" });
   const [type, setType] = useState<string | null>(null);
+  const trap = useRef<HTMLInputElement>(null);
+  const form = useRef<HTMLFormElement>(null);
   // the form can render twice (page + Contacts drawer): every id is scoped
   const uid = useId();
   const fid = (f: string) => `${uid}-${f}`;
 
+  // Text typed while the page was still loading is in the DOM but not in React's state: adopt it,
+  // or the first render after hydration would wipe it.
+  useLayoutEffect(() => {
+    const typed = new FormData(form.current!);
+    const early = Object.fromEntries(Object.keys(EMPTY).map((k) => [k, String(typed.get(k) ?? "")])) as typeof EMPTY;
+    if (Object.values(early).some(Boolean)) setValues(early);
+  }, []);
+
   const fields: { id: Field; label: string; hint?: string; multiline?: boolean; auto?: string }[] = [
     { id: "name", label: t.contact.name, auto: "name" },
     { id: "business", label: t.contact.business, hint: t.contact.businessHint, auto: "organization-title" },
+    { id: "reply", label: t.contact.reply, hint: t.contact.replyHint, auto: "email" },
     { id: "need", label: t.contact.need, multiline: true },
   ];
 
+  const sending = status.kind === "sending";
+  const isValid = (id: Field, v: string) => (id === "reply" ? isReachable(v) : !!v.trim());
+
   const compose = () =>
-    `${t.contact.greeting}.\n${t.contact.name}: ${values.name.trim()}\n${t.contact.business}: ${values.business.trim()}` +
+    `${t.contact.greeting}.\n${t.contact.name}: ${values.name.trim()}\n${t.contact.business}: ${values.business.trim()}\n${t.contact.reply}: ${values.reply.trim()}` +
     (type ? `\n${t.contact.typeLabel}: ${type}` : "") +
     `\n\n${values.need.trim()}`;
 
   const submit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const missing = Object.fromEntries(fields.map((f) => [f.id, !values[f.id].trim()])) as Record<Field, boolean>;
-    setErrors(missing);
-    const first = fields.find((f) => missing[f.id]);
+    if (sending) return;
+    // a second click that lands just after the confirmation must not turn it into four errors
+    if (status.kind === "sent" && !Object.values(values).some((v) => v.trim())) return;
+    const invalid = Object.fromEntries(fields.map((f) => [f.id, !isValid(f.id, values[f.id])])) as Record<Field, boolean>;
+    setErrors(invalid);
+    const first = fields.find((f) => invalid[f.id]);
     if (first) {
+      setStatus({ kind: "idle" }); // the last result is not about this message
       document.getElementById(fid(first.id))?.focus();
       return;
     }
     const text = compose();
-    const mailto = `mailto:${profile.contact.email}?subject=${encodeURIComponent(`${values.business.trim()} · ${values.name.trim()}`)}&body=${encodeURIComponent(text)}`;
-    if (profile.contact.formEndpoint) {
+    const subject = `${values.business.trim()} · ${values.name.trim()}`;
+    const mailto = `mailto:${profile.contact.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(text)}`;
+    if (canDeliver()) {
+      // honeypot: only a bot fills a field nobody can see. Nothing is posted, and the state is
+      // still "failed" with the email link, so a person whose browser autofilled it can get through.
+      if (trap.current?.value) return setStatus({ kind: "failed", mailto });
       setStatus({ kind: "sending" });
       try {
-        const res = await fetch(profile.contact.formEndpoint, {
-          method: "POST",
-          headers: { "Content-Type": "application/json", Accept: "application/json" },
-          body: JSON.stringify({ ...values, type, message: text }),
-        });
-        if (!res.ok) throw new Error(String(res.status));
+        await sendInquiry({ name: values.name.trim(), business: values.business.trim(), reply: values.reply.trim(), need: values.need.trim(), type }, subject);
         setStatus({ kind: "sent" });
-        setValues({ name: "", business: "", need: "" });
+        setValues(EMPTY);
         setType(null);
       } catch {
         setStatus({ kind: "failed", mailto });
@@ -65,7 +85,8 @@ export function ContactForm({ t }: { t: Dict }) {
   };
 
   return (
-    <form onSubmit={submit} noValidate className="space-y-7" aria-describedby={fid("status")}>
+    // action: with JS off (or not loaded yet) the browser hands the fields to the visitor's mail app
+    <form ref={form} onSubmit={submit} action={`mailto:${profile.contact.email}`} method="post" encType="text/plain" noValidate aria-busy={sending} className="space-y-7" aria-describedby={fid("status")}>
       <h3 className="font-display text-2xl text-ink">{t.contact.formTitle}</h3>
       <fieldset>
         <legend className="text-xs text-ink-muted">{t.contact.typeTitle}</legend>
@@ -95,15 +116,18 @@ export function ContactForm({ t }: { t: Dict }) {
           name: f.id,
           value: values[f.id],
           required: true,
+          readOnly: sending,
+          // an address or number always reads left to right; in Arabic "+34 600…" would come out reversed
+          dir: f.id === "reply" && values.reply ? "ltr" : undefined,
           autoComplete: f.auto,
           placeholder: f.hint,
           "aria-invalid": invalid || undefined,
           "aria-describedby": invalid ? fid(`${f.id}-err`) : undefined,
           onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
             setValues((v) => ({ ...v, [f.id]: e.target.value }));
-            if (invalid && e.target.value.trim()) setErrors((er) => ({ ...er, [f.id]: false }));
+            if (invalid && isValid(f.id, e.target.value)) setErrors((er) => ({ ...er, [f.id]: false }));
           },
-          className: `peer block w-full rounded-none border-0 border-b bg-transparent px-0 py-2.5 text-base text-ink placeholder:text-ink-muted/70 transition-colors duration-500 focus:outline-none focus-visible:outline-none focus:ring-0 ${
+          className: `peer block w-full rounded-none rtl:text-right border-0 border-b bg-transparent px-0 py-2.5 text-base text-ink placeholder:text-ink-muted/70 transition-colors duration-500 focus:outline-none focus-visible:outline-none focus:ring-0 ${
             invalid ? "border-regatta" : "border-rule hover:border-ink/30 focus:border-navy"
           }`,
         };
@@ -115,22 +139,28 @@ export function ContactForm({ t }: { t: Dict }) {
             {f.multiline ? <textarea rows={3} {...common} className={`${common.className} resize-y`} /> : <input type="text" {...common} />}
             {invalid && (
               <p id={fid(`${f.id}-err`)} className="mt-1.5 text-xs text-regatta-ink">
-                {t.contact.required}
+                {f.id === "reply" && values.reply.trim() ? t.contact.replyInvalid : t.contact.required}
               </p>
             )}
           </div>
         );
       })}
+      <input ref={trap} type="text" name="botcheck" tabIndex={-1} autoComplete="off" aria-hidden className="ed-trap" />
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+        {/* aria-disabled, not disabled: the button keeps keyboard focus while it sends */}
         <button
           type="submit"
-          disabled={status.kind === "sending"}
-          className="inline-flex h-11 items-center gap-2 border border-ink/80 px-6 text-sm text-ink transition-colors duration-500 ease-[var(--ease-sail)] hover:bg-ink hover:text-paper disabled:opacity-60"
+          aria-disabled={sending}
+          className="inline-flex h-11 items-center gap-2 border border-ink/80 px-6 text-sm text-ink transition-colors duration-500 ease-[var(--ease-sail)] hover:bg-ink hover:text-paper aria-disabled:cursor-progress aria-disabled:opacity-60"
         >
-          {status.kind === "sending" ? t.contact.sending : t.contact.send}
+          {sending ? t.contact.sending : t.contact.send}
           <span aria-hidden className="rtl:-scale-x-100">→</span>
         </button>
         <p id={fid("status")} role="status" aria-live="polite" className="min-h-5 text-sm text-ink-muted">
+          {(status.kind === "sent" || status.kind === "failed") && (
+            <span aria-hidden className={`me-2 inline-block size-[7px] ${status.kind === "sent" ? "bg-ink" : "bg-regatta"}`} />
+          )}
+          {sending && <span className="sr-only">{t.contact.sending}</span>}
           {status.kind === "sent" && t.contact.sent}
           {status.kind === "failed" && t.contact.failed}
           {status.kind === "composed" && t.contact.composed}

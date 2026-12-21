@@ -21,11 +21,6 @@ export interface Profile {
     phoneE164: string;
     email: string;
     whatsapp: string;
-    /**
-     * Optional form service endpoint (e.g. Formspree) that accepts a JSON POST.
-     * Without it, the contact form composes the message in WhatsApp (or email).
-     */
-    formEndpoint?: string;
   };
   /** Optional portrait, relative to /public (e.g. "portrait.webp"). Without it the hero shows a chart vignette. */
   portrait?: { src: string; width: number; height: number };

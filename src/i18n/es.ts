@@ -60,31 +60,56 @@ const es = {
     visited: "visitado",
     autopilot: "Piloto automático",
   },
+  /** `entry` = the longer biography paragraphs, shown on the page under each chapter title.
+   *  Facts only: they restate profile.ts, the logbook and the brief. */
   zones: {
     start: {
       chapter: "Línea de salida",
       title: "Ismael Aish Ghali",
       lead: "Desarrollador web y diseñador gráfico en Palma de Mallorca.",
+      entry: [
+        "Soy Ismael Aish Ghali. Diseño y programo webs a medida para negocios de Mallorca: rápidas, pensadas primero para el móvil y cuidadas hasta el último detalle.",
+        "Trabajo de forma independiente desde Palma. La misma persona que escucha lo que necesitas diseña la web, la programa y la publica, sin intermediarios.",
+        "Fuera de la pantalla compito en vela ligera y soy monitor en el RCN Puerto de Pollença; de ahí vienen las boyas, los rumbos y las coordenadas de esta página.",
+      ],
     },
     marina: {
       chapter: "Amarre en la marina",
       title: "Trabajo con clientes",
       lead: "Proyectos publicados y en uso.",
+      entry: [
+        "La mejor manera de juzgar una web es abrirla. La de Restaurante Rafa, en Mallorca, está publicada desde 2025 y puedes visitarla en rafarestaurante.com.",
+        "Me encargué del diseño, el desarrollo y la publicación. La idea era presentar el restaurante con claridad y que los comensales encontraran lo esencial desde el móvil.",
+        "En este índice solo entran proyectos publicados y en uso. Abre la ficha para ver el alcance y el resultado.",
+      ],
     },
     chart: {
       chapter: "Mesa de cartas",
       title: "Cómo trabajo",
       lead: "Cuatro bordos, un rumbo claro.",
+      entry: [
+        "Antes de salir se traza el rumbo. Con una web hago lo mismo: primero entiendo tu negocio, después acordamos qué se hace y cuánto cuesta, y solo entonces empiezo a construir.",
+        "Son cuatro pasos y en cada uno recibes algo concreto. El alcance y el precio quedan cerrados antes de empezar, y ves una versión navegable antes de publicar nada.",
+      ],
     },
     lab: {
       chapter: "Banco de electrónica",
       title: "Laboratorio",
       lead: "Las herramientas de hoy y el rumbo hacia la ingeniería.",
+      entry: [
+        "Programo desde los 13 años. Hoy estudio 2.º de Bachillerato de Ciencias, con rumbo a Ingeniería Electrónica.",
+        "Me interesa lo que hay debajo del software: la electrónica que lo hace posible y los límites que le pone. Tenerlos presentes lleva a webs más ligeras, que van bien en el móvil que tus clientes ya tienen.",
+        "En el banco hay HTML, CSS, JavaScript y TypeScript como base; React y Next.js para construir; diseño de interfaz y tipografía para que todo se lea bien; y Three.js, con el que está hecha la cala en 3D de esta web.",
+      ],
     },
     signals: {
       chapter: "Banderas de señales",
       title: "Contacto",
       lead: "Hablemos de tu proyecto. Lo más rápido: WhatsApp.",
+      entry: [
+        "Cuéntame a qué te dedicas y qué necesitas. No hace falta traerlo todo pensado: con unas líneas basta para empezar.",
+        "Puedes escribirme en castellano, catalán, inglés, árabe o francés, por WhatsApp, por correo o con el formulario.",
+      ],
     },
   },
   case: {
@@ -100,10 +125,15 @@ const es = {
     mobile: "Versión móvil",
   },
   workflow: {
-    talk: { label: "Hablamos", line: "Entiendo tu negocio y lo que necesita tu web.", deliverable: "Brief y objetivos" },
-    proposal: { label: "Propuesta", line: "Alcance, plazo y precio cerrados antes de empezar.", deliverable: "Alcance y precio cerrado" },
-    first: { label: "Primera versión", line: "Una versión navegable que revisamos juntos.", deliverable: "Enlace de revisión navegable" },
-    publish: { label: "Publicación", line: "Dominio, publicación y entrega, lista para funcionar.", deliverable: "Dominio y entrega final" },
+    talk: { label: "Hablamos", line: "Entiendo tu negocio y lo que necesita tu web.", detail: "Me cuentas qué haces, quién te busca y qué tiene que resolver la web. Si ya tienes una, la miramos juntos.", deliverable: "Brief y objetivos" },
+    proposal: { label: "Propuesta", line: "Alcance, plazo y precio cerrados antes de empezar.", detail: "Sabes qué incluye, cuándo estará y cuánto cuesta. Si no encaja, lo ajustamos antes de empezar.", deliverable: "Alcance y precio cerrado" },
+    first: { label: "Primera versión", line: "Una versión navegable que revisamos juntos.", detail: "La abres en tu móvil, la pruebas como un cliente más y me dices qué ajustar.", deliverable: "Enlace de revisión navegable" },
+    publish: { label: "Publicación", line: "Dominio, publicación y entrega, lista para funcionar.", detail: "Conecto el dominio, publico la web y te la entrego funcionando.", deliverable: "Dominio y entrega final" },
+  },
+  /** the contrast band that closes chapter 03 */
+  sailing: {
+    lines: ["Leer el viento.", "Fijar el rumbo.", "Decidir con calma."],
+    body: "Compito en vela ligera y soy monitor de vela en el RCN Puerto de Pollença. En el agua se aprende a observar antes de maniobrar y a corregir pronto, con cambios pequeños. Así llevo también un proyecto web.",
   },
   lab: {
     valueTitle: "Valor para clientes",
@@ -130,10 +160,13 @@ const es = {
     copy: "Copiar",
     copied: "Copiado",
     copyFailed: "No se pudo copiar",
-    formTitle: "O déjame tres datos",
+    formTitle: "O déjame cuatro datos",
     name: "Nombre",
     business: "Tipo de negocio",
     businessHint: "Restaurante, tienda, alquiler…",
+    reply: "Correo o teléfono",
+    replyHint: "Para poder contestarte",
+    replyInvalid: "Escribe un correo o un teléfono válido",
     need: "¿Qué necesitas?",
     send: "Enviar",
     required: "Este campo es obligatorio",
