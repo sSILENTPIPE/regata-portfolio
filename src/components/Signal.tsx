@@ -8,7 +8,7 @@ import { loadMaps } from "@/field/map";
 import { Parts } from "@/field/parts";
 import { dictionaries, type Dict } from "@/i18n";
 import { legalHref } from "@/lib/links";
-import { setLanguage, useLanguage } from "@/state/language";
+import { dress, setLanguage, useLanguage } from "@/state/language";
 
 /**
  * The page: one screen that stays, and seven short parts that pass through it. The design is in docs/signal/README.md.
@@ -24,11 +24,7 @@ export function Signal() {
   const live = useRef<{ parts?: Parts; readings?: Readings; dec: string }>({ dec: t.dec });
   const [state, setState] = useState<"dark" | "live" | "plain">("dark");
 
-  // the words of the chosen language are in: see Boot
-  useLayoutEffect(() => {
-    const html = document.documentElement;
-    if (html.lang === language) html.classList.remove("wait");
-  }, [language]);
+  useLayoutEffect(() => dress(language), [language]);
 
   useEffect(() => {
     const root = field.current!, words = text.current!, now = live.current, off = new AbortController(), { signal } = off;

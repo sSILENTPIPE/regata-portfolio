@@ -22,6 +22,7 @@ export const metadata: Metadata = {
   },
   twitter: { card: "summary_large_image" },
   robots: { index: true, follow: true },
+  formatDetection: { telephone: false, date: false, address: false, email: false }, // a phone makes no links of its own out of numbers
 };
 
 export const viewport: Viewport = { themeColor: "#040506", width: "device-width", initialScale: 1 };

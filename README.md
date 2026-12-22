@@ -20,6 +20,8 @@ npm run build:artifact
 
 The pages link to each other and to their files with relative addresses, so the build works from any folder. `404.html` is the exception: it answers at any depth, so its addresses start at the root of the site. `NEXT_PUBLIC_SITE_URL` says where that is; the workflow sets it, and without it the build assumes `https://isma.page`.
 
+Visitors get the pages through Cloudflare, which changes them on the way: it hides the mail address in the HTML and adds a script that puts it back. If that script does not load, or a browser extension changes the page first, React draws the whole page again. `dress` in `src/state/language.ts` then restores the language and what else was set on `<html>`.
+
 ## Change something
 
 | What | Where |
@@ -66,6 +68,7 @@ December 2026, on the built site, in headless Chromium with software rendering:
 
 - The same picture as the approved study at the same moment, compared pixel by pixel in all seven parts, wide and on a phone.
 - 97 checks of behaviour: scroll, space bar, scale, keyboard, touch, turning the phone, languages, back button, reduced motion, no WebGL, a lost graphics context, a slow device, maps the browser hides.
+- The page as Cloudflare hands it out, in three languages: its script at once, late, and missing, and a page changed by an extension.
 - Every part in 15 screen sizes and five languages, from 320 × 256 (which is 400% zoom) to 1920 × 1080: no word is cut off or lies on another.
 - No violations in axe-core on 20 pages. Lighthouse: accessibility, best practices and SEO 100, layout shift 0.
 - A first visit downloads 435 kB in all, 183 kB of it before the field.
