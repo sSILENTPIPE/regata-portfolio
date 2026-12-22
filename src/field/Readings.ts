@@ -292,8 +292,9 @@ export class Readings {
     field.thin = near.reach;
     field.go = live ? clamp((parts.s - 0.03) / 0.6, 0, 1) : 0;
     this.boxes.slice(0, 6).forEach(([, when], k) => { field.veil[k] = when === "all" ? 1 : when === "name" ? first : 1 - first; });
-    const dense = clamp(Math.sqrt((this.W * this.H) / 1296000), 0.72, 1) * (1.35 + 0.75 * first); // points lie closer together on a small screen; behind the name they are bright
-    field.light = { base: 0.38 * dense, gain: 3 * dense };
+    // points lie closer together on a small screen. Loose, they crowd where the cloud folds; in a form they can be brighter, and behind the name they are brightest
+    const held = Math.max(field.hold, field.thin, form.code, form.study, form.head, form.web), much = clamp(Math.sqrt((this.W * this.H) / 1296000), 0.72, 1) * (1 + 0.35 * held + 0.75 * first);
+    field.light = { base: 0.38 * much, gain: 3 * much };
     field.shade = [1 - this.boxes.at(-1)![0][1] / this.H, 1 - first * (1 - Math.min(1, ((this.W * this.H) / 1296000) ** 0.6))]; // the letters stay letters
     field.here = { at: this.at, in: ask.probe };
     field.draw(t, born);

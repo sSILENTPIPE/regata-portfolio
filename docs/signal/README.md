@@ -325,7 +325,7 @@ At the languages, the cloud gathers into the bay every 40 s, with every second g
 | Position | 39.8997 N 3.1106 E, 29 m | 39.9610 N 3.2118 E, 210 m |
 | Character | Oc(2) 8s: light 4.5, dark 1, light 1.5, dark 1 | Fl(4) 20s: flashes at 0, 3, 6 and 9 s, each with a short afterglow |
 
-- Only what each light can see is lit, by line of sight over the relief. The rest stays at a faint base: 0.51, against 4.1 for light received; behind the name 0.8 and 6.3. On small screens, where points lie closer together, all of them drop by up to 28%.
+- Only what each light can see is lit, by line of sight over the relief. The rest stays at a faint base: 0.51, against 4.1 for light received; behind the name 0.8 and 6.3; at the languages and between two parts, where the cloud is loose and crowds as it folds, 0.38 and 3. On small screens, where points lie closer together, all of them drop by up to 28%.
 - Light travels at 1 nautical mile per second. Eclipses and flashes cross the bay as rings.
 - Gusts drift over the sea and break its brightness.
 - Glow: one bright point in eight is drawn again, 30 px wide, at 5%.
