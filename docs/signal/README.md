@@ -6,6 +6,7 @@ One screen that stays, and seven short parts that pass through it. A cloud of po
 
 - The study the site was built from: [`study/`](study/). Serve the folder and open `index.html` (`python3 -m http.server`).
 - The approved copy in five languages: [`copy.json`](copy.json). The site reads its words from `src/i18n/`.
+- The cove to sail in, one line away from this page: [`cove.md`](cove.md).
 
 ---
 
@@ -131,7 +132,8 @@ Description of the field, for screen readers:
 - The project page: summary, roles, scope, screenshots.
 - The enquiry form, its fields and messages, and the Web3Forms paragraph on the privacy page.
 - The long biography under each chapter title.
-- Everything the drivable cove needed: help, HUD, autopilot, sound, loading screen.
+
+The drivable cove left with them, and came back in December 2026 in the dress of this page: [The cove](cove.md).
 
 ---
 
@@ -199,10 +201,11 @@ Always there: name, position, trace, scale.
 | --- | --- |
 | `/` | Spanish. `/?lang=ca`, `en`, `ar`, `fr` for the others; the last choice is remembered |
 | `/#sail`, `#code`, `#study`, `#head`, `#web`, `#reach` | The same page, at that part |
+| `/?mode=world` | The cove, over the same screen |
 | `/legal/aviso-legal`, `/legal/privacidad`, `/legal/cookies` | Text on void, same margins and size, one column of 60 characters, the name as the way back |
 | Any other | "Fuera de carta." and the name, linked home |
 
-Not on the site: menu, sections, footer, project page, form, theme switch, sound, loading screen, notices.
+Not on the site: menu, sections, footer, project page, form, theme switch, loading screen, notices. Sound only in the cove.
 
 ---
 
@@ -211,7 +214,7 @@ Not on the site: menu, sections, footer, project page, form, theme switch, sound
 ```
 Ismael Aish Ghali                                                  39°54,3′N 003°05,2′E
 Palma, Mallorca                                                        Port de Pollença
-
+                                                                        Navegar la cala
 
                                                                                       ▯
                                                                                      ╶▮
@@ -231,7 +234,7 @@ Vela       Regatista y monitor de vela ligera, RCN Puerto de Pollença
 | Order | Element | Place | Tone |
 | --- | --- | --- | --- |
 | 1 | Name (`h1`), then Palma | Top, start | `ink`, `dim` |
-| 2 | Position, then place | Top, end | `ink`, `dim` |
+| 2 | Position, then place, then the way out to the cove | Top, end | `ink`, `dim`, `ink` with the underline |
 | 3 | Scale: seven divisions of 24 px, 4 px wide, every second one filled; a mark of 9 px; the next name | End edge, at half height | `hair`, mark `ink`, names `dim` |
 | 4 | The part: key, fact, second line | Bottom, start. Key in a 76 px column. All parts begin at one height; the longest ends 88 px above the edge | Key `dim`, fact `ink`, second line `dim` |
 | 5 | Trace of both lights, clock | 40 px strip along the bottom edge | `dim`, lines at 26–60% |
@@ -250,7 +253,7 @@ This is also the reading and Tab order. The trace, the clock and the light chara
 
 ### Subject
 
-About 72,000 points. Loose, they are a cloud. Together, they are the bay of Pollença between Port de Pollença and Cap de Formentor: real relief, real coordinates, real lights. It takes the place of the drivable cove. Three.js, the coordinates and the water stay; the boat, the helm, the buoys, the HUD and the sound go.
+About 72,000 points. Loose, they are a cloud. Together, they are the bay of Pollença between Port de Pollença and Cap de Formentor: real relief, real coordinates, real lights. The boat, the helm and the marks are not here but in the [cove](cove.md); while one is on the screen, the other rests.
 
 | | |
 | --- | --- |
@@ -360,7 +363,7 @@ It lets go when the page scrolls, when the pointer leaves the field, after 9 s w
 
 ### Budget
 
-- A first visit downloads 435 kB in all. Before the first paint 183 kB: page 4, style 6, fonts 62, script 111. After it 252 kB: Three.js 137, the field 12, the maps 103.
+- A first visit downloads 453 kB in all. Before the first paint 189 kB: page 4, style 6, fonts 62, script 117. After it 264 kB: Three.js 148, the field 12, the maps 103. The cove adds 31 kB, and only for those who go there.
 - Pixel ratio 2 at most. 60 frames a second for 4 s after any input, 30 when left alone, none in a hidden tab.
 - Under 24 frames a second for two seconds, the glow goes. If that is not enough, the pixel ratio drops to 1. It is counted by how often the browser asks for a picture, so a screen of 40 or 48 Hz is not taken for a slow device.
 - In the maps, under 3 of 255 is sea: private modes alter pixels slightly, and no coast may move.
@@ -386,10 +389,10 @@ It lets go when the page scrolls, when the pointer leaves the field, after 9 s w
 2. One type size on each screen, one weight, three tones.
 3. Text stays at the edges. The middle of the screen is never used for words.
 4. Colour is the only hover state, and only for a real pointer: on touch a tap leaves nothing lit. A word does not move, grow, slide or underline itself.
-5. One underline on the page: Restaurante Rafa.
-6. No link looks like a button, and none asks for anything. The label is the name of the thing.
+5. Two underlines on the page, for the two words that lead somewhere to look at: Restaurante Rafa, and the way out to the cove.
+6. No link looks like a button, and none asks for anything. The label is the name of the thing, or of what it does.
 7. Every number is measured or published. Nothing blinks or counts for decoration.
-8. The scroll is the only control. Words fade where they stand; nothing slides in, snaps or takes over the wheel. No loading screen, no intro, no sound, no custom cursor beyond the crosshair.
+8. On the page the scroll is the only control. Words fade where they stand; nothing slides in, snaps or takes over the wheel. No loading screen, no intro, no sound, no custom cursor beyond the crosshair. The helm, the clock and the sound belong to the cove.
 9. Left alone, the cloud drifts and the two lights keep their rhythm. The camera drifts too slowly to notice.
 10. One thing at a time: one part, one form, one reading. The points are rearranged, never swapped, and always fall back into the cloud.
 11. Touch areas are 28 px high round every small word, 24 px on the scale. Focus is a 1 px `ink` outline, 4 px away, and brings its part into place.
@@ -449,7 +452,7 @@ Complete in `src/app/globals.css`. The part everything rests on:
 
 /* --s, 0 to 6, is where the page is */
 .scale { position: fixed; top: calc(50svh - 84px); inset-inline-end: var(--side); display: grid; justify-items: end }
-.scale a { position: relative; width: 24px; height: 24px; pointer-events: auto }
+.scale :is(a, button) { position: relative; width: 24px; height: 24px; pointer-events: auto }
 .scale i { transform: translateY(calc(var(--s, 0) * 24px)) }
 .trace { position: fixed; top: calc(100svh - var(--strip)); inset-inline: var(--side) }
 ```
@@ -469,6 +472,7 @@ Complete in `src/app/globals.css`. The part everything rests on:
 | Forms, cameras, receiver, bearings, trace, clock | `src/field/Readings.ts` |
 | Points, relief, glow | `src/field/Field.ts`, `glsl.ts`, `points.ts` |
 | Maps and stills | `src/field/`. After `study/bake.py`, copy `bay.png`, `island.png` and `bay.json` there |
+| The cove | `src/components/Cove.tsx`, `src/scene/`, `src/three/`, `src/state/afloat.ts`: [all of it](cove.md#5-in-the-code) |
 | Title, description, shared links, icon | `src/app/layout.tsx`, `public/preview.jpg`, `src/app/icon.svg` |
 | Legal texts, and the page for a wrong address | `src/app/legal/[doc]/page.tsx`, `src/app/not-found.tsx` |
 
@@ -478,6 +482,7 @@ Where the site differs from the study:
 - One language is in the page at a time. In any language but Spanish the words wait until the script has put their translation in, three seconds at most, so that no Spanish flashes by.
 - `?lang=` in an address wins over the remembered choice, and follows when another language is chosen.
 - What the older version of the site kept in the browser is reduced to the language.
+- A third line under the position leads out to the cove. On a phone the field makes room for it and sits 10 px lower.
 
 What was checked, and what was not, is in the [README](../../README.md#checked).
 

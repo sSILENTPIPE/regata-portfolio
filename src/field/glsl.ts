@@ -13,6 +13,21 @@ float puls(float t){ return t<0. ? 0. : (1.-exp(-t*30.))*(.82*exp(-t*3.2)+.18*ex
 float fla(float t){ t=mod(t,20.); float s=0.; for(int i=0;i<4;i++) s+=puls(t-3.*float(i)); return s; }
 `;
 
+/**
+ * Noise, and a slow current. Neighbours move together, so the cloud has folds, and bright seams where it folds. The cove
+ * (src/scene) gathers out of the same one.
+ */
+export const CURRENT = /* glsl */ `
+float h2(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
+float vn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y); }
+vec3 current(vec2 q, float t){
+  q+=vec2(sin(q.y*.61+t*.11),sin(q.x*.53-t*.09))*1.1;
+  return vec3(sin(q.x*.83+t*.13)+.55*sin(q.y*1.31-t*.10+1.7)+.30*sin(q.x*2.1+q.y*1.6+t*.21),
+    sin(q.y*.92-t*.12+.6)+.55*sin(q.x*1.17+t*.08+4.1)+.30*sin(q.y*2.3-q.x*1.4-t*.17),
+    sin(q.x*.71-q.y*.58+t*.10)+.60*sin(q.x*1.5+q.y*1.1-t*.14));
+}
+`;
+
 export const POINTS_VERT = /* glsl */ `
 attribute vec2 aLit;
 attribute vec4 aMisc, aIsl;
@@ -22,17 +37,8 @@ uniform vec3 uHere;
 uniform vec2 uA, uF, uMid;
 varying float vB, vW;
 
-float h2(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
-float vn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y); }
+${CURRENT}
 ${LAMPS}
-// a slow current. Neighbours move together, so the cloud has folds, and bright seams where it folds
-vec3 current(vec2 q, float t){
-  q+=vec2(sin(q.y*.61+t*.11),sin(q.x*.53-t*.09))*1.1;
-  return vec3(sin(q.x*.83+t*.13)+.55*sin(q.y*1.31-t*.10+1.7)+.30*sin(q.x*2.1+q.y*1.6+t*.21),
-    sin(q.y*.92-t*.12+.6)+.55*sin(q.x*1.17+t*.08+4.1)+.30*sin(q.y*2.3-q.x*1.4-t*.17),
-    sin(q.x*.71-q.y*.58+t*.10)+.60*sin(q.x*1.5+q.y*1.1-t*.14));
-}
-
 void main(){
   vec3 p=position; float sea=aMisc.z, seed=aMisc.y, rank=aMisc.w, go=1.-uStill;
   float dA=distance(p.xy,uA), dF=distance(p.xy,uF);
