@@ -59,7 +59,8 @@ export function ContactForm({ t }: { t: Dict }) {
     const first = fields.find((f) => invalid[f.id]);
     if (first) {
       setStatus({ kind: "idle" }); // the last result is not about this message
-      document.getElementById(fid(first.id))?.focus();
+      // by name, not by id: after hydration React's useId can differ from the id in the server HTML
+      (form.current?.elements.namedItem(first.id) as HTMLElement | null)?.focus();
       return;
     }
     const text = compose();
@@ -85,8 +86,7 @@ export function ContactForm({ t }: { t: Dict }) {
   };
 
   return (
-    // action: with JS off (or not loaded yet) the browser hands the fields to the visitor's mail app
-    <form ref={form} onSubmit={submit} action={`mailto:${profile.contact.email}`} method="post" encType="text/plain" noValidate aria-busy={sending} className="space-y-7" aria-describedby={fid("status")}>
+    <form ref={form} onSubmit={submit} noValidate aria-busy={sending} className="space-y-7" aria-describedby={fid("status")}>
       <h3 className="font-display text-2xl text-ink">{t.contact.formTitle}</h3>
       <fieldset>
         <legend className="text-xs text-ink-muted">{t.contact.typeTitle}</legend>
@@ -147,9 +147,14 @@ export function ContactForm({ t }: { t: Dict }) {
       })}
       <input ref={trap} type="text" name="botcheck" tabIndex={-1} autoComplete="off" aria-hidden className="ed-trap" />
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-        {/* aria-disabled, not disabled: the button keeps keyboard focus while it sends */}
+        {/* aria-disabled, not disabled: the button keeps keyboard focus while it sends.
+            formAction: with JS off (or not loaded yet) the browser hands the fields to the visitor's
+            mail app. It sits on the button because Chrome warns about a mailto: action on the form. */}
         <button
           type="submit"
+          formAction={`mailto:${profile.contact.email}`}
+          formMethod="post"
+          formEncType="text/plain"
           aria-disabled={sending}
           className="inline-flex h-11 items-center gap-2 border border-ink/80 px-6 text-sm text-ink transition-colors duration-500 ease-[var(--ease-sail)] hover:bg-ink hover:text-paper aria-disabled:cursor-progress aria-disabled:opacity-60"
         >

@@ -35,7 +35,7 @@ The key is meant to be public: it can only send to that inbox. Never put an SMTP
 | The service answers `success: true` | "Mensaje enviado" and an empty form | An email with Reply-To set to the visitor, if they left an email address |
 | Any other answer, no network, or 15 s without one | "No se pudo enviar" and a `mailto:` link with the message written | Nothing typed is lost |
 | Honeypot filled | The same failed state with the `mailto:` link | Nothing is posted |
-| JavaScript off | The form opens the visitor's mail app | `action="mailto:…"` |
+| JavaScript off | The form opens the visitor's mail app | `formaction="mailto:…"` on the button |
 
 There is one new required field, **Correo o teléfono**. Without it an enquiry could arrive by email with no way to answer it.
 
