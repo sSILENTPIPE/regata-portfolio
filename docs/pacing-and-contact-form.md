@@ -1,5 +1,7 @@
 # Pacing, chapters and the contact form
 
+> Describes an earlier version of the site. In December 2026 it gave way to [Signal](signal/README.md).
+
 A refinement pass on the editorial page after [the Darkroom & Grid restyle](darkroom-grid-restyle.md): clear separation between chapters, slower motion, longer copy, and a contact form that can deliver by email.
 
 ## 1. Where the form delivers

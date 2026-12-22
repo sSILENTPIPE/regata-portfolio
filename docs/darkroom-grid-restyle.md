@@ -1,5 +1,7 @@
 # Darkroom & Grid restyle
 
+> Describes an earlier version of the site. In December 2026 it gave way to [Signal](signal/README.md).
+
 A visual pass on the editorial page only: tokens, static typography, grids, rules, the footer, metadata strips and a grain overlay. No handler, state transition, DOM id, `data-*` contract, `aria-controls` or form field changed. All the CSS is in `src/app/globals.css`, in the "DARKROOM & GRID" block and the token blocks at the top.
 
 ## 1. Change plan

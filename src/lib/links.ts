@@ -1,11 +1,17 @@
 /**
- * Link helpers. In a normal deploy, routes are absolute (/legal/x).
- * In the static artifact build (NEXT_PUBLIC_ARTIFACT=1) the site is served from an unknown
- * sub-path, so links are relative .html files.
+ * Addresses. `npm run build:artifact`, the build that is published, may be served from any folder, so its pages link to each
+ * other as relative .html files. Everywhere else the routes are absolute.
  */
 const STATIC = process.env.NEXT_PUBLIC_ARTIFACT === "1";
 
-export const legalHref = (doc: string, from: "root" | "legal" = "root") =>
+/** The public address, without a final slash. The deploy workflow passes its own; the certificate is Cloudflare's, so always https. */
+export const SITE = (process.env.NEXT_PUBLIC_SITE_URL || "https://isma.page").replace(/^http:/, "https:").replace(/\/$/, "");
+
+export const legalHref = (doc: string, from: "home" | "legal" = "home") =>
   STATIC ? (from === "legal" ? `${doc}.html` : `legal/${doc}.html`) : `/legal/${doc}`;
 
-export const homeHref = (from: "root" | "legal" = "legal") => (STATIC ? (from === "legal" ? "../index.html" : "index.html") : "/");
+/** Home as seen from a legal text. */
+export const homeHref = () => (STATIC ? "../index.html" : "/");
+
+/** Home as seen from an address that does not exist, at whatever depth: no relative link would do. */
+export const HOME = `${new URL(SITE).pathname.replace(/\/$/, "")}/`;
