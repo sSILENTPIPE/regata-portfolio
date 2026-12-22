@@ -25,7 +25,7 @@ export function Words({ part, t, language }: { part: Part; t: Dict; language: st
   const { fact = "", more } = t.parts[part];
   return (
     <dd>
-      {/* the one link on the page, and a name that never breaks across two lines */}
+      {/* the website he built, and a name that never breaks across two lines */}
       {fact.split(/(\{rafa\}|RCN Puerto de Pollença)/).map((bit, i) =>
         bit === "{rafa}" ? <a key={i} href={profile.rafa.url} className="link"><bdi>{profile.rafa.name}</bdi></a>
         : bit === profile.club ? <bdi key={i} className="whole">{bit}</bdi>

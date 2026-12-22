@@ -11,6 +11,7 @@ export class Ambience {
   private wind: GainNode;
   private water: GainNode;
   private windFilter: BiquadFilterNode;
+  private rest?: ReturnType<typeof setTimeout>;
 
   constructor() {
     const AC = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
@@ -58,10 +59,12 @@ export class Ambience {
   }
 
   setMuted(muted: boolean) {
-    if (this.ctx.state === "suspended") void this.ctx.resume();
+    clearTimeout(this.rest);
+    if (!muted && this.ctx.state !== "running") void this.ctx.resume();
     const t = this.ctx.currentTime;
     this.master.gain.cancelScheduledValues(t);
     this.master.gain.setTargetAtTime(muted ? 0 : 0.4, t, 0.25);
+    if (muted) this.rest = setTimeout(() => void this.ctx.suspend(), 1500); // nothing to hear, nothing to work out
   }
 
   update(windSpeed: number, boatSpeed: number) {
@@ -87,6 +90,7 @@ export class Ambience {
   }
 
   dispose() {
+    clearTimeout(this.rest);
     void this.ctx.close();
   }
 }

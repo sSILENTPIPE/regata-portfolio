@@ -44,13 +44,6 @@ const roachShape = (v: number) => Math.pow(Math.sin(Math.PI * v), 1.15) * (1 - 0
 export const chordAt = (v: number) => SAIL.foot * (1 - v) + SAIL.head * v + SAIL.roach * roachShape(v);
 /** Height of the cloth at (u, v) in the boom group: rows rise toward the clew near the foot. */
 export const sailY = (u: number, v: number) => SAIL.y0 + v * SAIL.height + SAIL.rise * u * (1 - v);
-/** Cloth area (m²), for checks. */
-export function sailArea() {
-  let a = 0;
-  const N = 400;
-  for (let i = 0; i < N; i++) a += (chordAt((i + 0.5) / N) * SAIL.height) / N;
-  return a;
-}
 
 export const SAIL_LAYOUT: SailLayout = {
   chord: chordAt,

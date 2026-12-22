@@ -108,7 +108,7 @@ export function Cove({ visit, t, language, stage, tell }: { visit: number; t: Di
       const { part } = opened === "hidden" ? HIDDEN : MARKS[opened];
       return [t.parts[part].key, <Words key={part} part={part} t={t} language={language} />];
     }
-    const note = hint ? { irons: c.irons, heel: c.heel, away: t.lost }[hint] : pilot === next ? c.keys.pilot : "";
+    const note = hint ? { irons: c.irons, heel: c.heel, away: t.lost }[hint] : pilot !== null && (pilot === next || !started) ? c.keys.pilot : "";
     return [next ? `${c.mark} ${next + 1}` : c.line, <dd key={next}>{next || !started ? c.marks[next] : c.home}<span className="more">{note}</span></dd>];
   }
 

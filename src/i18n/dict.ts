@@ -1,7 +1,7 @@
 import type { Part } from "@/data/profile";
 import type { View } from "@/scene/Engine";
 
-/** Everything the page says in one language. The approved text is in docs/signal/copy.json. */
+/** Everything the site says in one language. The approved text of the page is in docs/signal/copy.json; the cove's words are only here. */
 export interface Dict {
   /** For search results and shared links. */
   desc: string;

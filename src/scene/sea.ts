@@ -1,7 +1,7 @@
 /**
  * The sea: rows of points along the crests of the waves, so across the wind. They stay where they are and only rise and
- * fall; when the boat moves on, the grid is laid down again round her, a whole number of cells farther. Four times as
- * coarse a little farther out, and again, five times over.
+ * fall; when the boat moves on, the grid is laid down again round her, a whole number of cells farther. A little
+ * farther out the grid is twice as coarse, and so on: five in all.
  */
 import { BufferAttribute, BufferGeometry, DoubleSide, Mesh, Points } from "three";
 import { FIRST, glow, hider, type Uniforms } from "./shaders";

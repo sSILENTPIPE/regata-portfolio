@@ -178,7 +178,7 @@ export class Engine {
     canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); this.hooks.lost(); }, { signal });
     addEventListener("blur", () => this.pause(), { signal });
     document.addEventListener("visibilitychange", () => { if (document.hidden) this.pause(); }, { signal });
-    for (const type of ["pointerup", "keydown"]) addEventListener(type, () => this.hear(), { signal }); // a phone lets sound begin only here
+    for (const type of ["pointerup", "touchend", "click", "keydown"]) addEventListener(type, () => this.hear(), { signal }); // a phone lets sound begin only here
     this.set({ taken: [...this.round.taken] });
     this.wake();
   }
@@ -353,10 +353,10 @@ export class Engine {
     const air = wind.at(...at), helm = sails ? this.controls.helm : { rudder: 0, sheet: -1 }; // resting: the sheet is let go
     let { target } = this;
     if (state.pilot !== null) {
-      const { at: mark } = MARKS[state.pilot], far = Math.hypot(COVE.cx - mark[0], COVE.cz - mark[1]) || 1;
-      // past the mark, not into it; and across the line, not to its end
-      target = state.pilot === 0 ? through(at) : [mark[0] + ((COVE.cx - mark[0]) / far) * 4, mark[1] + ((COVE.cz - mark[1]) / far) * 4];
-      if (sails && state.pilot && Math.hypot(mark[0] - at[0], mark[1] - at[1]) < ZONE * 0.55) this.steer(null);
+      const { at: mark } = MARKS[state.pilot], far = Math.hypot(COVE.cx - mark[0], COVE.cz - mark[1]) || 1, crosses = !round.started || (!state.pilot && !state.next);
+      // past the mark, not into it; and across the line, not to its end. Nothing counts before the start, so the line comes first
+      target = crosses || !state.pilot ? through(at) : [mark[0] + ((COVE.cx - mark[0]) / far) * 4, mark[1] + ((COVE.cz - mark[1]) / far) * 4];
+      if (sails && !crosses && Math.hypot(mark[0] - at[0], mark[1] - at[1]) < ZONE * (state.pilot ? 0.55 : 0.7)) this.steer(null);
     } else if (target && !this.controls?.dragging && Math.hypot(target[0] - at[0], target[1] - at[1]) < 4) this.target = null;
 
     boat.step(dt, { ...helm, target: sails ? target : null }, sails ? air : { from: air.from, speed: 0 }, this.world.things, 1 - this.live);
@@ -547,7 +547,7 @@ export class Engine {
       if (gone && !hold) alpha = 0;
       if (gone && hold) {
         // out of the picture: at its edge, on the side to turn to
-        const right = behind ? p.x > 0 === false : sx > W / 2;
+        const right = behind ? p.x < 0 : sx > W / 2; // behind the eye the picture is the wrong way round
         e.textContent = right ? `${text} →` : `← ${text}`;
         sx = right ? W - w - 34 : w + 34;
         sy = clamp(behind ? H * 0.46 : sy, H * 0.3, H * 0.6);
