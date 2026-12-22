@@ -72,6 +72,7 @@ export class Readings {
   private raf = 0;
   private tick = 0;
   private idle = 0;
+  private resting = false;
   private stopped = false;
   private readonly calm = matchMedia("(prefers-reduced-motion: reduce)");
   private readonly sizes = new ResizeObserver(() => this.resize());
@@ -231,13 +232,13 @@ export class Readings {
   }
 
   private wake() {
-    if (this.stopped) return;
+    if (this.stopped || this.resting) return;
     cancelAnimationFrame(this.raf);
     this.raf = requestAnimationFrame((now) => this.frame(now));
   }
 
   private frame(now: number) {
-    if (this.stopped || !this.W) return;
+    if (this.stopped || this.resting || !this.W) return;
     const live = !this.still;
     if (live) {
       this.raf = requestAnimationFrame((n) => this.frame(n));
@@ -443,6 +444,18 @@ export class Readings {
     if (Math.abs(this.parts.s - this.was) > 0.02) { this.was = this.parts.s; this.probe = null; }
     this.touched = performance.now();
     this.wake();
+  }
+
+  /** Out of sight, while the boat is out: nothing is drawn, and the top of the page says where the page is. */
+  rest(on: boolean) {
+    if (on === this.resting) return;
+    this.resting = on;
+    this.probe = null;
+    this.beat = 0;
+    if (on) {
+      this.ask.probe = this.ask.sail = 0;
+      this.write();
+    } else this.wake();
   }
 
   private listen() {

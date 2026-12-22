@@ -33,7 +33,7 @@ body { font: 400 var(--size)/20px var(--font-sans); letter-spacing: var(--air); 
 .link { white-space: nowrap; border-bottom: 1px solid var(--color-hair); transition: color .42s var(--ease-calm), border-color .42s var(--ease-calm) }
 .line { display: flex; flex-wrap: wrap; column-gap: 14px }
 .line :is(a, button) { color: var(--color-dim) }
-.line :is([aria-pressed="true"], [aria-current]) { color: var(--color-ink) }
+.line :is([aria-pressed="true"], [aria-current], .link) { color: var(--color-ink) }
 /* 28px of finger room round every small word */
 .link, .line :is(a, button) { position: relative }
 :is(.link, .line a, .line button)::after { content: ""; position: absolute; inset: -4px -6px }
@@ -48,6 +48,7 @@ body { font: 400 var(--size)/20px var(--font-sans); letter-spacing: var(--air); 
 /* name and position at the top, trace at the bottom, and in between one part at a time in one place */
 .text { position: relative; z-index: 1; padding: 0 var(--side); pointer-events: none }
 .top { position: fixed; inset: 0 0 auto; display: flex; justify-content: space-between; padding: var(--head) var(--side) 0 }
+.top a { pointer-events: auto }
 
 /* 87.5% of the screen is what the space bar scrolls: one press, one part. --rows is the height of the longest one */
 .part { height: 87.5svh; display: grid; grid-template-columns: var(--key) minmax(0, 1fr); align-items: start; scroll-margin-top: calc(56.25svh - var(--under) - var(--rows, 40px) / 2) }
@@ -61,12 +62,12 @@ body { font: 400 var(--size)/20px var(--font-sans); letter-spacing: var(--air); 
 
 /* the scale at the edge of a chart: one division for each part, and a mark where the page is (--s, 0 to 6) */
 .scale { position: fixed; top: calc(50svh - 84px); inset-inline-end: var(--side); display: grid; justify-items: end }
-.scale a { position: relative; width: 24px; height: 24px; pointer-events: auto }
-.scale a::after { content: ""; position: absolute; inset-block: 0 -1px; inset-inline-end: 0; width: 6px; border: 1px solid var(--color-hair) }
+.scale :is(a, button) { position: relative; width: 24px; height: 24px; pointer-events: auto }
+.scale :is(a, button)::after { content: ""; position: absolute; inset-block: 0 -1px; inset-inline-end: 0; width: 6px; border: 1px solid var(--color-hair) }
 .scale a:nth-of-type(even)::after { background: var(--color-hair) }
 .scale span { position: absolute; top: 2px; inset-inline-end: 18px; padding: 0 5px; white-space: nowrap; color: var(--color-dim); background: rgb(4 5 6 / .62); opacity: 0; transition: opacity .8s var(--ease-calm), color .42s var(--ease-calm) }
 .scale a:is(.next, :focus-visible) span { opacity: 1 }
-.scale a:focus-visible span { color: var(--color-ink) }
+.scale :focus-visible span { color: var(--color-ink) }
 .scale i { position: absolute; top: 12px; inset-inline-end: 7px; width: 9px; height: 1px; background: var(--color-ink); transform: translateY(calc(var(--s, 0) * 24px)) }
 
 .trace { position: fixed; top: calc(100svh - var(--strip)); inset-inline: var(--side); height: calc(var(--strip) - var(--foot)); display: flex; gap: 20px; direction: ltr; color: var(--color-dim); opacity: 0; transition: opacity .8s var(--ease-calm) }
@@ -76,17 +77,74 @@ body { font: 400 var(--size)/20px var(--font-sans); letter-spacing: var(--air); 
 
 [data-field="live"] :is(.field canvas, .trace) { opacity: 1 }
 
+/* the cove, /?mode=world: the same screen with a boat in it. The page's words go, its frame stays, the field fades behind it */
+.afloat { overflow: hidden; scrollbar-gutter: stable }
+.text > :is(.scale, dl) { transition: opacity .42s var(--ease-calm) }
+.field { transition: opacity .8s var(--ease-calm) }
+.afloat .text > :is(.scale, dl, .trace) { opacity: 0; visibility: hidden; transition: opacity .42s var(--ease-calm), visibility 0s .42s }
+[data-cove="open"] .field { opacity: 0; visibility: hidden; transition: opacity .8s var(--ease-calm), visibility 0s .8s }
+
+.cove { position: fixed; inset: 0 0 auto; height: 100lvh; overflow: hidden; outline: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none }
+[data-sea] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: crosshair; touch-action: none; transition: opacity .8s var(--ease-calm) }
+[data-sea].on { cursor: pointer }
+.cove.open [data-sea] { opacity: 1 }
+.cove.open.paused [data-sea] { opacity: .4 }
+.over { position: absolute; inset: 0; pointer-events: none; transition: opacity .42s var(--ease-calm) }
+.over :is(a, button) { pointer-events: auto }
+.cove.out { pointer-events: none }
+.cove.out .over { opacity: 0 }
+.cove .label { margin: 0 }
+
+.tools { position: absolute; top: calc(var(--head) + 40px); inset-inline-start: var(--side) }
+@keyframes come { from { opacity: 0 } }
+.said { position: absolute; top: 0; inset-inline: var(--side); height: calc(100svh - var(--under)); display: grid; align-content: end }
+.said dl { display: grid; grid-template-columns: var(--key) minmax(0, 1fr); animation: come .8s var(--ease-calm) }
+.said dt { color: var(--color-dim) }
+.said dd { grid-column: 2; justify-self: start; max-width: 66ch }
+.said .more::first-letter { text-transform: uppercase }
+.said .do { min-height: 20px; margin-top: 8px }
+.keys { display: flex; flex-wrap: wrap; column-gap: 14px; color: var(--color-dim) }
+.keys kbd { margin-inline-end: 3px; font-family: var(--font-mono); font-size: var(--num); letter-spacing: 0; color: var(--color-ink) }
+.touch { display: none }
+@media (pointer: coarse) { .keys { display: none } .touch { display: block } }
+
+/* the five marks, counted down; full ones are behind her. A press sends her there by herself */
+.cove .scale { top: calc(50svh - 60px) }
+.cove .scale .taken::after { background: var(--color-hair) }
+.cove .scale span { padding: 0; background: none; opacity: 1 }
+.cove .scale :is(em, b) { padding: 0 5px; font-style: normal; font-weight: 400; background: rgb(4 5 6 / .62) }
+.cove .scale em { opacity: 0; pointer-events: none; transition: opacity .8s var(--ease-calm) }
+.cove .scale :is(.next, [aria-pressed="true"], :focus-visible) em { opacity: 1 }
+.cove .scale [aria-pressed="true"] span { color: var(--color-ink) }
+.cove .scale i { transition: transform .8s var(--ease-calm) }
+.cove .scale :disabled { cursor: default }
+
+.cove .trace { opacity: 1 }
+.cove .trace .pair { display: grid; grid-template-columns: auto 12ch; column-gap: 8px }
+.cove .trace .now { min-width: 10ch }
+.cove .trace b { font-weight: 400; color: var(--color-ink) }
+.cove .trace canvas { flex: 1; min-width: 0; height: 100% }
+
+/* a hand on the helm: the cross stands where the finger came down, the dot goes with it */
+.helm { position: absolute; top: 0; left: 0; opacity: 0; transition: opacity .42s var(--ease-calm) }
+.helm.on { opacity: 1 }
+.helm::before, .helm::after { content: ""; position: absolute; background: var(--color-hair) }
+.helm::before { left: 0; top: -58px; width: 1px; height: 117px }
+.helm::after { left: -58px; top: 0; width: 117px; height: 1px }
+.helm b { position: absolute; top: -3px; left: -3px; width: 7px; height: 7px; border-radius: 50%; background: var(--color-ink) }
+
 @media (max-aspect-ratio: 41/50), (max-width: 560px) { .line { gap: 4px 12px } }
 
 /* a very low screen, or one enlarged four times: the words alone */
 @media (max-height: 330px), (max-width: 560px) and (max-height: 490px) { .scale { display: none } }
+@media (max-width: 400px) and (max-height: 620px), (max-width: 400px) and (max-height: 720px) and (pointer: fine) { .cove:is(.ready, .paused) .scale { display: none } } /* they need the room to say what the keys do */
 
 /* in any language but Spanish, the words wait for their translation: Boot. Never longer than three seconds */
 @keyframes said { to { visibility: visible } }
-.wait :is(.scale span, .part, .top .dim) { visibility: hidden; animation: said 0s 3s forwards }
+.wait :is(.scale span, .part, .top .dim, .way) { visibility: hidden; animation: said 0s 3s forwards }
 
 /* no WebGL: the same picture, still */
-[data-field="plain"] :is(canvas, .label, .trace) { visibility: hidden }
+[data-field="plain"] :is(.field > *, .text .trace) { visibility: hidden }
 [data-field="plain"] .field, html:not(.js) .field { background: url("../field/still-wide.webp") center / cover }
 @media (max-aspect-ratio: 41/50), (max-width: 560px) {
   [data-field="plain"] .field, html:not(.js) .field { background-image: url("../field/still-tall.webp") }
@@ -99,7 +157,7 @@ html:not(.js) {
   .top { padding-inline: 0 }
   dl { margin-top: auto; padding-top: 28px }
   .part { height: auto; margin-top: 8px }
-  :is(canvas, .label, .trace, .scale) { display: none }
+  :is(canvas, .label, .trace, .scale, .way) { display: none }
 }
 @media (max-aspect-ratio: 41/50), (max-width: 560px), (max-height: 640px) { html:not(.js) .field { opacity: .34 } } /* words lie on it here */
 
@@ -119,8 +177,8 @@ html:lang(es) .lost [lang="es"], html:lang(ca) .lost [lang="ca"], html:lang(en) 
 @media (hover: hover) {
   .link:hover { border-color: currentColor }
   .line :is(a, button):hover { color: var(--color-ink) }
-  .scale a:hover span { opacity: 1; color: var(--color-ink) }
+  .scale :is(a, button:enabled):hover :is(span, em) { opacity: 1; color: var(--color-ink) }
   .sheet :is(h1, p) > a:hover { color: var(--color-dim) }
 }
 
-@media (prefers-reduced-motion: reduce) { html.glide { scroll-behavior: auto } *, ::after { transition: none !important } }
+@media (prefers-reduced-motion: reduce) { html.glide { scroll-behavior: auto } *, ::after { transition: none !important } .said dl { animation: none } }
