@@ -93,6 +93,7 @@ export const projects: Project[] = [
     year: 2025, // from Ismael's brief: confirm before publishing more detail
     place: "Mallorca",
     roles: ["design", "development", "publishing"],
+    shots: { desktop: "cases/rafa-desktop.webp", mobile: "cases/rafa-mobile.webp" },
   },
 ];
 export const caseStudies = projects;
