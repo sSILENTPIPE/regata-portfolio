@@ -6,7 +6,8 @@ import { profile } from "@/data/profile";
 
 /**
  * Legal placeholders. Deliberately contain NO compliance claims (no "we comply with RGPD/LSSI",
- * no NIF, no registry data). Each section is a slot to be filled by a legal advisor.
+ * no NIF, no registry data). Each section is a slot to be filled by a legal advisor. FORM_DATA
+ * is the one exception.
  */
 const DOCS = {
   "aviso-legal": {
@@ -23,6 +24,19 @@ const DOCS = {
   },
 } as const;
 type DocKey = keyof typeof DOCS;
+
+/** What the contact form sends, and through whom. Keep in step with lib/inquiry.ts and config/contactForm.ts. */
+const FORM_DATA = (
+  <>
+    Cuando envías el formulario de contacto, los datos que escribes (nombre, tipo de negocio, correo o teléfono,
+    mensaje y, si lo eliges, tipo de proyecto) pasan por Web3Forms, un servicio externo que me los hace llegar por
+    correo electrónico. Puedes consultar su{" "}
+    <a href="https://web3forms.com/privacy" target="_blank" rel="noopener noreferrer" className="text-fg underline underline-offset-4">
+      política de privacidad
+    </a>
+    . Si prefieres no usar el formulario, puedes escribirme por WhatsApp o por correo.
+  </>
+);
 
 export function generateStaticParams() {
   return Object.keys(DOCS).map((doc) => ({ doc }));
@@ -51,7 +65,11 @@ export default async function LegalPage({ params }: { params: Promise<{ doc: str
           {d.sections.map((s, i) => (
             <section key={s} className="border-b border-line py-6">
               <h2 className="flex items-baseline gap-4 font-display text-2xl font-normal"><span className="font-mono text-xs text-muted">0{i + 1}</span>{s}</h2>
-              <p className="mt-2 ps-9 font-mono text-[11px] text-muted">[PENDIENTE: texto a redactar y validar por asesor legal]</p>
+              {s === "Datos tratados" ? (
+                <p className="mt-3 ps-9 text-[15px] leading-relaxed text-muted">{FORM_DATA}</p>
+              ) : (
+                <p className="mt-2 ps-9 font-mono text-[11px] text-muted">[PENDIENTE: texto a redactar y validar por asesor legal]</p>
+              )}
             </section>
           ))}
         </div>

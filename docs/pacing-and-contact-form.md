@@ -11,7 +11,7 @@ The form sends enquiries through [Web3Forms](https://web3forms.com) to the inbox
 - **To use Formspree instead,** set `endpoint` to your form URL (`https://formspree.io/f/…`) and leave `accessKey` empty.
 - **With no key and no Formspree URL,** the form opens WhatsApp with the message written, plus an email link with the same text.
 
-**Privacy:** visitors' names and contact details pass through Web3Forms, and `/legal/privacidad` is still a placeholder. That text should name the service.
+**Privacy:** visitors' names and contact details pass through Web3Forms. `/legal/privacidad` says so under "Datos tratados"; update that text if the fields or the service change. The rest of the page is still a placeholder for the legal adviser.
 
 ### How it behaves
 
