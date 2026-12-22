@@ -10,7 +10,6 @@
     "build:artifact": "NEXT_PUBLIC_ARTIFACT=1 next build && node scripts/export-artifact.mjs"
   },
   "dependencies": {
-    "framer-motion": "^15.0.3",
     "next": "^15.5.31",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
