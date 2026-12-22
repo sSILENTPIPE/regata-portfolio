@@ -1,11 +1,11 @@
 # Signal
 
-Redesign of isma.page: content, direction and structure, ready to build.
+The design of isma.page: content, direction and structure. The site is built from it; [chapter 7](#7-in-the-code) says where each piece lives.
 
 One screen that stays, and seven short parts that pass through it. A cloud of points drifts in the dark. Now and then it gathers into the bay of Pollença at night, lit by its two lighthouses, and lets go again. Scrolling brings one fact at a time about Ismael Aish Ghali, and for each the same points take another form.
 
-- Working study: [`study/`](study/). Serve the folder and open `index.html` (`python3 -m http.server`).
-- Copy in five languages: [`copy.json`](copy.json).
+- The study the site was built from: [`study/`](study/). Serve the folder and open `index.html` (`python3 -m http.server`).
+- The approved copy in five languages: [`copy.json`](copy.json). The site reads its words from `src/i18n/`.
 
 ---
 
@@ -123,7 +123,7 @@ Description of the field, for screen readers:
 - **Arabic:** سحابة من النقاط تنجرف ببطء، وتتخذ من حين إلى آخر شكل خليج بولينسا ليلًا. تضيئه منارتان، لكل منهما إيقاعها: Punta de l'Avançada، احتجابان كل 8 ثوانٍ؛ Formentor، أربع ومضات كل 20 ثانية.
 - **French:** Un nuage de points à la dérive qui, de temps en temps, prend la forme de la baie de Pollença la nuit. Deux phares l'éclairent, chacun à son rythme : Punta de l'Avançada, deux occultations toutes les 8 secondes ; Formentor, quatre éclats toutes les 20 secondes.
 
-### Leaves the site
+### Left the site
 
 - "Webs a medida para negocios" in the title, the description and the headline, and every version of it.
 - "Cuéntame tu proyecto", "Ver proyectos", "Hablemos de tu proyecto", "Valor para clientes".
@@ -360,21 +360,21 @@ It lets go when the page scrolls, when the pointer leaves the field, after 9 s w
 
 ### Budget
 
-- Maps 82 and 21 kB, code 19 kB compressed and not yet minified (Three.js aside), loaded after the first paint.
+- A first visit downloads 435 kB in all. Before the first paint 183 kB: page 4, style 6, fonts 62, script 111. After it 252 kB: Three.js 137, the field 12, the maps 103.
 - Pixel ratio 2 at most. 60 frames a second for 4 s after any input, 30 when left alone, none in a hidden tab.
-- Under 24 frames a second for two seconds, the glow goes. If that is not enough, the pixel ratio drops to 1.
+- Under 24 frames a second for two seconds, the glow goes. If that is not enough, the pixel ratio drops to 1. It is counted by how often the browser asks for a picture, so a screen of 40 or 48 Hz is not taken for a slow device.
 - In the maps, under 3 of 255 is sea: private modes alter pixels slightly, and no coast may move.
 
 ### In Three.js
 
-- `Points` with a `ShaderMaterial`: the GLSL of `study/field.js` unchanged, `CustomBlending` one + one, `depthWrite: false`. Drawn twice: every point, then one in eight with `uHalo` 30 and `uSoft` 1.
+- `Points` with a `ShaderMaterial` (`src/field/glsl.ts`), `CustomBlending` one + one, `depthWrite: false`. Drawn twice: every point, then one in eight with `uHalo` 30 and `uSoft` 1.
 - 13 numbers per point: position, light from each lamp, base, seed, sea, rank, and its place and brightness on the island.
 - Six numbers from 0 to 1 carry every change: `uHold` for the bay, `uForm` for raster, waves, signal and island, `uThin` for the cloud at the end. With all of them at 0 there is only the cloud. Each point starts later the farther it is from l'Avançada.
 - The relief of the bay and of the island as two `Mesh`es with `colorWrite: false`, drawn first, just below the points. They rise at the end of a change and sink at once when the points let go.
 - The scroll reaches the field as one number, `parts.s`: 0 on opening, 6 at the end.
 - Units are nautical miles, `z` up. `PerspectiveCamera(26)`; the off-centre framing with `setViewOffset`.
-- Bearings, readings, lamps and trace on a 2D canvas above, as in `study/readings.js`.
-- From the current `Engine`: resizing, pixel ratio limit, context loss, `dispose`.
+- Bearings, readings, lamps and trace on a 2D canvas above.
+- When the graphics card drops the page, the still takes over until the field is back.
 
 ---
 
@@ -385,7 +385,7 @@ It lets go when the page scrolls, when the pointer leaves the field, after 9 s w
 1. The canvas is the page. No boxes, borders, fills, shadows, blur, gradients, rounded corners or icons over it.
 2. One type size on each screen, one weight, three tones.
 3. Text stays at the edges. The middle of the screen is never used for words.
-4. Colour is the only hover state. A word does not move, grow, slide or underline itself.
+4. Colour is the only hover state, and only for a real pointer: on touch a tap leaves nothing lit. A word does not move, grow, slide or underline itself.
 5. One underline on the page: Restaurante Rafa.
 6. No link looks like a button, and none asks for anything. The label is the name of the thing.
 7. Every number is measured or published. Nothing blinks or counts for decoration.
@@ -425,54 +425,61 @@ It lets go when the page scrolls, when the pointer leaves the field, after 9 s w
 
 ### Base styles
 
-Complete in [`study/page.css`](study/page.css). The part everything rests on:
+Complete in `src/app/globals.css`. The part everything rests on:
 
 ```css
-.screen {
-  --void: #040506; --ink: #d9dddf; --dim: #8d9396; --hair: rgb(217 221 223 / .32);
-  --calm: cubic-bezier(.22, .61, .2, 1);
-  container-type: size; height: 100dvh; overflow: hidden auto; scroll-behavior: smooth;
-  background: var(--void); color: var(--ink);
-  font: 400 12px/20px "IBM Plex Sans", "IBM Plex Sans Arabic", system-ui, sans-serif; letter-spacing: .01em;
+@theme {
+  --color-void: #040506; --color-ink: #d9dddf; --color-dim: #8d9396; --color-hair: rgb(217 221 223 / .32);
+  --ease-calm: cubic-bezier(.22, .61, .2, 1);
 }
+/* svh and lvh: a phone's address bar moves nothing */
+:root { --head: 28px; --side: 32px; --key: 76px; --under: 88px; --strip: 64px; --foot: 24px; --size: 12px; --num: 11.5px }
 
 /* the field stays; everything else passes over it */
-.field { position: sticky; top: 0; height: 100cqh; overflow: hidden }
-.field canvas { position: absolute; inset: 0; width: 100%; height: 100% }
-.text { --under: 88px; position: relative; z-index: 1; margin-top: -100cqh; padding: 0 32px; pointer-events: none }
-.text:lang(ar) { letter-spacing: 0 }
-.top { position: sticky; top: 0; padding-top: 28px }
+.field { position: fixed; inset: 0 0 auto; height: 100lvh; overflow: hidden }
+.text { position: relative; z-index: 1; padding: 0 var(--side); pointer-events: none }
+.top { position: fixed; inset: 0 0 auto; display: flex; justify-content: space-between; padding: var(--head) var(--side) 0 }
 
-/* --rows is the height of the longest part; --a and --b, 0 to 1, come from the scroll */
-.part { height: 87.5cqh; display: grid; grid-template-columns: 76px minmax(0, 1fr); align-items: start }
-.part > * { position: sticky; top: calc(100cqh - var(--under) - var(--rows)); opacity: var(--a, 1) }
+/* 87.5% of the screen is what the space bar scrolls: one press, one part. --rows is the height of the longest one */
+.part { height: 87.5svh; display: grid; grid-template-columns: var(--key) minmax(0, 1fr); align-items: start }
+/* --a and --b, 0 to 1, come from the scroll */
+.part > * { position: sticky; top: calc(100svh - var(--under) - var(--rows, 40px)); opacity: var(--a, 1) }
 .part.on > * { pointer-events: auto }
-.more { display: block; color: var(--dim); text-wrap: balance; opacity: var(--b, 1) }
+.more { display: block; color: var(--color-dim); text-wrap: balance; opacity: var(--b, 1) }
 
 /* --s, 0 to 6, is where the page is */
-.scale { position: sticky; top: calc(50cqh - 84px); height: 0; display: grid; justify-content: end }
-.scale a { width: 24px; height: 24px; pointer-events: auto }
+.scale { position: fixed; top: calc(50svh - 84px); inset-inline-end: var(--side); display: grid; justify-items: end }
+.scale a { position: relative; width: 24px; height: 24px; pointer-events: auto }
 .scale i { transform: translateY(calc(var(--s, 0) * 24px)) }
-.trace { position: sticky; bottom: 0 }
-
-@container (max-aspect-ratio: 41/50) or (max-width: 560px) {
-  .text { --under: 78px; padding: 0 20px; font-size: 13px; letter-spacing: .005em }
-  .part { grid-template-columns: 74px minmax(0, 1fr) }
-}
-@media (prefers-reduced-motion: reduce) { .screen { scroll-behavior: auto } .screen * { transition: none !important } }
+.trace { position: fixed; top: calc(100svh - var(--strip)); inset-inline: var(--side) }
 ```
 
 ---
 
-## 7. Build order
+## 7. In the code
 
-1. **Type and tokens.** IBM Plex Sans, Mono and Sans Arabic, weight 400, through `next/font`. Replace the tokens in `globals.css`.
-2. **Copy.** The five dictionaries take the shape of `copy.json`. Language detection, `?lang=` and the remembered choice stay.
-3. **Screen.** `study/index.html`, `study/page.css` and `study/parts.js` as one component. The document itself scrolls: `svh` in place of `cqh`, and the field 100 `lvh` high, so that a phone's address bar moves nothing.
-4. **Field.** `study/field.js` in Three.js, `study/readings.js` in TypeScript. `bay.png`, `island.png`, `bay.json` and both stills to `public/`.
-5. **Around it.** Titles, descriptions and `preview.jpg` (1200 × 630) for shared links; a 404 page; the legal pages on void, without the Web3Forms paragraph and with the map credit.
-6. **Remove.** `src/scene/{boat,world,terrain,height,audio}.ts`, `src/three/`, the current components, the contact form and its config, `src/lib/{inquiry,motion,uiSound,useReveal}.ts`, `public/cases/`, `framer-motion`, the light and dark themes. The state machine keeps the language and nothing else.
-7. **Check.** Keyboard, screen reader, 400% zoom, reduced motion, no WebGL, Arabic, Safari, Firefox, a real phone.
+| Piece | Where |
+| --- | --- |
+| Words | `src/i18n/`, one file for each language |
+| Name, coordinates, contact, Restaurante Rafa | `src/data/profile.ts` |
+| Tokens, type, layout, the versions without WebGL and without JavaScript | `src/app/globals.css` |
+| The page: words, scale, trace | `src/components/Signal.tsx` |
+| Language and direction, before the first paint | `src/components/Boot.tsx`, `src/state/` |
+| Scroll, words in and out, scale | `src/field/parts.ts` |
+| Forms, cameras, receiver, bearings, trace, clock | `src/field/Readings.ts` |
+| Points, relief, glow | `src/field/Field.ts`, `glsl.ts`, `points.ts` |
+| Maps and stills | `src/field/`. After `study/bake.py`, copy `bay.png`, `island.png` and `bay.json` there |
+| Title, description, shared links, icon | `src/app/layout.tsx`, `public/preview.jpg`, `src/app/icon.svg` |
+| Legal texts, and the page for a wrong address | `src/app/legal/[doc]/page.tsx`, `src/app/not-found.tsx` |
+
+Where the site differs from the study:
+
+- The document itself scrolls, not a box inside it. Heights are in `svh` and the field is 100 `lvh` high.
+- One language is in the page at a time. In any language but Spanish the words wait until the script has put their translation in, three seconds at most, so that no Spanish flashes by.
+- `?lang=` in an address wins over the remembered choice, and follows when another language is chosen.
+- What the older version of the site kept in the browser is reduced to the language.
+
+What was checked, and what was not, is in the [README](../../README.md#checked).
 
 ### To confirm
 

@@ -31,10 +31,9 @@ body { font: 400 var(--size)/20px var(--font-sans); letter-spacing: var(--air); 
 
 /* the one underline on the page */
 .link { white-space: nowrap; border-bottom: 1px solid var(--color-hair); transition: color .42s var(--ease-calm), border-color .42s var(--ease-calm) }
-.link:hover { border-color: currentColor }
 .line { display: flex; flex-wrap: wrap; column-gap: 14px }
 .line :is(a, button) { color: var(--color-dim) }
-.line :is(a, button):hover, .line :is([aria-pressed="true"], [aria-current]) { color: var(--color-ink) }
+.line :is([aria-pressed="true"], [aria-current]) { color: var(--color-ink) }
 /* 28px of finger room round every small word */
 .link, .line :is(a, button) { position: relative }
 :is(.link, .line a, .line button)::after { content: ""; position: absolute; inset: -4px -6px }
@@ -66,8 +65,8 @@ body { font: 400 var(--size)/20px var(--font-sans); letter-spacing: var(--air); 
 .scale a::after { content: ""; position: absolute; inset-block: 0 -1px; inset-inline-end: 0; width: 6px; border: 1px solid var(--color-hair) }
 .scale a:nth-of-type(even)::after { background: var(--color-hair) }
 .scale span { position: absolute; top: 2px; inset-inline-end: 18px; padding: 0 5px; white-space: nowrap; color: var(--color-dim); background: rgb(4 5 6 / .62); opacity: 0; transition: opacity .8s var(--ease-calm), color .42s var(--ease-calm) }
-.scale a:is(.next, :hover, :focus-visible) span { opacity: 1 }
-.scale a:is(:hover, :focus-visible) span { color: var(--color-ink) }
+.scale a:is(.next, :focus-visible) span { opacity: 1 }
+.scale a:focus-visible span { color: var(--color-ink) }
 .scale i { position: absolute; top: 12px; inset-inline-end: 7px; width: 9px; height: 1px; background: var(--color-ink); transform: translateY(calc(var(--s, 0) * 24px)) }
 
 .trace { position: fixed; top: calc(100svh - var(--strip)); inset-inline: var(--side); height: calc(var(--strip) - var(--foot)); display: flex; gap: 20px; direction: ltr; color: var(--color-dim); opacity: 0; transition: opacity .8s var(--ease-calm) }
@@ -108,7 +107,6 @@ html:not(.js) {
 .sheet { padding: var(--head) var(--side) var(--foot) }
 .sheet > * { max-width: 60ch }
 .sheet a { position: relative; transition: color .42s var(--ease-calm) }
-.sheet :is(h1, p) > a:hover { color: var(--color-dim) }
 .sheet :is(h1, p) > a::after { content: ""; position: absolute; inset: -4px -6px }
 .sheet > [role="note"], .sheet dl > div { margin-top: 28px }
 .sheet > nav { margin-top: 56px }
@@ -116,5 +114,13 @@ html:not(.js) {
 .lost { position: fixed; top: calc(100svh - var(--under) - 40px) }
 .lost span { display: none }
 html:lang(es) .lost [lang="es"], html:lang(ca) .lost [lang="ca"], html:lang(en) .lost [lang="en"], html:lang(ar) .lost [lang="ar"], html:lang(fr) .lost [lang="fr"] { display: inline }
+
+/* a pointer changes the colour of a word, and nothing else. Not on touch, where a tap would leave it lit */
+@media (hover: hover) {
+  .link:hover { border-color: currentColor }
+  .line :is(a, button):hover { color: var(--color-ink) }
+  .scale a:hover span { opacity: 1; color: var(--color-ink) }
+  .sheet :is(h1, p) > a:hover { color: var(--color-dim) }
+}
 
 @media (prefers-reduced-motion: reduce) { html.glide { scroll-behavior: auto } *, ::after { transition: none !important } }

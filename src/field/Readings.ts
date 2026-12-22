@@ -64,6 +64,7 @@ export class Readings {
 
   private start = 0;
   private last = 0;
+  private beat = 0; // when the browser last asked for a picture, drawn or not
   private touched = 0;
   private slow = 0;
   private quarter = -1;
@@ -224,6 +225,7 @@ export class Readings {
 
   private settle() {
     this.field.still = this.still = this.calm.matches;
+    this.beat = 0;
     clearInterval(this.tick);
     if (this.still) this.tick = window.setInterval(() => this.wake(), 1000);
   }
@@ -239,11 +241,12 @@ export class Readings {
     const live = !this.still;
     if (live) {
       this.raf = requestAnimationFrame((n) => this.frame(n));
+      if (this.beat) this.pace(clamp((now - this.beat) / 1000, 0, 1));
+      this.beat = now;
       if (now - this.touched > 4000 && now - this.last < 26) return; // left alone, every other frame
     }
-    const took = (now - this.last) / 1000, dt = clamp(took, 0, 0.1); // after a pause the field goes on where it was
+    const dt = clamp((now - this.last) / 1000, 0, 0.1); // after a pause the field goes on where it was
     this.last = now;
-    if (live) this.pace(clamp(took, 0, 1));
     this.start ||= now;
     const since = (now - this.start) / 1000, t = live ? 36 + since : 36, born = live ? since - 0.25 : 99;
     const ease = (seconds: number) => (live ? 1 - Math.exp(-dt / seconds) : 1);
@@ -457,6 +460,7 @@ export class Readings {
     canvas.addEventListener("click", (e) => place(e, 6000), { signal }); // a tap; a finger that scrolls asks nothing
     canvas.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") lift(); }, { signal });
     calm.addEventListener("change", () => { this.settle(); this.wake(); }, { signal });
+    document.addEventListener("visibilitychange", () => { this.beat = 0; }, { signal }); // a hidden page has not been slow
   }
 
   stop() {
