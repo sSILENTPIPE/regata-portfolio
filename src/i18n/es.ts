@@ -2,18 +2,21 @@ import type { Dict } from "./dict";
 
 const es: Dict = {
   desc: "Palma, Mallorca. Regatista y monitor de vela ligera en el RCN Puerto de Pollença. Programa desde los 13 años, estudia Ciencias y va camino de Ingeniería Electrónica. También hace webs.",
-  alt: "Una nube de puntos a la deriva que, de vez en cuando, toma la forma de la bahía de Pollença de noche. La iluminan dos faros, cada uno a su ritmo: Punta de l'Avançada, dos ocultaciones cada 8 segundos; Formentor, cuatro destellos cada 20 segundos.",
+  alt: "La bahía de Pollença de noche, dibujada con puntos de luz que salen del nombre y, al avanzar por la página, van a la deriva. La iluminan dos faros, cada uno a su ritmo: Punta de l'Avançada, dos ocultaciones cada 8 segundos; Formentor, cuatro destellos cada 20 segundos.",
   dec: ",",
   base: "Palma, Mallorca",
+  cue: "Desliza",
+  ask: { mouse: "Pasa el cursor por la bahía: demora y distancia a cada faro.", touch: "Toca la bahía: demora y distancia a cada faro." },
   hidden: "oculto",
   sheet: "Datos",
   legal: "Legal",
   lost: "Fuera de carta.",
   parts: {
+    name: { key: "Nombre" },
     lang: { key: "Idiomas" },
     sail: {
       key: "Vela",
-      fact: "Regatista y monitor de vela ligera, RCN Puerto de Pollença",
+      fact: "Regatista y monitor de vela\u00a0ligera, RCN Puerto de Pollença",
       more: "Primero se mira. Luego se corrige pronto, y poco.",
     },
     code: {
@@ -58,8 +61,9 @@ const es: Dict = {
     irons: "Aproado: cae a una banda para coger arrancada.",
     heel: "Demasiada escora: amolla.",
     keys: { helm: "timón", haul: "cazar la vela", ease: "amollarla", pilot: "piloto automático" },
+    hold: { port: "babor", starboard: "estribor", haul: "cazar", ease: "amollar" },
     mouse: "Clic en el agua, o en una marca: ir allí.",
-    touch: "Arrastra: a los lados, timón; arriba, cazar la vela; abajo, amollarla. Toca el agua, o una marca, para ir allí.",
+    touch: "Timón y vela: los botones de abajo, o el dedo arrastrado por el agua. Toca el agua, o una marca, y el barco va allí.",
     view: "Vista",
     views: { stern: "Popa", deck: "Cubierta", profile: "Perfil", chart: "Carta" },
     sound: "Sonido",

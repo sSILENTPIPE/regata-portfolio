@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Boot } from "@/components/Boot";
+import { Sign } from "@/components/Name";
 import { profile } from "@/data/profile";
 import { dictionaries } from "@/i18n";
 import { HOME } from "@/lib/links";
@@ -12,9 +13,9 @@ export default function NotFound() {
     <>
       <Boot />
       <main className="sheet">
-        <h1><a href={HOME}>{profile.name}</a></h1>
-        <p className="lost dim">
-          {profile.languages.map(({ code }) => <span key={code} lang={code}>{dictionaries[code].lost}</span>)}
+        <h1><a href={HOME}><Sign /></a></h1>
+        <p className="lost">
+          {profile.languages.map(({ code }) => <span key={code} lang={code}>{dictionaries[code].lost} <a href={HOME}>{dictionaries[code].cove.leave}</a></span>)}
         </p>
       </main>
     </>

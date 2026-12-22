@@ -1,7 +1,7 @@
 import type { Part } from "@/data/profile";
 import type { View } from "@/scene/Engine";
 
-/** Everything the site says in one language. The approved text of the page is in docs/signal/copy.json; the cove's words are only here. */
+/** Everything the site says in one language. The approved facts are in docs/signal/copy.json too; the words added since, and the cove's, are only here. */
 export interface Dict {
   /** For search results and shared links. */
   desc: string;
@@ -11,6 +11,10 @@ export interface Dict {
   dec: "," | ".";
   /** Under the name. */
   base: string;
+  /** Beside the arrow at the foot of the first screen. */
+  cue: string;
+  /** What the bay answers, to a mouse and to a finger. */
+  ask: Record<"mouse" | "touch", string>;
   /** On the trace, when the land hides a light. */
   hidden: string;
   /** What the scale at the edge is called. */
@@ -48,6 +52,8 @@ export interface Dict {
     heel: string;
     /** What the keys do, and what a finger does. */
     keys: Record<"helm" | "haul" | "ease" | "pilot", string>;
+    /** The same four, one word each, on the buttons for two thumbs. */
+    hold: Record<"port" | "starboard" | "haul" | "ease", string>;
     mouse: string;
     touch: string;
     view: string;

@@ -2,18 +2,21 @@ import type { Dict } from "./dict";
 
 const fr: Dict = {
   desc: "Palma, Majorque. Régatier et moniteur de voile légère au RCN Puerto de Pollença. Écrit du code depuis l'âge de 13 ans, étudie les sciences, cap sur l'ingénierie électronique. Fait aussi des sites web.",
-  alt: "Un nuage de points à la dérive qui, de temps en temps, prend la forme de la baie de Pollença la nuit. Deux phares l'éclairent, chacun à son rythme : Punta de l'Avançada, deux occultations toutes les 8 secondes ; Formentor, quatre éclats toutes les 20 secondes.",
+  alt: "La baie de Pollença la nuit, dessinée en points de lumière qui sortent du nom puis, plus bas dans la page, partent à la dérive. Deux phares l'éclairent, chacun à son rythme\u00a0: Punta de l'Avançada, deux occultations toutes les 8 secondes\u00a0; Formentor, quatre éclats toutes les 20 secondes.",
   dec: ",",
   base: "Palma, Majorque",
+  cue: "Défiler",
+  ask: { mouse: "Passez le curseur sur la baie\u00a0: relèvement et distance de chaque phare.", touch: "Touchez la baie\u00a0: relèvement et distance de chaque phare." },
   hidden: "masqué",
   sheet: "Données",
   legal: "Légal",
   lost: "Hors carte.",
   parts: {
+    name: { key: "Nom" },
     lang: { key: "Langues" },
     sail: {
       key: "Voile",
-      fact: "Régatier et moniteur de voile légère, RCN Puerto de Pollença",
+      fact: "Régatier et moniteur de voile\u00a0légère, RCN Puerto de Pollença",
       more: "D'abord regarder. Ensuite corriger, tôt et peu.",
     },
     code: {
@@ -58,8 +61,9 @@ const fr: Dict = {
     irons: "Bout au vent\u00a0: abattez pour reprendre de la vitesse.",
     heel: "Trop de gîte\u00a0: choquez.",
     keys: { helm: "barre", haul: "border la voile", ease: "la choquer", pilot: "pilote automatique" },
+    hold: { port: "bâbord", starboard: "tribord", haul: "border", ease: "choquer" },
     mouse: "Clic sur l'eau, ou sur une marque\u00a0: y aller.",
-    touch: "Glissez\u00a0: sur les côtés, la barre\u00a0; vers le haut, border la voile\u00a0; vers le bas, la choquer. Touchez l'eau, ou une marque, pour y aller.",
+    touch: "Barre et voile\u00a0: les boutons en bas, ou le doigt glissé sur l'eau. Touchez l'eau, ou une marque, et le bateau y va.",
     view: "Vue",
     views: { stern: "Poupe", deck: "Pont", profile: "Profil", chart: "Carte" },
     sound: "Son",

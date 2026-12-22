@@ -14,6 +14,8 @@ export type Stage = "in" | "open" | "out";
 /** The engine: asked for when the way in is pressed, or is about to be. */
 export const load = () => import("@/scene/Engine");
 
+/** What two thumbs can hold: the helm on the left, the sheet on the right. Each does what its key does. */
+const HANDS = [[["ArrowLeft", "port", -90], ["ArrowRight", "starboard", 90]], [["ArrowDown", "ease", 180], ["ArrowUp", "haul", 0]]] as const;
 const MINUTE = 600; // readings: ten a second
 const GONE = 700; // milliseconds until the last points are out
 
@@ -54,7 +56,7 @@ export function Cove({ visit, t, language, stage, tell }: { visit: number; t: Di
       if (!webgl()) throw new Error("no webgl");
       const { Engine } = await load();
       if (signal.aborted) return;
-      now.engine = await Engine.open(all<HTMLCanvasElement>("sea")[0], { marks: all("mark"), light: one("light"), cross: one("cross") }, { change: setState, read, lost: () => tell(visit, "lost") }, signal);
+      now.engine = await Engine.open(all<HTMLCanvasElement>("sea")[0], { marks: all("mark"), light: one("light"), cross: one("cross"), hands: all("hold") }, { change: setState, read, lost: () => tell(visit, "lost") }, signal);
       tell(visit, "open");
     })().catch((reason: Error) => {
       if (signal.aborted) return;
@@ -85,7 +87,7 @@ export function Cove({ visit, t, language, stage, tell }: { visit: number; t: Di
   // the picture keeps clear of the words, whatever they are now
   useLayoutEffect(() => {
     const here = root.current!, quiet = () => live.current.engine?.quiet(boxes(here)), sizes = new ResizeObserver(quiet);
-    here.querySelectorAll("dt, dd, .trace, .scale").forEach((e) => sizes.observe(e));
+    here.querySelectorAll("dt, dd, .trace, .scale, .hands").forEach((e) => sizes.observe(e));
     quiet();
     return () => sizes.disconnect();
   });
@@ -129,10 +131,15 @@ export function Cove({ visit, t, language, stage, tell }: { visit: number; t: Di
         <div className="scale" role="group" aria-label={c.keys.pilot} style={{ "--s": state ? MARKS.length - 1 - state.next : 4 } as React.CSSProperties}>
           {MARKS.map((_, i) => MARKS.length - 1 - i).map((i) => (
             <button key={i} type="button" disabled={!open || phase === "done"} aria-pressed={state?.pilot === i} className={`${state?.next === i && phase !== "done" ? "next" : ""} ${state?.taken[i] ? "taken" : ""}`} onClick={() => engine()?.steer(i)}>
-              <span><em>{c.marks[i]}</em> <b className="num">{i + 1}</b></span>
+              <span><b className="num">{i + 1}</b> <em>{c.marks[i]}</em></span>
             </button>
           ))}
           <i />
+        </div>
+        <div className="hands" dir="ltr">
+          {HANDS.map((pair) => (
+            <p key={pair[0][0]}>{pair.map(([code, does, turn]) => <button key={code} type="button" data-hold={code}><svg viewBox="-7 -7 14 14" aria-hidden><path d="M-5 4L0-5L5 4Z" transform={`rotate(${turn})`} /></svg><span>{c.hold[does]}</span></button>)}</p>
+          ))}
         </div>
         <div className="said" aria-live="polite">
           <dl key={`${phase} ${state?.opened} ${state?.next}`}>
@@ -164,15 +171,16 @@ function Keys({ c, all }: { c: Dict["cove"]; all?: boolean }) {
   );
 }
 
-/** Where the words stand: the first five are the places where the picture stays darker. */
+/** Where the words stand, and what the thumbs hold: the places where the picture stays darker. What is not shown stands far away. */
 function boxes(here: HTMLElement) {
   const join = (list: Iterable<Element>) => {
     const all = [...list].map((e) => e.getBoundingClientRect()).filter((b) => b.width), edge = (of: (b: DOMRect) => number, pick: (...v: number[]) => number) => pick(...all.map(of));
+    if (!all.length) return new DOMRect(-1e4, -1e4);
     const [x, y] = [edge((b) => b.left, Math.min), edge((b) => b.top, Math.min)];
     return new DOMRect(x, y, edge((b) => b.right, Math.max) - x, edge((b) => b.bottom, Math.max) - y);
   };
-  const [name, place] = document.querySelectorAll("[data-quiet]"), $ = (s: string) => here.querySelectorAll(s);
-  return [join($("dt, dd")), join($(".trace")), join([name, ...$(".tools button")]), join([place]), join($(".scale button, .scale .next span"))];
+  const [name, place] = document.querySelectorAll(".mine, .end"), $ = (s: string) => here.querySelectorAll(s);
+  return [join($("dt, dd")), join($(".trace")), join([name, ...$(".tools button")]), join([place]), join($(".scale button, .hands button"))];
 }
 
 /** The wind and the boat over the last minute, one line each, beside their numbers. */
@@ -189,10 +197,10 @@ function strip(canvas: HTMLCanvasElement) {
     const line = (of: 0 | 1, low: number, high: number, foot: number, alpha: number) => {
       ctx.beginPath();
       list.forEach((v, i) => ctx.lineTo(W - ((list.length - 1 - i) / (MINUTE - 1)) * W, foot - Math.max(0, Math.min(1, (v[of] - low) / (high - low))) * 15));
-      ctx.strokeStyle = `rgba(217,221,223,${alpha})`;
+      ctx.strokeStyle = `rgba(228,232,234,${alpha})`;
       ctx.stroke();
     };
-    line(0, 3, 10, H / 2 - 3, 0.36);
-    line(1, 0, 6.5, H - 1, 0.62);
+    line(0, 3, 10, H / 2 - 3, 0.5);
+    line(1, 0, 6.5, H - 1, 0.8);
   };
 }

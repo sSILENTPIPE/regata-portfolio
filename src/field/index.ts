@@ -6,11 +6,11 @@ import { Readings } from "./Readings";
 
 export type { Readings };
 
-export async function light(root: HTMLElement, text: HTMLElement, maps: Maps, parts: Parts, dec: string) {
+export async function light(root: HTMLElement, page: HTMLElement, maps: Maps, parts: Parts, dec: string) {
   const field = new Field(root.querySelector<HTMLCanvasElement>("[data-gl]")!, maps);
   try {
     await field.compile();
-    return new Readings(root, text, field, parts, dec);
+    return new Readings(root, page, field, parts, dec);
   } catch (reason) {
     field.dispose();
     throw reason;

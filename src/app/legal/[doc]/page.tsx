@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
+import { Sign } from "@/components/Name";
 import { profile } from "@/data/profile";
 import { homeHref, legalHref } from "@/lib/links";
 
@@ -58,7 +59,7 @@ export default async function Legal({ params }: Props) {
   if (!found) notFound();
   return (
     <main className="sheet">
-      <p><a href={homeHref()}>{profile.name}</a></p>
+      <p><a href={homeHref()}><Sign /></a></p>
       <h1 className="dim">{found.title}</h1>
       <p role="note">{NOTE}</p>
       <dl>
