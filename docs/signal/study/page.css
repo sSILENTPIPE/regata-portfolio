@@ -1,0 +1,83 @@
+:root { background: #040506 }
+html, body { margin: 0; height: 100% }
+
+/* the screen measures itself and scrolls only when the words need more than it has */
+.screen { container-type: size; width: 100%; height: 100dvh; overflow: auto; background: #040506 }
+.bay {
+  --void: #040506; --ink: #d9dddf; --dim: #8d9396; --rest: #7a8083; --hair: rgb(217 221 223 / .32);
+  --sans: "IBM Plex Sans", "IBM Plex Sans Arabic", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", "IBM Plex Sans Arabic", ui-monospace, Menlo, monospace;
+  --calm: cubic-bezier(.22, .61, .2, 1);
+  position: relative; display: grid; min-height: 100%; overflow: hidden;
+  background: var(--void); color: var(--ink);
+  font: 400 13px/20px var(--sans); letter-spacing: .005em; -webkit-font-smoothing: antialiased;
+}
+.bay * { box-sizing: border-box }
+.bay :is(h1, p, dl, dd, ul) { margin: 0; padding: 0; font: inherit; list-style: none }
+.bay :is(a, button) { margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; text-align: inherit; text-decoration: none; cursor: pointer }
+.bay :is(a, button, dt, dd) { transition: color .42s var(--calm) }
+.bay :focus-visible { outline: 1px solid var(--ink); outline-offset: 4px }
+.bay .m { font-family: var(--mono); font-size: 12.5px; font-variant-numeric: tabular-nums; letter-spacing: 0; white-space: nowrap }
+.d { color: var(--dim) }
+.nw { white-space: nowrap }
+
+/* the field: two canvases, and the two light characters that ride on it */
+.bay canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block }
+[data-gl] { cursor: crosshair; touch-action: manipulation }
+[data-ov] { pointer-events: none }
+.lab { position: absolute; top: 0; left: 0; z-index: 1; opacity: 0; margin-left: -5px; padding: 0 5px; color: var(--dim); background: rgb(4 5 6 / .72); pointer-events: none; direction: ltr; will-change: transform }
+
+/* the words: one grid over the field. Identity, open space, data, trace */
+.text { grid-area: 1 / 1; position: relative; z-index: 2; display: grid; grid-template-rows: auto minmax(24px, 1fr) auto auto; padding: 28px 32px 24px; pointer-events: none }
+.text[hidden] { display: none }
+.text [data-quiet] { pointer-events: auto }
+.top, .foot { display: flex; justify-content: space-between }
+.foot { grid-row: 3; align-items: flex-end; margin-bottom: 24px }
+.end { text-align: end }
+
+.row { position: relative; display: grid; grid-template-columns: 76px minmax(0, 1fr); padding: 2px 0 }
+.row dt { color: var(--dim) }
+.row dt button::after { content: ""; position: absolute; inset: 0 }
+.sheet:hover .row:not(:hover) :is(dt, dd) { color: var(--rest) }
+.row:hover dt, .row.on dt { color: var(--ink) }
+.more { display: grid; grid-template-rows: 0fr; color: var(--dim); transition: grid-template-rows .6s var(--calm) }
+.more > span { overflow: hidden; visibility: hidden; opacity: 0; transition: opacity .5s var(--calm), visibility 0s .5s }
+.row.on .more { grid-template-rows: 1fr }
+.row.on .more > span { visibility: visible; opacity: 1; transition: opacity .7s .15s var(--calm) }
+
+.lk { border-bottom: 1px solid var(--hair); transition: color .42s var(--calm), border-color .42s var(--calm) }
+.lk:hover { border-color: currentColor }
+.langs { display: flex; flex-wrap: wrap; column-gap: 14px }
+.langs button { color: var(--dim) }
+.langs button:is(:hover, [aria-pressed="true"]) { color: var(--ink) }
+.bay .reach li { padding: 2px 0 }
+.reach a { color: var(--dim) }
+.reach a:hover { color: var(--ink) }
+.reach .legal { margin-top: 20px }
+/* 28px of finger room round every small word */
+.bay :is(.lk, .langs button, .reach a) { position: relative; z-index: 1 }
+.bay :is(.lk, .langs button, .reach a)::after { content: ""; position: absolute; inset: -4px -6px }
+
+.trace { grid-row: 4; height: 40px; display: flex; gap: 20px; direction: ltr; color: var(--dim) }
+.trace > div:not([data-trace]) { display: flex; flex-direction: column; justify-content: space-between }
+.trace [data-trace] { flex: 1 }
+.trace .now { text-align: right }
+
+/* upright or narrow: contact runs on under the data */
+@container (max-aspect-ratio: 41/50) or (max-width: 560px) {
+  .text { padding: 20px 20px 18px }
+  .foot { flex-direction: column; align-items: stretch; margin-bottom: 16px }
+  .row { grid-template-columns: 74px minmax(0, 1fr); padding: 4px 0 }
+  .langs { column-gap: 12px }
+  .reach { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 16px; text-align: start; margin-top: 4px }
+  .bay .reach { padding-inline-start: 74px }
+  .bay .reach li { padding: 4px 0 }
+  .reach .legal { margin-top: 0 }
+}
+
+/* no WebGL: the same picture, still */
+.plain :is(canvas, .lab, .trace) { visibility: hidden }
+.plain .text { background: url(still-wide.webp) center / cover }
+@container (max-aspect-ratio: 41/50) or (max-width: 560px) { .plain .text { background-image: url(still-tall.webp) } }
+
+@media (prefers-reduced-motion: reduce) { .bay * { transition: none !important } }
