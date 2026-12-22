@@ -1,6 +1,6 @@
 # The cove
 
-A small cove at night, with a boat to sail in it. It was part of this site until December 2026, left with the longer page, and is back on the same screen: the same black, the same points, the same small words at the edges.
+A small cove at night, with a boat to sail in it. It was part of this site until December 2026, left with the longer page, and is back on the same screen: the same black, the same points, the same few words round the picture.
 
 The page is described in the [direction document](README.md). This one says what the cove is, how it is sailed and where it lives.
 
@@ -15,7 +15,7 @@ The engine is the original's, from the git history (`06f7e90`).
 | The ILCA 7, one to one: hull, foils, spars, lines, the sail with its camber, twist and flutter | Her colours are the page's. She lies on the waves that are really there | |
 | How she sails: a speed for each angle to the wind, the sheet, the no-go zone, the slow loss of way, the helm that holds a course, automatic tacking | Gusts used to come everywhere at once; now they drift over the water and can be seen coming. Heel used to be for the eye; now too much of it costs speed | Leeway, a turn that carries on for a moment, collisions with marks and boats |
 | The place: horseshoe of hills, headland, lighthouse, marina, chart hut, electronics lab, signal mast, committee boat, five marks, one beacon on no chart | Drawn in points and fine lines, not in solid shapes. The coast wanders more | |
-| Four views, five keys for the automatic helm, a click on the water to steer there | The chart view shows the whole cove. The second chart, in a drawer, is gone | A helm for one finger |
+| Four views, five keys for the automatic helm, a click on the water to steer there | The chart view shows the whole cove. The second chart, in a drawer, is gone | Four buttons for two thumbs, and a helm for one finger |
 | Each mark opens a part of the page | The words are the page's own | A round: start line, clock, best time, pause, once more, finish |
 | Wind, water and a chime, made in the browser | Heard only while she sails | |
 | `/?mode=world` | The way in is a line at the top of the page, where a button was | The browser's back button leads out |
@@ -41,14 +41,16 @@ The page suggests counting down, 5 4 3 2 1: a run, a beam reach, a beat, a close
 
 | | Keys | Mouse | Finger |
 | --- | --- | --- | --- |
-| Set sail | Enter, space, or any key of the helm | Click | Tap |
-| Helm | A D or ← → | Click or draw on the water: she steers there | Draw sideways. A tap: she steers there |
-| Haul in, let out | W S or ↑ ↓ | | Draw up or down |
+| Set sail | Enter, space, or any key of the helm | "Zarpar" or a click on the water | "Zarpar", any of the four buttons, or a tap on the water |
+| Helm | A D or ← → | Click or draw on the water: she steers there | The two buttons on the left, `babor` and `estribor`. Or draw sideways on the water. A tap on it: she steers there |
+| Haul in, let out | W S or ↑ ↓ | | The two buttons on the right, `amollar` and `cazar`. Or draw up or down |
 | To a mark by herself | 1 to 5 | Click on the mark, or on the scale | Tap on the mark, or on the scale |
 | Pause, go on | P or Esc for both, Enter to go on | "Pausa", then "Seguir" or a click on the water | The same |
 | Once more | R | "Otra vez", at a pause and at the finish | The same |
 | View, chart | V, C | The name of the view | The same |
 | Sound | M | "Sonido" | The same |
+
+The four buttons stand under the thumbs, 58 px high, on every touch screen. Each of them is one of the keys: it holds as long as it is held, also when the thumb slips off, and two can be held at once. Pressed by a screen reader it is a short pull.
 
 Another window in front, or a hidden tab, is a pause. She does not go on by herself.
 
@@ -79,16 +81,21 @@ Stern, deck, profile, chart. The chart shows the whole cove with north at the to
 
 ## 3. On the screen
 
-The frame of the page stays: name, position, margins, one strip at the bottom. What changes:
+The frame of the page stays: the name in small, the position, the margins, the scale along the lower edge. What changes:
 
-| Place | Page | Cove |
+| Place | Page, after the first screen | Cove |
 | --- | --- | --- |
-| Top, start | Name, Palma | The same, and under it: sound, view, pause |
-| Top, end | Position, place, "Navegar la cala" | The same, "Volver a la carta" |
-| End edge | Seven parts | Five marks, counted down. The next one with its name; those behind her are full |
+| Top, start | The name in small, Palma | The same, and under it: sound, view, pause |
+| Top, end | "Navegar la cala", position, place | "Volver a la carta", and the same |
 | Bottom, start | The part | What to do, the next mark, or the part a mark has opened |
 | Strip | Both lights, clock | Wind and boat: direction and knots, one minute of both as a line; the clock of the round, bearing and distance to the next mark |
+| Over the scale | | On a touch screen, the four buttons |
+| Lower edge | Eight parts, the block of ink over the current one | Five marks, counted down, the block over the next one; those behind her are full. Each has its number, and on a screen over 960 px wide its name |
 
+- Sizes and tones are those of the page: nothing under 14 px, nothing under 4.5 : 1.
+- The sea steps back behind the words, as the field does on the page. The boat, a mast or a building cannot, so every word keeps a rim of void, as lettering on a chart keeps a rim of paper.
+- A phone keeps its height for the water: no Palma, no position. Held sideways, it has the numbers between the thumbs.
+- In a window both narrow and low only the words that are needed stay; the list of keys is still read out.
 - Everything is points, as on the page, added up over black. Buildings, marks and the lighthouse are fine lines, dark inside. Only the boat is solid.
 - Hills, waves and hull are also written to depth only, so that near ones hide far ones.
 - The sea is five grids of points, each twice as coarse as the one inside it, laid down round the boat and turned to the crests of the waves. The boat rides on the same four waves.
@@ -102,8 +109,8 @@ The frame of the page stays: name, position, margins, one strip at the bottom. W
 
 ## 4. In and out
 
-- The way in is one line under the position, "Navegar la cala". It is a real link to `/?mode=world`. The browser's back button and the line in its place, "Volver a la carta", lead out, to the same part of the page.
-- The engine is asked for when the pointer is on the link, or on the press: 31 kB, once. Until it is ready the page's points stay.
+- The way in is one line at the top of the page, "Navegar la cala", on the first screen too. It is a real link to `/?mode=world`. The browser's back button and the line in its place, "Volver a la carta", lead out, to the same part of the page.
+- The engine is asked for when the pointer is on the link, or on the press: 34 kB, once. Until it is ready the page's points stay.
 - In the cove the words of the page are out of sight and out of reach of the keyboard, and its field stops drawing. On the way out everything is let go: shapes, textures, the drawing context, the sound, every listener.
 - Opened by its address, the cove comes first and the field waits.
 - **No WebGL, no JavaScript:** no line, nothing said about it. The address shows the page.
@@ -131,7 +138,7 @@ The frame of the page stays: name, position, margins, one strip at the bottom. W
 | How she sails | `src/scene/sailing.ts` |
 | Wind and gusts | `src/scene/wind.ts` |
 | Marks, line, clock | `src/scene/round.ts` |
-| Keys, mouse, finger | `src/scene/controls.ts` |
+| Keys, mouse, finger, thumbs | `src/scene/controls.ts`; the four buttons are `HANDS` in `src/components/Cove.tsx` |
 | Waves, for the boat and for the sea | `src/scene/swell.ts` |
 | Sea, hills, buildings, wake | `src/scene/sea.ts`, `land.ts`, `world.ts`, `wake.ts`, with `height.ts` and `shaders.ts` |
 | Boat | `src/scene/boat.ts`, `src/three/` |
@@ -143,5 +150,5 @@ What was checked, and what was not, is in the [README](../../README.md#checked).
 
 ### To confirm
 
-- The words of the cove. Most are the original game's; they are not part of the approved copy in `copy.json`.
+- The words of the cove. Most are the original game's; they are not part of the approved copy in `copy.json`. New with the buttons: "babor", "estribor", "cazar", "amollar", and what a finger is told at a pause.
 - Catalan, Arabic and French, read by a native speaker, and best by one who sails.
