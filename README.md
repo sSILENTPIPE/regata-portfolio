@@ -136,7 +136,7 @@ Per-frame values (KTS, HDG, TWA, FPS, position) go through a separate telemetry 
 - `labBench.web` and `lab.design / lab.studies` in each dictionary: review the lists.
 - Restaurante Rafa year `2025` (`projects` in `profile.ts`): **confirm with Ismael**.
 - All five dictionaries are complete. **Arabic (`ar.ts`) needs a native speaker's review; so does the new Catalan and French copy.**
-- Legal pages contain **no compliance claims**: no RGPD/LSSI statements, NIF, or registry data. Each section says `[PENDIENTE: texto a redactar y validar por asesor legal]`.
+- Legal pages contain **no compliance claims**: no RGPD/LSSI statements, NIF, or registry data. Each section says `[PENDIENTE: texto a redactar y validar por asesor legal]`, except "Datos tratados" on the privacy page, which states what the contact form sends and that it goes through Web3Forms.
 - `layout.tsx › metadataBase` comes from `NEXT_PUBLIC_SITE_URL` (the Pages workflow sets it) and falls back to `https://example.com`.
 
 ---
