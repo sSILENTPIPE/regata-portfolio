@@ -5,8 +5,9 @@ function Shot({ src, alt, ratio, cover }: { src?: string; alt: string; ratio: st
   return (
     <div className={`relative overflow-hidden ${ratio} bg-chart`}>
       {src ? (
+        // Not lazy: the index preview is clipped until hover, so a lazy image would only start loading then.
         // eslint-disable-next-line @next/next/no-img-element -- static export, relative path
-        <img src={src} alt={alt} loading="lazy" decoding="async" className="absolute inset-0 size-full object-cover object-top" />
+        <img src={src} alt={alt} fetchPriority="low" decoding="async" className="absolute inset-0 size-full object-cover object-top" />
       ) : (
         cover
       )}
@@ -32,7 +33,8 @@ export function Showcase({ p, t, compact = false }: { p: Project; t: Dict; compa
     </div>
   );
   return (
-    <div className={`relative pb-10 ${compact ? "pe-6" : "pe-6 @3xl:pe-10"}`}>
+    // always ltr: the sites shown are, and mirrored in Arabic the phone would cover their logo
+    <div dir="ltr" className={`relative pb-10 ${compact ? "pe-6" : "pe-6 @3xl:pe-10"}`}>
       <div className="overflow-hidden border border-rule bg-paper">
         <div className="flex items-center gap-1.5 border-b border-rule px-3 py-2" dir="ltr">
           {[0, 1, 2].map((i) => (
