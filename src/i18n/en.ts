@@ -2,14 +2,17 @@ import type { Dict } from "./dict";
 
 const en: Dict = {
   desc: "Palma, Mallorca. Dinghy racer and sailing instructor at the RCN Puerto de Pollença. Writing code since the age of 13, studying sciences, heading for electronic engineering. Also builds websites.",
-  alt: "A drifting cloud of points that, now and then, takes the shape of the bay of Pollença at night. Two lighthouses light it, each at its own rhythm: Punta de l'Avançada, two occultations every 8 seconds; Formentor, four flashes every 20 seconds.",
+  alt: "The bay of Pollença at night, drawn in points of light that come out of the name and, further down the page, drift. Two lighthouses light it, each at its own rhythm: Punta de l'Avançada, two occultations every 8 seconds; Formentor, four flashes every 20 seconds.",
   dec: ".",
   base: "Palma, Mallorca",
+  cue: "Scroll",
+  ask: { mouse: "Move over the bay: bearing and distance to each light.", touch: "Touch the bay: bearing and distance to each light." },
   hidden: "obscured",
   sheet: "Data",
   legal: "Legal",
   lost: "Off the chart.",
   parts: {
+    name: { key: "Name" },
     lang: { key: "Languages" },
     sail: {
       key: "Sailing",
@@ -58,8 +61,9 @@ const en: Dict = {
     irons: "In irons: bear away to pick up speed.",
     heel: "Too much heel: ease the sheet.",
     keys: { helm: "helm", haul: "haul the sail in", ease: "ease it", pilot: "autopilot" },
+    hold: { port: "port", starboard: "starboard", haul: "haul", ease: "ease" },
     mouse: "Click on the water, or on a mark, to go there.",
-    touch: "Drag: sideways for the helm, up to haul the sail in, down to ease it. Tap the water, or a mark, to go there.",
+    touch: "Helm and sail: the buttons below, or a finger drawn over the water. Tap the water, or a mark, and she goes there.",
     view: "View",
     views: { stern: "Stern", deck: "Deck", profile: "Profile", chart: "Chart" },
     sound: "Sound",

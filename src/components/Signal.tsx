@@ -11,20 +11,24 @@ import { webgl } from "@/lib/webgl";
 import { enter, leave, useAfloat } from "@/state/afloat";
 import { dress, useLanguage } from "@/state/language";
 import { Cove, load, type Stage } from "./Cove";
+import { Name, Sign } from "./Name";
 import { Words } from "./Words";
 
+const FACTS = PARTS.slice(1);
+
 /**
- * The page: one screen that stays, and seven short parts that pass through it. The design is in docs/signal/README.md.
+ * The page: one screen that stays. First the name across it, over the bay; then seven short facts that pass through it. The
+ * design is in docs/signal/README.md.
  *
  * The words are plain markup, held in place by globals.css and let in and out by the scroll (field/parts.ts). Behind them
  * the field, loaded after the first paint. `plain` is the same page over a still picture: no WebGL, or the maps cannot be read.
  *
- * The link under the position goes out to the cove (Cove.tsx), and back. The field rests meanwhile.
+ * The link at the top goes out to the cove (Cove.tsx), and back. The field rests meanwhile.
  */
 export function Signal() {
   const language = useLanguage();
   const t = dictionaries[language];
-  const text = useRef<HTMLDivElement>(null);
+  const page = useRef<HTMLElement>(null);
   const field = useRef<HTMLDivElement>(null);
   const way = useRef<HTMLAnchorElement>(null);
   const live = useRef<{ parts?: Parts; readings?: Readings; dec: string; visit: number; away: boolean; back?: () => void }>({ dec: t.dec, visit: 0, away: false });
@@ -36,8 +40,8 @@ export function Signal() {
   useLayoutEffect(() => dress(language), [language]);
 
   useEffect(() => {
-    const root = field.current!, words = text.current!, now = live.current, off = new AbortController(), { signal } = off;
-    const parts = (now.parts = new Parts(words, () => now.readings?.touch()));
+    const root = field.current!, now = live.current, off = new AbortController(), { signal } = off;
+    const parts = (now.parts = new Parts(page.current!, () => now.readings?.touch()));
     document.documentElement.classList.add("glide"); // an address like /#web is already in place
 
     (async () => {
@@ -48,7 +52,7 @@ export function Signal() {
       const [{ light }, maps] = await Promise.all([import("@/field"), loadMaps(), document.fonts.ready]);
       while (now.away) await new Promise<void>((back) => { now.back = back; }); // one picture at a time
       if (signal.aborted) return;
-      const readings = await light(root, words, maps, parts, now.dec);
+      const readings = await light(root, page.current!, maps, parts, now.dec);
       if (signal.aborted) return readings.stop();
       now.readings = readings;
       setState("live");
@@ -74,7 +78,7 @@ export function Signal() {
     now.parts?.measure();
     now.readings?.speak(t.dec);
     document.querySelector('meta[name="description"]')?.setAttribute("content", t.desc);
-  }, [t]);
+  }, [t, state]); // the still has a line less to say
 
   useEffect(() => {
     document.documentElement.classList.toggle("afloat", afloat);
@@ -100,16 +104,15 @@ export function Signal() {
   }, []);
 
   return (
-    <main data-field={state} data-cove={cove.stage ?? undefined}>
-      <div className="text" ref={text}>
+    <main ref={page} data-at="name" data-field={state} data-cove={cove.stage ?? undefined}>
+      <Name />
+      <div className="text">
         <header className="top">
-          <div data-quiet>
-            <h1>{profile.name}</h1>
+          <div className="mine" data-quiet="facts">
+            <a href={afloat ? undefined : "#name"}><Sign again /></a>
             <p className="dim">{t.base}</p>
           </div>
-          <div data-quiet className="end">
-            <p className="num" dir="ltr" data-pos>{profile.place.coords}</p>
-            <p className="dim" data-place>{profile.place.name}</p>
+          <div className="end" data-quiet="all">
             {out === "possible" && (
               <p className="way">
                 <a ref={way} href={afloat ? "./" : "?mode=world"} className="link" onPointerEnter={() => void load().catch(() => {})} onClick={(e) => {
@@ -121,29 +124,36 @@ export function Signal() {
               </p>
             )}
             {out === "failed" && <p className="dim">{t.lost}</p>}
+            <div className="at">
+              <p className="num" dir="ltr" data-pos>{profile.place.coords}</p>
+              <p className="dim" data-place>{profile.place.name}</p>
+            </div>
           </div>
         </header>
-        <nav className="scale" aria-label={t.sheet} inert={afloat}>
-          {PARTS.map((part, i) => (
-            <a key={part} href={`#${part}`} aria-current={i === 0 ? "true" : undefined} className={i === 1 ? "next" : undefined}>
-              <span>{t.parts[part].key}</span>
-            </a>
-          ))}
-          <i />
-        </nav>
+        <div id="name" className="part" data-part="name" />
+        <div className="under" data-quiet="name" inert={afloat}>
+          <p><span>{t.base}</span> <span className="num" dir="ltr">{profile.home}</span></p>
+          <a href={`#${FACTS[0]}`} className="cue"><span>{t.cue}</span><svg viewBox="0 0 14 30" aria-hidden><path d="M7 0V28M1.5 22.5L7 28L12.5 22.5" /><circle cx="7" cy="3" r="2.5" /></svg></a>
+        </div>
         <dl inert={afloat}>
-          {PARTS.map((part) => (
+          {FACTS.map((part) => (
             <div key={part} id={part} className="part" data-part={part}>
               <dt>{t.parts[part].key}</dt>
               <Words part={part} t={t} language={language} />
             </div>
           ))}
         </dl>
-        <div className="trace num" aria-hidden>
+        <div className="trace num" data-quiet="facts" aria-hidden>
           <div><span>0{t.dec}125 Hz</span><span>0{t.dec}050 Hz</span></div>
           <div data-trace />
           <div className="now"><span data-clock>--:--:--</span><span data-hidden dir="auto">{t.hidden}</span></div>
         </div>
+        <nav className="scale" aria-label={t.sheet} inert={afloat} data-quiet="all">
+          {PARTS.map((part, i) => (
+            <a key={part} href={`#${part}`} aria-current={i === 0 ? "true" : undefined}><span>{t.parts[part].key}</span></a>
+          ))}
+          <i />
+        </nav>
       </div>
       <div className="field" ref={field} role="img" aria-label={t.alt} aria-hidden={afloat || undefined}>
         <canvas data-gl />

@@ -2,18 +2,21 @@ import type { Dict } from "./dict";
 
 const ca: Dict = {
   desc: "Palma, Mallorca. Regatista i monitor de vela lleugera al RCN Puerto de Pollença. Programa des dels 13 anys, estudia Ciències i va cap a Enginyeria Electrònica. També fa webs.",
-  alt: "Un núvol de punts a la deriva que, de tant en tant, pren la forma de la badia de Pollença de nit. L'il·luminen dos fars, cadascun al seu ritme: Punta de l'Avançada, dues ocultacions cada 8 segons; Formentor, quatre llampades cada 20 segons.",
+  alt: "La badia de Pollença de nit, dibuixada amb punts de llum que surten del nom i, en avançar per la pàgina, van a la deriva. La il·luminen dos fars, cadascun al seu ritme: Punta de l'Avançada, dues ocultacions cada 8 segons; Formentor, quatre llampades cada 20 segons.",
   dec: ",",
   base: "Palma, Mallorca",
+  cue: "Llisca",
+  ask: { mouse: "Passa el cursor per la badia: demora i distància a cada far.", touch: "Toca la badia: demora i distància a cada far." },
   hidden: "ocult",
   sheet: "Dades",
   legal: "Legal",
   lost: "Fora de carta.",
   parts: {
+    name: { key: "Nom" },
     lang: { key: "Idiomes" },
     sail: {
       key: "Vela",
-      fact: "Regatista i monitor de vela lleugera, RCN Puerto de Pollença",
+      fact: "Regatista i monitor de vela\u00a0lleugera, RCN Puerto de Pollença",
       more: "Primer es mira. Després es corregeix aviat, i poc.",
     },
     code: {
@@ -58,8 +61,9 @@ const ca: Dict = {
     irons: "Aproat: cau a una banda per agafar arrencada.",
     heel: "Massa escora: amolla.",
     keys: { helm: "timó", haul: "caçar la vela", ease: "amollar-la", pilot: "pilot automàtic" },
+    hold: { port: "babord", starboard: "estribord", haul: "caçar", ease: "amollar" },
     mouse: "Clic a l'aigua, o en una marca: anar-hi.",
-    touch: "Arrossega: als costats, timó; amunt, caçar la vela; avall, amollar-la. Toca l'aigua, o una marca, per anar-hi.",
+    touch: "Timó i vela: els botons de sota, o el dit arrossegat per l'aigua. Toca l'aigua, o una marca, i la barca hi va.",
     view: "Vista",
     views: { stern: "Popa", deck: "Coberta", profile: "Perfil", chart: "Carta" },
     sound: "So",

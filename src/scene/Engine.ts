@@ -42,8 +42,8 @@ export interface State {
 /** What it says in numbers. Angles in radians, speeds in metres per second. */
 export interface Reading { from: number; wind: number; heading: number; speed: number; time: number; bearing: number; distance: number }
 export interface Hooks { change(state: State): void; read(reading: Reading): void; lost(): void }
-/** What lies on the picture: a label for each mark and one for the lighthouse, and the cross under a finger. */
-export interface Overlay { marks: HTMLElement[]; light: HTMLElement; cross: HTMLElement }
+/** What lies on the picture: a label for each mark and one for the lighthouse, the cross under a finger, and the four buttons for two thumbs. */
+export interface Overlay { marks: HTMLElement[]; light: HTMLElement; cross: HTMLElement; hands: HTMLElement[] }
 
 /** The moon stands behind the boat's usual course, for a cool light on the sail; its glitter lies ahead. The original's. */
 const MOON = new THREE.Vector3(-0.55, 0.42, 0.72).normalize();
@@ -95,6 +95,9 @@ export class Engine {
   private time = 0;
   private hold = 0;
   private high = 0;
+  /** How far the picture stands beside the middle of the screen, and above it: by the water, and in the chart. Pixels. */
+  private aside = 0;
+  private lift = [0, 0];
   /** The eye is still on its way, or the cloud has not become the cove yet. */
   private moving = true;
   private leaving = false;
@@ -173,7 +176,7 @@ export class Engine {
 
   private start() {
     const { signal } = this.off, { canvas } = this;
-    this.controls = new Controls(canvas, this.over.cross, { point: (x, y, first) => this.point(x, y, first), over: (x, y) => this.pick(x, y) !== null, hand: () => this.steer(null), key: (name) => this.key(name) });
+    this.controls = new Controls(canvas, this.over.cross, this.over.hands, { point: (x, y, first) => this.point(x, y, first), over: (x, y) => this.pick(x, y) !== null, hand: () => this.steer(null), key: (name) => this.key(name) });
     this.sizes.observe(canvas);
     canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); this.hooks.lost(); }, { signal });
     addEventListener("blur", () => this.pause(), { signal });
@@ -418,9 +421,10 @@ export class Engine {
     renderer.setSize(W, H, false);
     camera.aspect = W / H;
     camera.fov = W < H ? 62 : 50; // an upright phone needs a wider lens
-    // on a low screen the boat sails beside the words, not behind them
-    if (H < 560 && W > H) camera.setViewOffset(W, H, W * (getComputedStyle(canvas).direction === "rtl" ? 0.13 : -0.13), H * 0.05, W, H);
-    else camera.clearViewOffset();
+    // the words are at the foot of the screen, and on a phone the thumbs too: she sails above them, on a low screen beside them
+    const low = H < 560 && W > H, thumbs = matchMedia("(pointer: coarse)").matches;
+    this.aside = low ? (getComputedStyle(canvas).direction === "rtl" ? 0.13 : -0.13) * W : 0;
+    this.lift = low ? [H * 0.07, H * 0.07] : thumbs ? [104, 40] : [44, 0];
     camera.updateProjectionMatrix();
     uniforms.uDpr.value = dpr;
     uniforms.uScale.value = H / 2 / Math.tan((camera.fov * Math.PI) / 360);
@@ -520,6 +524,8 @@ export class Engine {
     /* and from there up to the chart */
     this.high = damp(this.high, view === "chart" && phase !== "ready" ? 1 : 0, this.calm.matches ? 60 : 2.6, dt);
     const e = this.high < 0.002 ? 0 : this.high > 0.998 ? 1 : smooth(0, 1, this.high);
+    const { aside, lift: [sea, chart], W, H } = this;
+    camera.setViewOffset(W, H, aside, sea + (chart - sea) * e, W, H);
     this.moving = !dt || this.hold < 1 || e !== Number(view === "chart") || eye.distanceToSquared(was) > 1e-6 || spot.distanceToSquared(look) > 1e-3;
     camera.position.copy(eye);
     camera.lookAt(spot);
@@ -540,7 +546,7 @@ export class Engine {
     const put = (e: HTMLElement, x: number, y: number, up: number, alpha: number, text: string, hold = false) => {
       if (e.textContent !== text) e.textContent = text;
       p.set(x, up, y).applyMatrix4(camera.matrixWorldInverse);
-      const behind = p.z > -1, w = text.length * 3.7 + 12;
+      const behind = p.z > -1, w = text.length * 4.5 + 10;
       p.applyMatrix4(camera.projectionMatrix);
       let sx = ((behind ? -p.x : p.x) / 2 + 0.5) * W, sy = (0.5 - p.y / 2) * H - 12;
       const gone = behind || sx < w || sx > W - w || sy < 20 || sy > H - 20;
@@ -552,9 +558,9 @@ export class Engine {
         sx = right ? W - w - 34 : w + 34;
         sy = clamp(behind ? H * 0.46 : sy, H * 0.3, H * 0.6);
       }
-      const hides = (b: DOMRect) => sx + w > b.left && sx - w < b.right && sy + 10 > b.top && sy - 10 < b.bottom;
-      if (hold) for (const b of this.boxes) if (hides(b)) sy = b.top > H / 2 ? b.top - 14 : b.bottom + 14;
-      if (this.boxes.some(hides) || taken.some(([a, b]) => Math.abs(a - sx) < 2 * w && Math.abs(b - sy) < 20)) alpha = 0;
+      const hides = (b: DOMRect) => sx + w > b.left && sx - w < b.right && sy + 11 > b.top && sy - 11 < b.bottom;
+      if (hold) for (const b of this.boxes) if (hides(b)) sy = b.top > H / 2 ? b.top - 15 : b.bottom + 15;
+      if (this.boxes.some(hides) || taken.some(([a, b]) => Math.abs(a - sx) < 2 * w && Math.abs(b - sy) < 22)) alpha = 0;
       if (alpha > 0) taken.push([sx, sy]);
       e.style.transform = `translate(${sx.toFixed(1)}px, ${sy.toFixed(1)}px) translate(-50%, -50%)`;
       e.style.opacity = (alpha * born).toFixed(2);

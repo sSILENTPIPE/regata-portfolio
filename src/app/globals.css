@@ -1,87 +1,160 @@
 @import "tailwindcss";
 
-/* One theme, three tones, one curve. */
+/* One theme, three tones, one curve. On the void: ink 16.5:1, dim 9:1, and the lines of anything that can be pressed 4.5:1. */
 @theme {
   --color-void: #040506;
-  --color-ink: #d9dddf;
-  --color-dim: #8d9396;
-  --color-hair: rgb(217 221 223 / .32);
+  --color-ink: #e4e8ea;
+  --color-dim: #a9afb2;
+  --color-line: rgb(228 232 234 / .5);
   --font-sans: var(--plex), var(--plex-arabic), system-ui, sans-serif;
   --font-mono: var(--plex-mono), var(--plex-arabic), ui-monospace, Menlo, monospace;
   --ease-calm: cubic-bezier(.22, .61, .2, 1);
 }
 
-/* Margins, and how high above the lower edge the words and the trace stand. svh and lvh: a phone's address bar moves nothing. */
-:root { --head: 28px; --side: 32px; --key: 76px; --under: 88px; --strip: 64px; --foot: 24px; --size: 12px; --num: 11.5px; --air: .01em }
+/*
+ * Two layouts: lying (one line for the name) and upright (two). What stands on the lower edge, from the bottom: the scale
+ * (--rail high), the trace (--strip) and the words, which end --under above the edge; on the first screen the name stands
+ * --base above it. svh and lvh: a phone's address bar moves nothing. No text is smaller than 14px, wherever it is drawn.
+ */
+:root { --head: 26px; --side: 32px; --key: 112px; --rail: 68px; --strip: 42px; --under: 148px; --base: 124px; --size: 16px; --num: 15px; --fact: 28px; --lead: 36px; --press: 32px }
 @media (max-aspect-ratio: 41/50), (max-width: 560px) {
-  :root { --tall: 1; --head: 20px; --side: 20px; --key: 74px; --under: 78px; --strip: 58px; --foot: 18px; --size: 13px; --num: 12.5px; --air: .005em }
+  :root { --tall: 1; --head: 14px; --side: 20px; --rail: 62px; --strip: 40px; --under: 130px; --base: 146px; --num: 14px; --fact: 21px; --lead: 28px }
 }
+@media (max-height: 480px) { :root { --head: 12px; --key: 88px; --rail: 56px; --under: 74px; --base: 100px; --fact: 20px; --lead: 26px } }
+@media (pointer: coarse), (max-width: 560px) { :root { --press: 44px } } /* a finger's width */
 
-html { background: var(--color-void); color-scheme: dark; overflow-anchor: none; scrollbar-width: thin; scrollbar-color: rgb(217 221 223 / .16) transparent }
+html { background: var(--color-void); color-scheme: dark; overflow-anchor: none; scrollbar-width: thin; scrollbar-color: var(--color-line) transparent; -webkit-text-size-adjust: 100%; text-size-adjust: 100% }
 html.glide { scroll-behavior: smooth }
-body { font: 400 var(--size)/20px var(--font-sans); letter-spacing: var(--air); color: var(--color-ink); -webkit-font-smoothing: antialiased }
-:lang(ar) { letter-spacing: 0 } /* joined letters stay joined */
-:is(a, button) { cursor: pointer; text-align: inherit; transition: color .42s var(--ease-calm) }
-:focus-visible { outline: 1px solid var(--color-ink); outline-offset: 4px }
+body { font: 400 var(--size)/24px var(--font-sans); color: var(--color-ink); -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent }
+main { isolation: isolate; background: var(--color-void) }
+:is(a, button) { cursor: pointer; text-align: inherit }
+:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 4px }
 
-.num { font-family: var(--font-mono); font-size: var(--num); font-variant-numeric: tabular-nums; letter-spacing: 0; white-space: nowrap }
+.num { font-family: var(--font-mono); font-size: var(--num); font-variant-numeric: tabular-nums; white-space: nowrap }
 .dim { color: var(--color-dim) }
 .end { text-align: end }
 .whole { white-space: nowrap }
 
-/* the one underline on the page */
-.link { white-space: nowrap; border-bottom: 1px solid var(--color-hair); transition: color .42s var(--ease-calm), border-color .42s var(--ease-calm) }
-.line { display: flex; flex-wrap: wrap; column-gap: 14px }
+/*
+ * What can be pressed says so: a line under it, always. A pointer makes the line stronger, a press turns the word over, light
+ * on dark to dark on light.
+ */
+.link, .line :is(a, button), .sheet a { position: relative; text-decoration: underline 1px var(--color-line); text-underline-offset: .34em; transition: color .24s var(--ease-calm), text-decoration-color .24s var(--ease-calm) }
 .line :is(a, button) { color: var(--color-dim) }
 .line :is([aria-pressed="true"], [aria-current], .link) { color: var(--color-ink) }
-/* 28px of finger room round every small word */
-.link, .line :is(a, button) { position: relative }
-:is(.link, .line a, .line button)::after { content: ""; position: absolute; inset: -4px -6px }
+.line :is([aria-pressed="true"], [aria-current]) { text-decoration: underline 2px currentColor }
+:is(.link, .line a, .line button, .sheet a, a[href]:has(> .sign))::after { content: ""; position: absolute; inset: 50% -8px auto; height: var(--press); transform: translateY(-50%) } /* room for a finger */
+:is(.link, .line a, .line button, .sheet a):active { color: var(--color-void); background: var(--color-ink); box-shadow: 0 0 0 5px var(--color-ink); text-decoration-color: transparent; transition: none }
+.line { display: flex; flex-wrap: wrap; column-gap: 26px }
+/* the small name, where it leads back to the large one */
+.sign { display: block; height: 26px; width: auto; overflow: visible; fill: currentColor }
+a:has(> .sign) { position: relative; display: block; width: fit-content; margin-bottom: 4px; padding-bottom: 4px; border-bottom: 1px solid transparent; transition: border-color .24s var(--ease-calm) }
+a[href]:has(> .sign) { border-color: var(--color-line) }
+a[href]:has(> .sign):active { color: var(--color-void); background: var(--color-ink); box-shadow: 0 0 0 5px var(--color-ink); transition: none }
 
 /* the field stays; everything else passes over it */
 .field { position: fixed; inset: 0 0 auto; height: 100lvh; overflow: hidden }
-.field canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .8s var(--ease-calm) }
-[data-gl] { cursor: crosshair; touch-action: manipulation }
+.field canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 1.2s var(--ease-calm) }
+[data-gl] { cursor: crosshair; touch-action: pan-y pinch-zoom }
 [data-ov] { pointer-events: none }
-.label { position: absolute; top: 0; left: 0; opacity: 0; margin-left: -5px; padding: 0 5px; color: var(--color-dim); background: rgb(4 5 6 / .86); pointer-events: none; direction: ltr; will-change: transform }
+.label { position: absolute; top: 0; left: 0; opacity: 0; margin-left: -5px; padding: 0 5px; line-height: 20px; color: var(--color-ink); background: rgb(4 5 6 / .86); pointer-events: none; direction: ltr; will-change: transform }
 
-/* name and position at the top, trace at the bottom, and in between one part at a time in one place */
-.text { position: relative; z-index: 1; padding: 0 var(--side); pointer-events: none }
+/*
+ * The name. It is light on the void, and where the bay runs through it the points are dark on the letters, as on a paper
+ * chart: that is what `difference` does. The widths are those of the three words in one line, with the typeface's own spaces.
+ * A low or a narrow screen draws the letters less tall, not less wide. --n, 1 to 0, comes from the scroll.
+ */
+.name { position: fixed; z-index: 1; inset: 0 var(--side) auto; height: calc(100svh - var(--base)); display: flex; flex-wrap: wrap; align-content: flex-end; justify-content: space-between; row-gap: 10px; mix-blend-mode: difference; opacity: var(--n, 1); pointer-events: none }
+.name svg { --most: min(60svh, 100svh - var(--base) - 76px); display: block; overflow: visible; fill: var(--color-ink); max-height: var(--most) }
+.name svg:nth-of-type(1) { width: 36.288%; aspect-ratio: 2448/1728 }
+.name svg:nth-of-type(2) { width: 23.718%; aspect-ratio: 1600/1728 }
+.name svg:nth-of-type(3) { width: 29.647%; aspect-ratio: 2000/1728 }
+@media (max-aspect-ratio: 41/50), (max-width: 560px) {
+  .name svg:nth-of-type(1) { width: 100%; max-height: calc(var(--most) * .617) }
+  .name svg:nth-of-type(2) { width: 40.517%; max-height: calc(var(--most) * .383) }
+  .name svg:nth-of-type(3) { width: 50.646%; max-height: calc(var(--most) * .383) }
+}
+@media (max-height: 480px) { .name svg { --most: min(60svh, 100svh - var(--base) - 66px) } .at { display: flex; justify-content: flex-end; column-gap: 14px } }
+/* one quiet line under it, and the way on */
+.under { position: fixed; top: calc(100svh - var(--base) + 14px); inset-inline: var(--side); display: flex; justify-content: space-between; opacity: var(--n, 1) }
+.under p { display: flex; flex-wrap: wrap; column-gap: 14px; align-items: baseline }
+.cue { display: flex; gap: 10px; height: 24px; position: relative; pointer-events: auto }
+.cue::after { content: ""; position: absolute; inset: 50% -12px auto; height: var(--press); transform: translateY(-50%) }
+.cue svg { width: 14px; height: 30px; margin-top: -2px; overflow: visible; fill: none; stroke: currentColor; stroke-width: 1.5 }
+@keyframes sound { 0% { transform: translateY(0); opacity: 0 } 25%, 60% { opacity: 1 } 100% { transform: translateY(20px); opacity: 0 } }
+.cue circle { fill: currentColor; stroke: none; animation: sound 2.6s var(--ease-calm) infinite } /* a lead going down */
+@media (max-aspect-ratio: 41/50), (max-width: 560px) { .under { flex-direction: column } .cue { align-self: flex-end; height: 44px; align-items: center } }
+
+/* in between one fact at a time, in one place; the name in small and the position at the top, the trace under the words */
+.text { position: relative; z-index: 2; padding: 0 var(--side); pointer-events: none }
 .top { position: fixed; inset: 0 0 auto; display: flex; justify-content: space-between; padding: var(--head) var(--side) 0 }
 .top a { pointer-events: auto }
+.mine .dim { white-space: nowrap }
+@media (max-width: 350px) { .mine .dim { display: none } }
 
-/* 87.5% of the screen is what the space bar scrolls: one press, one part. --rows is the height of the longest one */
+/* 87.5% of the screen is what the space bar scrolls: one press, one part. --rows is the height of the longest one, --own its own */
 .part { height: 87.5svh; display: grid; grid-template-columns: var(--key) minmax(0, 1fr); align-items: start; scroll-margin-top: calc(56.25svh - var(--under) - var(--rows, 40px) / 2) }
-.part:first-child { height: calc(143.75svh - var(--under) - var(--rows, 40px) / 2) }
+#name { height: calc(143.75svh - var(--under) - var(--rows, 40px) / 2); scroll-margin-top: 0 }
 .part:last-child { height: calc(43.75svh + var(--under) + var(--rows, 40px) / 2 + 100lvh - 100svh) }
 /* --a and --b, 0 to 1, come from the scroll */
-.part > * { position: sticky; top: calc(100svh - var(--under) - var(--rows, 40px)); opacity: var(--a, 1) }
+.part > * { position: sticky; top: calc(100svh - var(--under) - var(--own, 40px)); opacity: var(--a, 1); font-size: var(--fact); line-height: var(--lead) }
 .part.on > * { pointer-events: auto }
-.part dt { color: var(--color-dim) }
-.more { display: block; color: var(--color-dim); text-wrap: balance; opacity: var(--b, 1) }
+.part dt { font-size: var(--size); color: var(--color-dim) }
+.part dd { text-wrap: pretty }
+:is(.part, .said) .line { line-height: max(var(--lead), var(--press)); font-size: max(18px, var(--fact) - 7px) }
+:is(.part, .said) .line .num { font-size: .94em }
+.more { display: block; margin-top: 4px; font-size: var(--size); line-height: 24px; color: var(--color-dim); text-wrap: pretty; opacity: var(--b, 1) }
+/* what the bay answers: with the same cross that stands in it */
+.ask { color: var(--color-ink) }
+.ask svg { display: inline-block; width: 16px; height: 16px; margin-inline-end: 8px; vertical-align: -2px; fill: none; stroke: currentColor; stroke-width: 1.2 }
+@media (max-aspect-ratio: 41/50), (max-width: 560px) {
+  .part { grid-template-columns: minmax(0, 1fr) }
+  .part > * { grid-area: 1 / 1 }
+  .part dt { top: calc(100svh - var(--under) - var(--own, 40px) - var(--lead)) }
+}
+/* beside its words, a key stands on their first line, whatever their size (.375: how far Plex's baseline is below the middle) */
+@media (min-aspect-ratio: 41/50) and (min-width: 560.02px) {
+  :is(.part, .said) dt { padding-top: calc((var(--fact) - var(--size)) * .375) }
+  :is(.part, .said dl):has(> dd.line, > dd > .line:first-child) dt { padding-top: calc((max(18px, var(--fact) - 7px) - var(--size)) * .375 + (max(var(--lead), var(--press)) - var(--lead)) / 2) }
+  .paused .said dt { padding: 0; line-height: 26px }
+}
 
-/* the scale at the edge of a chart: one division for each part, and a mark where the page is (--s, 0 to 6) */
-.scale { position: fixed; top: calc(50svh - 84px); inset-inline-end: var(--side); display: grid; justify-items: end }
-.scale :is(a, button) { position: relative; width: 24px; height: 24px; pointer-events: auto }
-.scale :is(a, button)::after { content: ""; position: absolute; inset-block: 0 -1px; inset-inline-end: 0; width: 6px; border: 1px solid var(--color-hair) }
-.scale a:nth-of-type(even)::after { background: var(--color-hair) }
-.scale span { position: absolute; top: 2px; inset-inline-end: 18px; padding: 0 5px; white-space: nowrap; color: var(--color-dim); background: rgb(4 5 6 / .62); opacity: 0; transition: opacity .8s var(--ease-calm), color .42s var(--ease-calm) }
-.scale a:is(.next, :focus-visible) span { opacity: 1 }
-.scale :focus-visible span { color: var(--color-ink) }
-.scale i { position: absolute; top: 12px; inset-inline-end: 7px; width: 9px; height: 1px; background: var(--color-ink); transform: translateY(calc(var(--s, 0) * 24px)) }
+/*
+ * The scale along the lower edge, as round a chart: one division for each part, and a block of ink over the one the page is
+ * in (--s, 0 to 7). It names that one; on a wide screen the others too.
+ */
+.scale { position: fixed; top: calc(100svh - var(--rail)); inset-inline: var(--side); height: 48px; display: flex }
+.scale > :is(a, button) { position: relative; flex: 1 1 0; min-width: 0; color: var(--color-dim); pointer-events: auto; transition: color .24s var(--ease-calm) }
+.scale > :is(a, button)::after { content: ""; position: absolute; inset: auto 0 6px; margin-inline-end: -1px; height: 9px; border: 1px solid var(--color-line); transition: border-color .24s var(--ease-calm), background .24s var(--ease-calm) }
+.scale > :nth-of-type(even)::after { background: var(--color-line) }
+.scale span { pointer-events: none; position: absolute; bottom: 20px; inset-inline-start: 0; font-size: 15px; line-height: 22px; white-space: nowrap }
+.scale > [aria-current] { color: var(--color-ink) }
+.scale i { position: absolute; bottom: 6px; inset-inline-start: calc(var(--s, 0) * 100% / var(--of, 8)); width: calc(100% / var(--of, 8)); height: 9px; background: var(--color-ink); pointer-events: none }
+.scale > :is(a, button):active::after { background: var(--color-ink) }
+.scale > :is(a, button):active { color: var(--color-ink) }
+.scale > a span { transition: opacity .42s var(--ease-calm) }
+[data-at="name"] .scale > a:not([aria-current], :active, :focus-visible) span { opacity: 0 } /* the first screen has its one line */
+@media (max-width: 860px) {
+  .scale > a:not([aria-current], :active, :focus-visible) span { opacity: 0 }
+  .scale > a:last-of-type span { inset-inline: auto 0 }
+}
 
-.trace { position: fixed; top: calc(100svh - var(--strip)); inset-inline: var(--side); height: calc(var(--strip) - var(--foot)); display: flex; gap: 20px; direction: ltr; color: var(--color-dim); opacity: 0; transition: opacity .8s var(--ease-calm) }
+.trace { position: fixed; top: calc(100svh - var(--rail) - 10px - var(--strip)); inset-inline: var(--side); height: var(--strip); display: flex; gap: 20px; direction: ltr; line-height: 20px; color: var(--color-dim) }
 .trace > div:not([data-trace]) { display: flex; flex-direction: column; justify-content: space-between }
 .trace [data-trace] { flex: 1 }
 .trace .now { text-align: right }
 
-[data-field="live"] :is(.field canvas, .trace) { opacity: 1 }
+[data-field="live"] .field canvas { opacity: 1 }
+/* on the first screen there is the name, and nothing beside it: the rest comes with the facts, or when the bay is asked */
+.mine, .at, .text .trace { transition: opacity .42s var(--ease-calm), visibility 0s }
+html:not(.afloat) [data-at="name"] :is(.mine, .trace), html:not(.afloat) [data-at="name"]:not([data-asked]) .at, main:not([data-field="live"]) .text .trace { opacity: 0; visibility: hidden; transition: opacity .42s var(--ease-calm), visibility 0s .42s }
+main:not([data-at="name"]) :is(.name, .under) { visibility: hidden }
 
 /* the cove, /?mode=world: the same screen with a boat in it. The page's words go, its frame stays, the field fades behind it */
 .afloat { overflow: hidden; scrollbar-gutter: stable }
 .text > :is(.scale, dl) { transition: opacity .42s var(--ease-calm) }
 .field { transition: opacity .8s var(--ease-calm) }
-.afloat .text > :is(.scale, dl, .trace) { opacity: 0; visibility: hidden; transition: opacity .42s var(--ease-calm), visibility 0s .42s }
+.afloat :is(.name, .under, .text > :is(.scale, dl, .trace)) { opacity: 0; visibility: hidden; transition: opacity .42s var(--ease-calm), visibility 0s .42s }
 [data-cove="open"] .field { opacity: 0; visibility: hidden; transition: opacity .8s var(--ease-calm), visibility 0s .8s }
 
 .cove { position: fixed; inset: 0 0 auto; height: 100lvh; overflow: hidden; outline: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none }
@@ -95,77 +168,111 @@ body { font: 400 var(--size)/20px var(--font-sans); letter-spacing: var(--air); 
 .cove.out .over { opacity: 0 }
 .cove .label { margin: 0 }
 
-.tools { position: absolute; top: calc(var(--head) + 40px); inset-inline-start: var(--side) }
+.tools { position: absolute; top: calc(var(--head) + 72px); inset-inline-start: var(--side) }
 @keyframes come { from { opacity: 0 } }
-.said { position: absolute; top: 0; inset-inline: var(--side); height: calc(100svh - var(--under)); display: grid; align-content: end }
+.said { position: absolute; top: 0; inset-inline: var(--side); height: calc(100svh - var(--under) - var(--hands, 0px)); display: grid; align-content: end; font-size: var(--fact); line-height: var(--lead) }
 .said dl { display: grid; grid-template-columns: var(--key) minmax(0, 1fr); animation: come .8s var(--ease-calm) }
-.said dt { color: var(--color-dim) }
-.said dd { grid-column: 2; justify-self: start; max-width: 66ch }
+.said dt { font-size: var(--size); color: var(--color-dim) }
+.said dd { grid-column: 2; justify-self: start; max-width: 66ch; text-wrap: pretty }
+.said dd.more { font-size: var(--size) }
+.said dd > .num { font-size: var(--fact) }
 .said .more::first-letter { text-transform: uppercase }
-.said .do { min-height: 20px; margin-top: 8px }
-.keys { display: flex; flex-wrap: wrap; column-gap: 14px; color: var(--color-dim) }
-.keys kbd { margin-inline-end: 3px; font-family: var(--font-mono); font-size: var(--num); letter-spacing: 0; color: var(--color-ink) }
-.touch { display: none }
-@media (pointer: coarse) { .keys { display: none } .touch { display: block } }
+.said .do { margin-top: 6px }
+.keys { display: flex; flex-wrap: wrap; column-gap: 18px; font-size: var(--size); line-height: 26px; color: var(--color-dim) }
+.keys kbd { margin-inline-end: 4px; font-family: var(--font-mono); font-size: var(--num); color: var(--color-ink) }
+.said .more:first-child, .said .keys + .touch { margin-top: 0 }
+.touch, .cove :is(.ask, .law) { display: none }
+@media (pointer: coarse) { .keys, .mouse { display: none } .touch { display: block } .ask .touch { display: inline } }
 
 /* the five marks, counted down; full ones are behind her. A press sends her there by herself */
-.cove .scale { top: calc(50svh - 60px) }
-.cove .scale .taken::after { background: var(--color-hair) }
-.cove .scale span { padding: 0; background: none; opacity: 1 }
-.cove .scale :is(em, b) { padding: 0 5px; font-style: normal; font-weight: 400; background: rgb(4 5 6 / .62) }
-.cove .scale em { opacity: 0; pointer-events: none; transition: opacity .8s var(--ease-calm) }
-.cove .scale :is(.next, [aria-pressed="true"], :focus-visible) em { opacity: 1 }
-.cove .scale [aria-pressed="true"] span { color: var(--color-ink) }
-.cove .scale i { transition: transform .8s var(--ease-calm) }
+.cove .scale { --of: 5 }
+.cove .scale > button::after { background: none }
+.cove .scale > .taken::after { background: var(--color-line) }
+.cove .scale :is(em, b) { font-style: normal; font-weight: 400 }
+.cove .scale > :is(.next, [aria-pressed="true"]) { color: var(--color-ink) }
+.cove .scale i { transition: inset-inline-start .8s var(--ease-calm) }
 .cove .scale :disabled { cursor: default }
 
-.cove .trace { opacity: 1 }
+.cove .trace { top: calc(100svh - var(--rail) - 10px - var(--strip) - var(--hands, 0px)) }
 .cove .trace .pair { display: grid; grid-template-columns: auto 12ch; column-gap: 8px }
 .cove .trace .now { min-width: 10ch }
 .cove .trace b { font-weight: 400; color: var(--color-ink) }
 .cove .trace canvas { flex: 1; min-width: 0; height: 100% }
 
+/* two thumbs: the helm on the left, the sheet on the right. They hold, like keys; nothing here is smaller than a thumb */
+.hands { display: none }
+@media (pointer: coarse) {
+  .cove { --hands: 66px }
+  .cove:is(.paused, .done) { --hands: 0px }
+  .cove:is(.ready, .sailing) .hands { position: absolute; top: calc(100svh - var(--rail) - 6px - 58px); inset-inline: var(--side); display: flex; justify-content: space-between; gap: 14px }
+  .hands p { display: flex; gap: 6px; flex: 0 1 200px }
+  .hands button { flex: 1 1 0; min-width: 0; height: 58px; display: grid; place-content: center; justify-items: center; gap: 2px; border: 1px solid var(--color-line); background: rgb(4 5 6 / .72); font-size: 15px; line-height: 20px; touch-action: none; -webkit-user-select: none; user-select: none }
+  .hands svg { width: 14px; height: 14px; fill: currentColor }
+  .hands .on { color: var(--color-void); background: var(--color-ink); border-color: var(--color-ink) }
+}
+/* a low screen has no trace on the page (--under), but in the cove its numbers stay: under the words, or between the hands */
+@media (max-height: 480px) {
+  .text .trace { display: none }
+  .cove, .cove:is(.paused, .done) { --hands: 50px }
+  .cove .trace { top: calc(100svh - var(--rail) - 50px) }
+  .tools { top: var(--head); inset-inline-start: calc(var(--side) + 132px) }
+}
+@media (max-height: 480px) and (pointer: coarse) {
+  .cove:is(.ready, .sailing) { --hands: 66px }
+  .cove:is(.ready, .sailing) .trace { inset-inline: calc(var(--side) + 188px); top: calc(100svh - var(--rail) - 56px); justify-content: space-between }
+  .cove:is(.ready, .sailing) :is([data-strip], .touch) { display: none } /* the hands say what they do; all of it is there at a pause */
+  .cove:is(.ready, .sailing) .said dd { max-width: 40vw } /* she sails beside the words */
+  .cove .said dd:has(.law) { max-width: 60vw } /* two of the links in a row */
+  .hands p { flex-basis: 174px }
+}
+@media (max-height: 480px) and (max-width: 720px) and (pointer: coarse) { .cove:is(.ready, .sailing) .trace { justify-content: center } .cove:is(.ready, .sailing) .pair { display: none } }
+@media (max-width: 350px) { .hands span { display: none } .cove [data-strip] { visibility: hidden } }
+@media (max-width: 960px) {
+  .cove .scale em { display: none }
+  .cove .scale span { inset-inline: 0; text-align: center }
+}
+/* a phone keeps its height for the water */
+@media (max-width: 560px), (max-height: 480px) { .afloat :is(.at, .mine .dim) { display: none } }
+@media (max-width: 560px) and (min-height: 480.02px) { .tools { top: calc(var(--head) + 38px) } }
+@media (max-aspect-ratio: 41/50), (max-width: 560px) { .said dl { grid-template-columns: minmax(0, 1fr) } .said dd { grid-column: 1 } }
+
 /* a hand on the helm: the cross stands where the finger came down, the dot goes with it */
 .helm { position: absolute; top: 0; left: 0; opacity: 0; transition: opacity .42s var(--ease-calm) }
 .helm.on { opacity: 1 }
-.helm::before, .helm::after { content: ""; position: absolute; background: var(--color-hair) }
+.helm::before, .helm::after { content: ""; position: absolute; background: var(--color-line) }
 .helm::before { left: 0; top: -58px; width: 1px; height: 117px }
 .helm::after { left: -58px; top: 0; width: 117px; height: 1px }
 .helm b { position: absolute; top: -3px; left: -3px; width: 7px; height: 7px; border-radius: 50%; background: var(--color-ink) }
 
-@media (max-aspect-ratio: 41/50), (max-width: 560px) { .line { gap: 4px 12px } }
-
-/* a very low screen, or one enlarged four times: the words alone */
-@media (max-height: 330px), (max-width: 560px) and (max-height: 490px) { .scale { display: none } }
-@media (max-width: 400px) and (max-height: 620px), (max-width: 400px) and (max-height: 720px) and (pointer: fine) { .cove:is(.ready, .paused) .scale { display: none } } /* they need the room to say what the keys do */
-
-/* in any language but Spanish, the words wait for their translation: Boot. Never longer than three seconds */
+/* in any language but Spanish, the words wait for their translation: Boot. Never longer than three seconds. The name never waits,
+   and Palma, Mallorca is written the same in three of the five */
 @keyframes said { to { visibility: visible } }
-.wait :is(.scale span, .part, .top .dim, .way) { visibility: hidden; animation: said 0s 3s forwards }
+.wait :is(.scale span, dl .part, .top .dim, .way, .cue span), .wait:is(:lang(fr), :lang(ar)) .under p { visibility: hidden; animation: said 0s 3s forwards }
 
-/* no WebGL: the same picture, still */
-[data-field="plain"] :is(.field > *, .text .trace) { visibility: hidden }
+/* no WebGL: the same picture, still. It steps back behind the facts, and there is nothing to ask */
+[data-field="plain"] .field > * { visibility: hidden }
+[data-field="plain"]:not([data-at="name"]) .field { opacity: .28 }
+[data-field="plain"] .ask, html:not(.js) .ask { display: none }
 [data-field="plain"] .field, html:not(.js) .field { background: url("../field/still-wide.webp") center / cover }
 @media (max-aspect-ratio: 41/50), (max-width: 560px) {
   [data-field="plain"] .field, html:not(.js) .field { background-image: url("../field/still-tall.webp") }
 }
 
-/* no JavaScript: everything at once, as a list, over the still */
+/* no JavaScript: the same first screen, and under it everything as a list */
 html:not(.js) {
-  .text { display: flex; flex-direction: column; min-height: 100svh; padding-bottom: 28px }
-  .top, .part > * { position: static }
-  .top { padding-inline: 0 }
-  dl { margin-top: auto; padding-top: 28px }
-  .part { height: auto; margin-top: 8px }
-  :is(canvas, .label, .trace, .scale, .way) { display: none }
+  :is(.name, .under) { position: absolute }
+  main { position: relative }
+  #name { height: 100svh }
+  dl { padding-bottom: var(--side) }
+  dl .part { height: auto; margin-top: 28px }
+  .part > * { position: static; grid-area: auto; pointer-events: auto }
+  :is(canvas, .label, .trace, .scale, .top) { display: none }
 }
-@media (max-aspect-ratio: 41/50), (max-width: 560px), (max-height: 640px) { html:not(.js) .field { opacity: .34 } } /* words lie on it here */
 
 /* the legal texts and the page for a wrong address: same void, same margins, one column */
-.sheet { padding: var(--head) var(--side) var(--foot) }
-.sheet > * { max-width: 60ch }
-.sheet a { position: relative; transition: color .42s var(--ease-calm) }
-.sheet :is(h1, p) > a::after { content: ""; position: absolute; inset: -4px -6px }
+.sheet { padding: var(--head) var(--side) var(--side) }
+.sheet > * { max-width: 62ch }
+.sheet a:has(> .sign) { margin-bottom: 28px }
 .sheet > [role="note"], .sheet dl > div { margin-top: 28px }
 .sheet > nav { margin-top: 56px }
 /* where the words stand on the first page */
@@ -173,12 +280,13 @@ html:not(.js) {
 .lost span { display: none }
 html:lang(es) .lost [lang="es"], html:lang(ca) .lost [lang="ca"], html:lang(en) .lost [lang="en"], html:lang(ar) .lost [lang="ar"], html:lang(fr) .lost [lang="fr"] { display: inline }
 
-/* a pointer changes the colour of a word, and nothing else. Not on touch, where a tap would leave it lit */
+/* a pointer. Not on touch, where a tap would leave the word lit */
 @media (hover: hover) {
-  .link:hover { border-color: currentColor }
-  .line :is(a, button):hover { color: var(--color-ink) }
-  .scale :is(a, button:enabled):hover :is(span, em) { opacity: 1; color: var(--color-ink) }
-  .sheet :is(h1, p) > a:hover { color: var(--color-dim) }
+  :is(.link, .line a, .line button, .sheet a):hover:not(:active) { color: var(--color-ink); text-decoration-color: currentColor; text-decoration-thickness: 2px }
+  a[href]:has(> .sign):hover:not(:active) { border-color: var(--color-ink); box-shadow: 0 1px var(--color-ink) }
+  .scale > :is(a, button:enabled):hover { color: var(--color-ink) }
+  .scale > :is(a, button:enabled):hover::after { border-color: var(--color-ink) }
+  .scale:hover > a span { opacity: 1 !important }
 }
 
-@media (prefers-reduced-motion: reduce) { html.glide { scroll-behavior: auto } *, ::after { transition: none !important } .said dl { animation: none } }
+@media (prefers-reduced-motion: reduce) { html.glide { scroll-behavior: auto } *, ::after { transition: none !important } .said dl, .cue circle { animation: none } }

@@ -1,13 +1,15 @@
 /**
- * How far the page has been scrolled, as a number: 0 the opening, 1 sailing … 6 contact, 1.5 halfway between two.
+ * How far the page has been scrolled, as a number: 0 the name, 1 languages … 7 contact, 1.5 halfway between two.
  *
  * The words of every part are in the page and the stylesheet holds them in place; this only lets them in and out. It writes
- * --a and --b (the first and the second line, 0 to 1) and `on` on each part, --s on the whole, and marks the scale.
+ * --a and --b (the first and the second line, 0 to 1) and `on` on each part; --n (the name, 0 to 1), --s and `data-at` on the
+ * whole; and marks on the scale where the page is.
  */
-const soft = (a: number, b: number, x: number) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+export const soft = (a: number, b: number, x: number) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
 
 export class Parts {
   s = 0;
+  private readonly text: HTMLElement;
   private readonly list: HTMLElement[];
   private readonly keys: HTMLElement[];
   private step = 1; // pixels of scroll from one part to the next
@@ -18,7 +20,8 @@ export class Parts {
   private readonly off = new AbortController();
 
   /** `heard` runs whenever the page has moved. */
-  constructor(private readonly text: HTMLElement, private readonly heard: () => void) {
+  constructor(private readonly page: HTMLElement, private readonly heard: () => void) {
+    const text = (this.text = page.querySelector<HTMLElement>(".text")!);
     this.list = [...text.querySelectorAll<HTMLElement>("[data-part]")];
     this.keys = [...text.querySelectorAll<HTMLElement>(".scale a")];
     const { signal } = this.off;
@@ -36,20 +39,21 @@ export class Parts {
     document.fonts.ready.then(() => { if (!signal.aborted) this.measure(); });
   }
 
-  /** Room for the longest part. After a change of language, too. */
+  /** Room for the longest part, and every part's own height, so that they all end on the same line. After a change of language, too. */
   measure() {
-    const tall = Math.max(...this.list.map((e) => (e.lastElementChild as HTMLElement).offsetHeight));
-    this.text.style.setProperty("--rows", `${tall}px`);
+    const tall = this.list.map((e) => (e.lastElementChild as HTMLElement | null)?.offsetHeight ?? 0), most = Math.max(...tall);
+    this.text.style.setProperty("--rows", `${most}px`);
+    this.list.forEach((e, i) => e.style.setProperty("--own", `${tall[i]}px`));
     this.size = this.text.offsetHeight;
     this.step = this.list[1].getBoundingClientRect().height;
-    this.edge = 0.495 - tall / 2 / this.step;
+    this.edge = 0.495 - most / 2 / this.step;
     this.read();
   }
 
   private read() {
-    const { calm, edge, list, keys } = this;
+    const { calm, edge, list, keys, page } = this;
     this.s = Math.max(0, Math.min(list.length - 1, scrollY / this.step));
-    const now = Math.round(this.s), next = Math.floor(this.s + (calm.matches ? 0.5 : edge)) + 1;
+    const now = Math.round(this.s);
     list.forEach((e, i) => {
       const d = this.s - i, far = Math.abs(d), whole = i === now ? 1 : 0;
       // words come and go with the scroll itself; the second line a little later than the first
@@ -58,9 +62,10 @@ export class Parts {
       e.classList.toggle("on", far < edge);
       if (i === now) keys[i].setAttribute("aria-current", "true");
       else keys[i].removeAttribute("aria-current");
-      keys[i].classList.toggle("next", i === next); // the scale names what comes next
     });
-    this.text.style.setProperty("--s", (calm.matches ? now : this.s).toFixed(3));
+    page.dataset.at = list[now].id;
+    page.style.setProperty("--n", (calm.matches ? Number(now === 0) : 1 - soft(0.06, 0.3, this.s)).toFixed(3));
+    page.style.setProperty("--s", (calm.matches ? now : this.s).toFixed(3));
     this.heard();
   }
 

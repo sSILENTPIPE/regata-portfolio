@@ -1,6 +1,7 @@
 /**
  * Keyboard, mouse and touch. The original's keys, and its click or drag on the water to steer there. A finger does the same
- * with a tap; when it is drawn over the water it is a hand on the helm: sideways the tiller, up and down the sheet.
+ * with a tap; when it is drawn over the water it is a hand on the helm: sideways the tiller, up and down the sheet. And for
+ * two thumbs there are four buttons, each of them one of the keys: `data-hold` says which.
  */
 import { clamp } from "./height";
 
@@ -28,7 +29,7 @@ export class Controls {
   private finger: { id: number; x: number; y: number; dx: number; dy: number; moved: boolean } | null = null;
   private readonly off = new AbortController();
 
-  constructor(private readonly canvas: HTMLElement, private readonly cross: HTMLElement, private readonly asked: Asked) {
+  constructor(private readonly canvas: HTMLElement, private readonly cross: HTMLElement, private readonly hands: HTMLElement[], private readonly asked: Asked) {
     const { signal } = this.off, on = <K extends keyof WindowEventMap>(type: K, f: (e: WindowEventMap[K]) => void) => addEventListener(type, f, { signal });
     on("keydown", (e) => this.down(e));
     on("keyup", (e) => this.keys.delete(e.code));
@@ -37,21 +38,40 @@ export class Controls {
     for (const type of ["pointerup", "pointercancel"] as const) on(type, (e) => this.up(e));
     canvas.addEventListener("pointerdown", (e) => this.press(e), { signal });
     canvas.addEventListener("contextmenu", (e) => { if (this.finger) e.preventDefault(); }, { signal }); // a finger that rests
+    for (const button of hands) {
+      const code = button.dataset.hold!, loose = () => { this.keys.delete(code); button.classList.remove("on"); };
+      button.addEventListener("pointerdown", (e) => {
+        if (e.button) return;
+        button.setPointerCapture(e.pointerId); // a thumb that slips off is still holding
+        button.classList.add("on");
+        this.take(code);
+      }, { signal });
+      for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) button.addEventListener(type, loose, { signal });
+      button.addEventListener("contextmenu", (e) => e.preventDefault(), { signal });
+      // pressed without a finger, by a keyboard or a screen reader: a short pull
+      button.addEventListener("click", (e) => { if (!e.detail) { this.take(code); setTimeout(loose, 500); } }, { signal });
+    }
   }
 
   /** −1 to 1 each: the sheet let out or hauled in, the bow to port or to starboard. */
   get helm() {
     const { finger, keys } = this, held = (axis: string) => { let v = 0; for (const code of keys) if (HELM[code][0] === axis) v += HELM[code][1]; return clamp(v, -1, 1); };
-    if (!finger?.moved) return { rudder: held("rudder"), sheet: held("sheet") };
-    const part = (v: number) => clamp(Math.sign(v) * Math.max(0, Math.abs(v) - 7) / (REACH - 7), -1, 1);
-    return { rudder: part(finger.dx), sheet: part(-finger.dy) };
+    const part = (v = 0) => (finger?.moved ? clamp(Math.sign(v) * Math.max(0, Math.abs(v) - 7) / (REACH - 7), -1, 1) : 0);
+    return { rudder: clamp(held("rudder") + part(finger?.dx), -1, 1), sheet: clamp(held("sheet") - part(finger?.dy), -1, 1) };
   }
 
   release() {
     this.keys.clear();
+    this.hands.forEach((button) => button.classList.remove("on"));
     this.dragging = false;
     this.finger = null;
     this.cross.classList.remove("on");
+  }
+
+  private take(code: string) {
+    this.asked.key("helm");
+    this.keys.add(code);
+    if (HELM[code][0] === "rudder" || HELM[code][1] < 0) this.asked.hand(); // hauling in leaves the automatic helm on
   }
 
   private down(e: KeyboardEvent) {
@@ -59,11 +79,7 @@ export class Controls {
     if (e.ctrlKey || e.metaKey || e.altKey || at?.closest("input, textarea, select, [contenteditable]")) return;
     if (HELM[e.code]) {
       if (e.code.startsWith("Arrow")) e.preventDefault(); // the page does not scroll under the game
-      if (!e.repeat) {
-        this.asked.key("helm");
-        this.keys.add(e.code);
-        if (HELM[e.code][0] === "rudder" || HELM[e.code][1] < 0) this.asked.hand(); // hauling in leaves the automatic helm on
-      }
+      if (!e.repeat) this.take(e.code);
       return;
     }
     // Enter and space belong to a word that has the focus

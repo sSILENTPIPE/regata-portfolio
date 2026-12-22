@@ -2,7 +2,8 @@
  * The field as the graphics card draws it. Every point carries where it belongs (position), the light that reaches it from
  * each lamp (aLit), its base brightness, a seed, whether it is sea, and its rank from north to south (aMisc), and its place
  * and brightness on the island (aIsl). uHold, uForm and uThin say how far the bay, the four other forms and the thin cloud
- * at the end have come, 0 to 1. With all of them at 0 there is only the cloud.
+ * at the end have come, 0 to 1. With all of them at 0 there is only the cloud. aName is a place in the letters of the name:
+ * where the points come from, when the page opens there (uFrom).
  */
 
 /** The two characters: seconds in, brightness out. The same as in lights.ts. */
@@ -29,12 +30,12 @@ vec3 current(vec2 q, float t){
 `;
 
 export const POINTS_VERT = /* glsl */ `
-attribute vec2 aLit;
+attribute vec2 aLit, aName;
 attribute vec4 aMisc, aIsl;
-uniform float uT, uLift, uDpr, uAmb, uGain, uStill, uBorn, uFocus, uHalo, uHold, uThin;
-uniform vec4 uQuiet[5], uForm;
+uniform float uT, uLift, uDpr, uAmb, uGain, uStill, uBorn, uFocus, uHalo, uHold, uThin, uFrom, uVeil[6];
+uniform vec4 uQuiet[6], uForm;
 uniform vec3 uHere;
-uniform vec2 uA, uF, uMid;
+uniform vec2 uA, uF, uMid, uShade;
 varying float vB, vW;
 
 ${CURRENT}
@@ -49,7 +50,7 @@ void main(){
   vec2 g=vec2(p.x*.9+p.y*.5+uT*.045*go, p.y*1.9-p.x*.35);
   float gust=vn(g*1.15)*.65+vn(g*2.9+7.)*.35; float paw=smoothstep(.30,.74,gust);
   float shimmer=mix(1.,(.16+1.35*paw)*(.62+.76*fract(seed*7.13+w*.22)),sea);
-  float front=uBorn-dA, born=smoothstep(0.,.55,front); vec3 any=vec3(fract(seed*13.71),fract(seed*71.37),fract(seed*37.17))-.5;
+  float front=uBorn-dA, way=mix(1.,smoothstep(-2.8,0.,front),uFrom), born=max(smoothstep(0.,.55,front),uFrom*smoothstep(.7,1.,way)); vec3 any=vec3(fract(seed*13.71),fract(seed*71.37),fract(seed*37.17))-.5;
   float edge=(1.-smoothstep(0.,.42,abs(front-.2)))*(1.-smoothstep(4.5,8.,dA));
   float got=aLit.x*sA*.86*shimmer+aLit.y*sF*mix(1.15,mix(2.1,2.1*shimmer,.45),sea);
   float b=born*(uAmb*aMisc.x*mix(1.,.35+paw,sea)+uGain*got)+edge*go*(aMisc.x*.32+aLit.x*uGain*.5);
@@ -97,9 +98,18 @@ void main(){
   b*=1.-.55*lone*set; p+=(d*.022+any*.038)*(1.-free)*go;
   gl_Position=projectionMatrix*(viewMatrix*vec4(p,1.));
 
+  // out of the letters: unseen in them, and light as soon as it is clear of them
+  if(way<1.){
+    vec2 q=mix(aName,gl_Position.xy/gl_Position.w,way)+sin(way*3.1416)*(d.xy*vec2(.035,.05)+any.xy*vec2(.05,.09));
+    gl_Position=vec4(q,-.99,1.)*gl_Position.w; free=1.-way;
+    b=mix((.22+.5*fract(seed*23.9))*smoothstep(0.,.3,way),b,smoothstep(.75,1.,way));
+  }
+
   // a tenth of the light behind the words
   vec2 s=gl_Position.xy/gl_Position.w*.5+.5;
-  for(int i=0;i<5;i++){ vec2 e=max(abs(s-uQuiet[i].xy)-uQuiet[i].zw,0.)*vec2(1.,.62); b*=mix(.10,1.,smoothstep(0.,.15,length(e))); }
+  for(int i=0;i<6;i++){ vec2 e=max(abs(s-uQuiet[i].xy)-uQuiet[i].zw,0.)*vec2(1.,.62); b*=mix(1.,mix(.10,1.,smoothstep(0.,.15,length(e))),uVeil[i]); }
+  // and less of it from the upper edge of the name down, where the points lie close: there is no letter in an even grey
+  b*=mix(1.,uShade.y,way*(1.-smoothstep(uShade.x-.04,uShade.x+.02,s.y)));
   vW=clamp(warm,0.,1.);
 
   // depth of field: soft and wide away from the plane of focus, and a few points softer than the rest
@@ -119,6 +129,22 @@ void main(){
   float r=length(gl_PointCoord-.5), a=mix(1.-smoothstep(.30,.52,r),pow(max(0.,1.-r*2.),2.)*.05,uSoft);
   vec3 c=mix(vec3(.74,.79,.82),vec3(1.,.985,.95),vW);
   gl_FragColor=vec4(c*vB*a,1.);
+}
+`;
+
+/** The letters themselves, when the page moves on: uGo, 0 to 1, comes from the scroll. The points stand where the type was, let go, and drift off. */
+export const DUST_VERT = /* glsl */ `
+attribute vec2 aName;
+attribute vec4 aMisc;
+uniform float uT, uDpr, uGo;
+varying float vB, vW;
+${CURRENT}
+void main(){
+  float seed=aMisc.y, order=.40*fract(seed*43.1)+.10*(1.-aName.y), k=smoothstep(order,order+.5,uGo); vec2 any=vec2(fract(seed*13.71),fract(seed*71.37))-.5;
+  vec2 d=current(aName*vec2(3.1,1.7)+9.,uT+57.).xy;
+  gl_Position=vec4(aName+k*k*(d*vec2(.10,.13)+any*vec2(.20,.34)+vec2(.03,.12)),0.,1.);
+  gl_PointSize=uDpr*(1.5+1.4*k); vW=0.;
+  vB=smoothstep(0.,.12,uGo)*(1.-smoothstep(.4,1.,k))*(.5+.6*fract(seed*23.9));
 }
 `;
 

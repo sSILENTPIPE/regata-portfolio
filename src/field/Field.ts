@@ -1,6 +1,6 @@
 /**
- * A cloud of points in a slow current. It can gather into the bay of Pollença at night, lit by its two lights, and into
- * four other forms: raster (the map as numbers), waves (two sources), signal (both lights against time), island (Mallorca).
+ * A cloud of points in a slow current. It comes out of the name, and gathers into the bay of Pollença at night, lit by its two
+ * lights, or into four other forms: raster (the map as numbers), waves (two sources), signal (both lights against time), island (Mallorca).
  *
  * Units are nautical miles, x east, y north, z up. Readings decides what it shows; this draws it.
  */
@@ -24,7 +24,8 @@ import {
   WebGLRenderer,
 } from "three";
 import { LIGHTS, onIsland, SMALL, toLatLon, type Light, type Point } from "./chart";
-import { LAND_FRAG, LAND_VERT, POINTS_FRAG, POINTS_VERT } from "./glsl";
+import { DUST_VERT, LAND_FRAG, LAND_VERT, POINTS_FRAG, POINTS_VERT } from "./glsl";
+import { fill } from "./letters";
 import { metres, type Maps, type Relief } from "./map";
 import { scatter, STRIDE, surface } from "./points";
 
@@ -53,8 +54,15 @@ export class Field {
   /** Base brightness, and brightness of the light received. */
   light = { base: 0.38, gain: 3 };
   still = false;
-  /** Rectangles the field stays dark behind: middle and half size, 0 to 1 from the lower left corner. */
-  readonly quiet = new Float32Array(20).fill(-9);
+  /** Rectangles the field stays dark behind: middle and half size, 0 to 1 from the lower left corner. And how dark, 0 to 1. */
+  readonly quiet = new Float32Array(24).fill(-9);
+  readonly veil = new Float32Array(6);
+  /** Behind the name: its upper edge, 0 to 1 from the lower one of the screen, and how much light is left below it. */
+  shade: [edge: number, left: number] = [0, 1];
+  /** The points start in the letters of the name. */
+  from = false;
+  /** How far the letters have gone, 0 to 1. */
+  go = 0;
 
   private W = 1;
   private H = 1;
@@ -62,6 +70,9 @@ export class Field {
   private readonly camera = new PerspectiveCamera(LENS, 1, 1, 100);
   private readonly renderer: WebGLRenderer;
   private readonly glow: Points;
+  private readonly dust: Points;
+  private readonly numbers: Float32Array;
+  private readonly inName: BufferAttribute;
   private readonly land: Mesh<BufferGeometry, ShaderMaterial>;
   private readonly isle: Mesh<BufferGeometry, ShaderMaterial>;
   private readonly p = new Vector3();
@@ -78,6 +89,10 @@ export class Field {
     uForm: { value: new Vector4() },
     uHere: { value: new Vector3() },
     uQuiet: { value: this.quiet },
+    uVeil: { value: this.veil },
+    uShade: { value: new Vector2(0, 1) },
+    uFrom: { value: 0 },
+    uGo: { value: 0 },
     uLift: { value: LIFT },
     uMid: { value: new Vector2(0.35, 0.55) },
     uA: { value: new Vector2(...LIGHTS.a.at) },
@@ -94,18 +109,21 @@ export class Field {
 
     this.land = this.relief(maps.bay, (p) => p);
     this.isle = this.relief(maps.island, onIsland, SMALL);
-    const numbers = scatter(maps), all = new BufferGeometry(), few = new BufferGeometry(), inter = new InterleavedBuffer(numbers, STRIDE);
+    const numbers = (this.numbers = scatter(maps)), all = new BufferGeometry(), few = new BufferGeometry(), half = new BufferGeometry(), inter = new InterleavedBuffer(numbers, STRIDE);
     const layout: [name: string, size: number, offset: number][] = [["position", 3, 0], ["aLit", 2, 3], ["aMisc", 4, 5], ["aIsl", 4, 9]];
-    for (const [name, size, offset] of layout) for (const g of [all, few]) g.setAttribute(name, new InterleavedBufferAttribute(inter, size, offset));
-    // one point in eight is drawn again, for the glow
-    few.setIndex(new BufferAttribute(Uint32Array.from({ length: Math.ceil(inter.count / 8) }, (_, i) => i * 8), 1));
+    for (const [name, size, offset] of layout) for (const g of [all, few, half]) g.setAttribute(name, new InterleavedBufferAttribute(inter, size, offset));
+    this.inName = new BufferAttribute(new Float32Array(inter.count * 2).fill(9), 2);
+    for (const g of [all, few, half]) g.setAttribute("aName", this.inName);
+    // one point in eight is drawn again, for the glow; and one in two stands in the letters when they go
+    const every = (n: number) => new BufferAttribute(Uint32Array.from({ length: Math.ceil(inter.count / n) }, (_, i) => i * n), 1);
     this.points(all, 0);
-    this.glow = this.points(few, 30);
+    this.glow = this.points(few.setIndex(every(8)), 30);
+    this.dust = this.points(half.setIndex(every(2)), 0, DUST_VERT);
   }
 
-  private points(geometry: BufferGeometry, halo: number) {
+  private points(geometry: BufferGeometry, halo: number, vertexShader = POINTS_VERT) {
     const material = new ShaderMaterial({
-      vertexShader: POINTS_VERT,
+      vertexShader,
       fragmentShader: POINTS_FRAG,
       uniforms: { ...this.u, uHalo: { value: halo }, uSoft: { value: halo ? 1 : 0 } },
       transparent: true,
@@ -142,6 +160,20 @@ export class Field {
     this.renderer.setPixelRatio(ratio);
     this.renderer.setSize(W, H, false);
     this.u.uDpr.value = ratio * Math.max(1, Math.min(W / 1440, H / 900));
+  }
+
+  /** Gives every point its place in the letters of the name, for the bay as `view` shows it. */
+  letters(name: HTMLElement, view: View) {
+    const { numbers, inName, W, H } = this, n = inName.count, x = new Float32Array(n), y = new Float32Array(n), was = this.view;
+    this.view = view;
+    this.aim(0);
+    for (let i = 0; i < n; i++) {
+      const p = this.project(numbers[i * STRIDE], numbers[i * STRIDE + 1], numbers[i * STRIDE + 2] * LIFT);
+      x[i] = p[0] / W;
+      y[i] = p[1] / H;
+    }
+    this.view = was;
+    if (fill(name, W, H, x, y, inName.array as Float32Array)) inName.needsUpdate = true;
   }
 
   /** Points the camera. It drifts, too slowly to notice. */
@@ -206,6 +238,10 @@ export class Field {
     u.uThin.value = this.thin;
     u.uForm.value.set(f.raster, f.waves, f.signal, f.island);
     u.uHere.value.set(here.at[0], here.at[1], here.in);
+    u.uShade.value.set(...this.shade);
+    u.uFrom.value = this.from ? 1 : 0;
+    u.uGo.value = this.go;
+    this.dust.visible = this.go > 0 && this.go < 1;
     this.renderer.render(this.scene, this.camera);
   }
 
