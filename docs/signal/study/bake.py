@@ -1,8 +1,12 @@
-"""Bakes bay.png: R = height, G = light reaching each cell from l'Avançada, B = same from Formentor.
+"""Bakes the two maps the field is made of.
+
+    bay.png      R = height, G = light reaching each cell from l'Avançada, B = same from Formentor
+    island.png   height of all of Mallorca, 0.15 M a cell
+    bay.json     size, edges and highest value of both
 
     pip install numpy pillow && python3 bake.py [tile folder]
 
-Relief: AWS Terrain Tiles (terrarium), zoom 12, which use EU-DEM here.
+Relief: AWS Terrain Tiles (terrarium), zoom 12 and 10, which use EU-DEM here.
 Produced using Copernicus data and information funded by the European Union - EU-DEM layers.
 """
 import json, math, os, sys, urllib.request
@@ -17,15 +21,19 @@ CROP = (230, 1254, 150, 858)  # in 29.3 m cells
 MPP, LIFT = 29.32, 2.0
 
 # --- relief
-os.makedirs(TILES, exist_ok=True)
-grid = np.zeros(((Y1 - Y0 + 1) * S, (X1 - X0 + 1) * S), np.float32)
-for x in range(X0, X1 + 1):
-    for y in range(Y0, Y1 + 1):
-        path = os.path.join(TILES, f"t_{Z}_{x}_{y}.png")
-        if not os.path.exists(path):
-            urllib.request.urlretrieve(URL.format(Z, x, y), path)
-        a = np.asarray(Image.open(path).convert("RGB")).astype(np.float32)
-        grid[(y - Y0) * S:(y - Y0 + 1) * S, (x - X0) * S:(x - X0 + 1) * S] = a[..., 0] * 256 + a[..., 1] + a[..., 2] / 256 - 32768
+def relief(z, x0, x1, y0, y1):
+    os.makedirs(TILES, exist_ok=True)
+    grid = np.zeros(((y1 - y0 + 1) * S, (x1 - x0 + 1) * S), np.float32)
+    for x in range(x0, x1 + 1):
+        for y in range(y0, y1 + 1):
+            path = os.path.join(TILES, f"t_{z}_{x}_{y}.png")
+            if not os.path.exists(path):
+                urllib.request.urlretrieve(URL.format(z, x, y), path)
+            a = np.asarray(Image.open(path).convert("RGB")).astype(np.float32)
+            grid[(y - y0) * S:(y - y0 + 1) * S, (x - x0) * S:(x - x0 + 1) * S] = a[..., 0] * 256 + a[..., 1] + a[..., 2] / 256 - 32768
+    return grid
+
+grid = relief(Z, X0, X1, Y0, Y1)
 
 def px(lon): return ((lon + 180) / 360 * 2**Z - X0) * S
 def py(lat): r = math.radians(lat); return ((1 - math.log(math.tan(r) + 1 / math.cos(r)) / math.pi) / 2 * 2**Z - Y0) * S
@@ -77,4 +85,30 @@ out = out[:H // 2 * 2, :W // 2 * 2].reshape(H // 2, 2, W // 2, 2, 3)
 r = np.where((out[..., 0] == 0).mean((1, 3)) > 0.5, 0, np.maximum(1, out[..., 0].mean((1, 3))))
 small = np.dstack([r, out[..., 1].mean((1, 3)), out[..., 2].mean((1, 3))]).round().astype(np.uint8)
 Image.fromarray(small).save("bay.png", optimize=True)
-json.dump(dict(w=small.shape[1], h=small.shape[0], west=lon(x0), east=lon(x1), north=lat(y0), south=lat(y1), hmax=HMAX, cell=MPP * 2), open("bay.json", "w"))
+bay = dict(w=small.shape[1], h=small.shape[0], west=lon(x0), east=lon(x1), north=lat(y0), south=lat(y1), hmax=HMAX, cell=MPP * 2)
+
+# --- the island: a plain grid of latitude and longitude, softened, since single valleys are noise at this size
+WEST, EAST, NORTH, SOUTH, CELL, TOP = 2.30, 3.50, 39.985, 39.245, 0.15, 1450
+Z, X0, X1, Y0, Y1 = 10, 518, 521, 387, 390
+grid = relief(Z, X0, X1, Y0, Y1)
+H = round((NORTH - SOUTH) * 60 / CELL)
+W = round((EAST - WEST) * 60 * math.cos(math.radians((NORTH + SOUTH) / 2)) / CELL)
+row = np.array([py(NORTH - (i + 0.5) / H * (NORTH - SOUTH)) for i in range(H)])
+col = np.array([px(WEST + (i + 0.5) / W * (EAST - WEST)) for i in range(W)])
+at = lambda dy, dx: grid[np.clip((row + dy).astype(int), 0, grid.shape[0] - 1)][:, np.clip((col + dx).astype(int), 0, grid.shape[1] - 1)]
+h = np.mean([at(dy, dx) for dy in (-0.8, 0, 0.8) for dx in (-0.8, 0, 0.8)], axis=0)
+land = Image.fromarray((h > 0.8).astype(np.uint8) * 255).filter(ImageFilter.MedianFilter(3))
+ImageDraw.floodfill(land, (2, 2), 128)
+land = np.asarray(land) != 128
+
+def blur(a, sigma=1.5):
+    r = int(3 * sigma)
+    g = np.exp(-np.arange(-r, r + 1) ** 2 / 2 / sigma**2)
+    for axis in (0, 1):
+        a = np.apply_along_axis(lambda v: np.convolve(np.pad(v, r, mode="edge"), g / g.sum(), "valid"), axis, a)
+    return a
+
+h = blur(np.clip(h, 0, None) * land) / np.maximum(blur(land.astype(np.float32)), 0.05)
+Image.fromarray(np.where(land, 1 + np.sqrt(np.clip(h, 0, TOP) / TOP) * 254, 0).astype(np.uint8)).save("island.png", optimize=True)
+bay["island"] = dict(w=W, h=H, west=WEST, east=EAST, north=NORTH, south=SOUTH, hmax=TOP)
+json.dump(bay, open("bay.json", "w"))

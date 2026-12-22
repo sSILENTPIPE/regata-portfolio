@@ -1,24 +1,29 @@
 /*
- * What the field says when asked: receiver, bearings, light characters, trace, clock.
+ * What the field says when asked: the form it takes for each fact, receiver, bearings, light characters, trace, clock.
  * Words come from the markup; this file writes only numbers.
  *
  *   const r = new Readings(root, map, { text, dec });   root holds [data-gl], [data-ov] and [data-lab=a|f]
  *   r.speak(text, dec)                                   same field, another language
  *   r.stop()
  *
- * Inside `text`: [data-quiet] blocks the field dims behind, [data-row] rows it answers, and the slots
- * [data-pos] [data-place] [data-trace] [data-clock] [data-hidden].
- * For stills: t, born, focus, probe [x, y] in miles from the centre, clock.
+ * Inside `text`: [data-quiet] blocks the field dims behind, [data-row] rows it answers (an open one, .on, holds
+ * its form), and the slots [data-pos] [data-place] [data-trace] [data-clock] [data-hidden].
+ * For stills: t, born, focus, form (how far the change has come, 0..1), probe [x, y] in miles from the centre, clock.
  */
 (function () {
   "use strict";
   const TAU = Math.PI * 2;
   const VOID = "4,5,6";
   const INK = "217,221,223";
-  const PALMA = { bearing: 225, miles: 28.6 };
+  const FORM = { code: "raster", study: "waves", head: "signal", web: "island" }; // sailing keeps the bay, a little closer
+  const TO_PALMA = "225° 28.5 M"; // from the club to the centre of Palma, on the ellipsoid
+  const CHANGE = 3.4; // seconds from one form to another
+  const CHANNEL = { a: -0.25, f: 4.5 }; // where each light sits beside its signal: just behind the last row
+  const DWELL = 260; // ms on a row before the field takes it as a question
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const mod = (v, n) => ((v % n) + n) % n;
+  const soft = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
   const pad = (n, w) => String(n).padStart(w, "0");
   const ink = (a) => `rgba(${INK},${a.toFixed(3)})`;
 
@@ -41,16 +46,17 @@
       this.ov = root.querySelector("[data-ov]");
       this.ctx = this.ov.getContext("2d");
       this.labs = { a: root.querySelector("[data-lab=a]"), f: root.querySelector("[data-lab=f]") };
-      this.mono = getComputedStyle(this.labs.a).fontFamily;
       this.bay = new Bay(this.gl, map, { keep: true });
       this.frozen = opt.t !== undefined; // a still at time t
-      this.ask = { probe: 0, sail: 0, code: 0, study: 0, head: 0, web: 0 }; // how far each answer has come in, 0..1
+      this.ask = { probe: 0, sail: 0, code: 0, study: 0, head: 0, web: 0 }; // how far each reading has come in, 0..1
+      this.form = { sail: 0, code: 0, study: 0, head: 0, web: 0 }; // how far the field has come to each form, 0..1
       this.want = opt.focus || null;
       this.probe = opt.probe || null;
       this.at = opt.probe || this.bay.club; // where the receiver is
       this.got = { a: 1, f: 0 };
       this.shown = { a: 1, f: 1 };
-      this.W = this.H = this.last = this.touched = 0;
+      this.W = this.H = this.last = this.touched = this.slow = 0;
+      this.cap = 2; // pixel ratio
       this.start = performance.now();
       this.on = [];
       this.sizes = new ResizeObserver(() => this.resize());
@@ -60,7 +66,7 @@
       this.speak(opt.text, opt.dec);
       this.resize();
       if (!this.frozen) this.listen();
-      document.fonts?.ready.then(() => { this.labs.a.w = this.labs.f.w = 0; this.measure(); });
+      document.fonts?.ready.then(() => this.measure());
     }
 
     /* ---- the text around the field */
@@ -93,7 +99,7 @@
       this.W = root.offsetWidth;
       this.H = root.offsetHeight;
       if (!this.W || !this.H) return;
-      this.D = Math.min(2, window.devicePixelRatio || 1);
+      this.D = Math.min(this.cap, window.devicePixelRatio || 1);
       for (const c of [this.gl, this.ov]) { c.width = Math.round(this.W * this.D); c.height = Math.round(this.H * this.D); }
       this.measure();
     }
@@ -105,29 +111,73 @@
       const box = (e, px = 0, py = 0) => { const b = e.getBoundingClientRect(); return [(b.left - r.left) * k - px, (b.top - r.top) * k - py, (b.right - r.left) * k + px, (b.bottom - r.top) * k + py]; };
       this.boxes = [...this.quiet, this.slot.trace.parentNode].map((e) => box(e, 8, 4));
       this.strip = box(this.slot.trace);
+      const face = getComputedStyle(this.labs.a);
+      this.face = `${face.fontSize} ${face.fontFamily}`; // readings are set like the light characters
+      this.labs.a.w = this.labs.f.w = 0;
 
       this.tall = getComputedStyle(this.slot.trace.parentNode.previousElementSibling).flexDirection === "column"; // the stylesheet decides
-      o.lens = [0, 0];
-      if (this.tall) {
-        // looking up the bay from the south-west, centred in the space between the name and the data
-        const top = this.boxes[0][3], room = this.boxes[2][1] - top, want = Math.max(1, 0.54 * room);
-        Object.assign(o, { heading: 42, pitch: 43, shift: [0.55, 0], dist: 29.5 * clamp((0.275 * H) / want, 0.9, 1.24) });
-        bay.camera(0);
-        const mid = bay.project((bay.a[0] + bay.f[0]) / 2, (bay.a[1] + bay.f[1]) / 2, 0);
-        o.lens = [0, (mid[1] - (top + room / 2) / H) * 2];
-      } else {
-        Object.assign(o, { heading: 0, pitch: 33, shift: [0.45, -0.12], dist: 17.8 * Math.max(1, (1.5 * H) / W) });
-        if (H < 560) o.lens = [0.16, 0.16];
-      }
+      this.views = this.tall ? this.upright() : this.wide();
 
-      const q = new Float32Array(16).fill(-9);
-      this.quiet.slice(0, 4).forEach((e, i) => {
+      const q = new Float32Array(20).fill(-9);
+      [...this.quiet.slice(0, 4), this.slot.trace.parentNode].forEach((e, i) => {
         const b = e.getBoundingClientRect();
         q.set([((b.left + b.right) / 2 - r.left) / r.width, 1 - ((b.top + b.bottom) / 2 - r.top) / r.height, b.width / 2 / r.width, b.height / 2 / r.height], i * 4);
       });
       bay.quiet = q;
       this.wake();
     }
+
+    /** One view per form: where the camera stands, and how far off centre the picture sits. */
+    wide() {
+      const { W, H } = this, far = Math.max(1, (1.5 * H) / W), lens = H < 560 ? [0.16, 0.16] : [0, 0];
+      const view = (heading, pitch, dist, shift) => ({ heading, pitch, dist: dist * far, shift, lens });
+      return {
+        rest: view(0, 33, 17.8, [0.45, -0.12]),
+        sail: view(4, 31, 14.6, [0.35, 0.55]),
+        code: view(0, 60, 20.2, [0.35, -0.35]),
+        study: view(-6, 42, 17.4, [0.5, 0]),
+        head: view(-14, 32, 16.6, [0, 0]),
+        web: view(0, 46, 19.6, [0.1, -0.35]),
+      };
+    }
+
+    upright() {
+      const { W, H, bay } = this, o = bay.o;
+      // looking up the bay from the south-west, centred in the space between the name and the data
+      const top = this.boxes[0][3], room = this.boxes[2][1] - top, want = Math.max(1, 0.54 * room), away = 29.5 * clamp((0.275 * H) / want, 0.9, 1.24);
+      const mid = [(bay.a[0] + bay.f[0]) / 2, (bay.a[1] + bay.f[1]) / 2];
+      const view = (heading, pitch, dist, shift, centre) => {
+        const v = { heading, pitch, dist, shift, lens: [0, 0] };
+        Object.assign(o, v);
+        bay.camera(0);
+        v.lens = [0, (bay.project(centre[0], centre[1], 0)[1] - (top + room / 2) / H) * 2];
+        return v;
+      };
+      return {
+        rest: view(42, 43, away, [0.55, 0], mid),
+        sail: view(46, 41, away * 0.86, [0.75, 0.1], mid),
+        code: view(42, 70, away * 1.04, [0.55, 0], mid),
+        study: view(42, 52, away, [0.55, 0], mid),
+        head: view(-10, 38, away * 0.94, [0, 0], [0, 0]),
+        web: view(0, 58, Math.max(away, (11.6 * H) / W / 0.4617), [0, 0], [0, 0]),
+      };
+    }
+
+    /** The camera between views, and what is left for the bay itself. */
+    look() {
+      const { form, views, bay } = this, e = {}, o = bay.o;
+      let sum = 0;
+      for (const n in form) sum += e[n] = soft(0, 1, form[n]);
+      const over = Math.max(1, sum), rest = Math.max(0, 1 - sum), mix = (f) => { let v = f(views.rest) * rest; for (const n in e) if (e[n]) v += (f(views[n]) * e[n]) / over; return v; };
+      for (const k of ["heading", "pitch", "dist"]) o[k] = mix((v) => v[k]);
+      for (const k of ["shift", "lens"]) o[k] = [mix((v) => v[k][0]), mix((v) => v[k][1])];
+      for (const n in FORM) bay.form[FORM[n]] = form[n];
+      for (const n in e) e[n] /= over;
+      return e;
+    }
+
+    /** The fact in question: pointed at or focused, or else the one left open. */
+    fact() { return this.want || this.text.querySelector("[data-row].on")?.dataset.row || null; }
 
     /** Is this rectangle clear of the edges, the words, and the two light characters? */
     free(x, y, w, h, others = []) {
@@ -160,24 +210,39 @@
       }
       const dt = Math.min(0.1, (now - this.last) / 1000);
       this.last = now;
+      if (live) this.pace(dt);
       const since = (now - this.start) / 1000;
       const t = this.frozen ? this.opt.t : this.still ? 36 : 36 + since;
       const born = this.frozen ? this.opt.born ?? 99 : this.still ? 99 : since - 0.25;
       const ease = (s) => (live ? 1 - Math.exp(-dt / s) : 1);
 
-      const { ask, bay } = this, asked = this.probe ? "probe" : this.want;
-      for (const n in ask) ask[n] += ((n === asked ? 1 : 0) - ask[n]) * ease(0.42);
-      const aim = this.probe || bay.club, g = ease(0.16);
+      const { ask, bay, form } = this, fact = this.frozen ? this.want : this.fact(), step = live ? dt / CHANGE : 1, full = this.opt.form ?? 1;
+      for (const n in form) form[n] += clamp((n === fact ? full : 0) - form[n], -step, step);
+      const flat = form.head + form.web < 0.02; // the receiver reads the bay, not a graph or an island
+      const asked = this.probe && flat ? "probe" : fact;
+      for (const n in ask) ask[n] += ((n === asked ? (FORM[n] ? soft(0.7, 1, form[n]) : 1) : 0) - ask[n]) * ease(0.42);
+      const aim = (flat && this.probe) || bay.club, g = ease(0.16);
       this.at = [this.at[0] + (aim[0] - this.at[0]) * g, this.at[1] + (aim[1] - this.at[1]) * g];
+      this.near = this.look();
 
-      bay.o.lift = 2.2 * (1 - ask.code);
-      bay.o.amb = 0.2 * (1 - 0.82 * ask.head) * (this.tall ? 0.8 : 1);
-      bay.o.gain = this.tall ? 1.7 : 2.2;
+      const dense = clamp(Math.sqrt((this.W * this.H) / 1296000), 0.72, 1); // points lie closer together on a small screen
+      bay.o.amb = 0.38 * dense;
+      bay.o.gain = 3 * dense;
+      bay.here = [this.at[0], this.at[1], ask.probe];
       bay.draw(t, this.D * Math.max(1, Math.min(this.W / 1440, this.H / 900)), born);
       this.answer(t, born, ease(0.42));
       this.trace(this.still && !this.frozen ? 40 : t, ease(0.5));
       if (Math.floor(now / 250) !== this.second) { this.second = Math.floor(now / 250); this.write(); }
       this.ready = true;
+    }
+
+    /** Under 24 frames a second for two seconds: first the glow goes, then the fine pixels. */
+    pace(dt) {
+      this.slow = dt > 1 / 24 ? this.slow + dt : Math.max(0, this.slow - dt);
+      if (this.slow < 2) return;
+      this.slow = 0;
+      if (this.bay.o.halo) this.bay.o.halo = 0;
+      else if (this.cap > 1) { this.cap = 1; this.resize(); }
     }
 
     /* ---- marks on the field */
@@ -189,7 +254,7 @@
       ctx.beginPath();
       points.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])));
       ctx.setLineDash(dash);
-      ctx.strokeStyle = typeof alpha === "number" ? ink(alpha) : alpha;
+      ctx.strokeStyle = ink(alpha);
       ctx.stroke();
       ctx.setLineDash([]);
     }
@@ -214,7 +279,7 @@
     /** A reading: printed at the first spot that is free, or not at all. */
     note(txt, alpha, spots, taken) {
       const { ctx } = this;
-      ctx.font = `12px ${this.mono}`;
+      ctx.font = this.face;
       ctx.direction = "ltr";
       ctx.textBaseline = "middle";
       const w = ctx.measureText(txt).width;
@@ -226,13 +291,20 @@
       ctx.fillText(txt, at[0] - w / 2, at[1]);
     }
 
+    /** Where a light is: on its cape, flat on the map, beside its own signal, or small on the island. */
+    light(k, height) {
+      const { bay, near } = this, p = bay[k], island = bay.isl(...p), sign = [this.tall ? -2.4 : -4.9, CHANNEL[k]];
+      const keep = 1 - near.head - near.web, z = (height * bay.o.lift * Math.max(0, keep - near.code - near.study)) / 1852;
+      return this.px([0, 1].map((i) => p[i] * keep + sign[i] * near.head + island[i] * near.web), z);
+    }
+
     answer(t, born, ease) {
-      const { ctx, bay, ask, W, H, D } = this, notes = [];
+      const { ctx, bay, ask, near, W, H, D } = this, notes = [];
       ctx.setTransform(D, 0, 0, D, 0, 0);
       ctx.clearRect(0, 0, W, H);
       ctx.lineWidth = 1;
       const up = { a: clamp((born - 0.2) / 1.6, 0, 1), f: clamp((born - 6) / 1.5, 0, 1) };
-      const lift = bay.o.lift / 1852, lights = { a: this.px(bay.a, 29 * lift), f: this.px(bay.f, 210 * lift) };
+      const lights = { a: this.light("a", 29), f: this.light("f", 210) };
 
       const line = (from, to, alpha, seen) => {
         const a = this.px(from), b = this.px(to), L = Math.hypot(b[0] - a[0], b[1] - a[1]);
@@ -246,22 +318,34 @@
       if (ask.probe > 0.01) for (const k of ["a", "f"]) line(this.at, bay[k], ask.probe, bay.reach(...this.at, k) > 0.004);
       if (ask.sail > 0.01) { line(bay.club, bay.a, ask.sail, true); line(bay.club, bay.f, ask.sail, false); }
       if (Math.max(ask.probe, ask.sail) > 0.01) this.cross(this.px(this.at), Math.max(ask.probe, ask.sail) * 0.8);
+      if (ask.code > 0.01 && !(this.still && !this.frozen)) {
+        // the row being read, by its latitude
+        const y = 5.9 - mod(t * 0.55, 11.8), out = 7.2 * Math.sqrt(Math.max(0, 1 - ((y - 0.55) / 5.7) ** 2));
+        let x = 0.35 + out, p = this.px([x, y]);
+        while (x > -5 && p[0] > W - 104) p = this.px([(x -= 0.1), y]);
+        notes.push([this.degrees(bay.toLL(0, y)[0], 2, "N", "S"), ask.code * soft(0.4, 2.6, out), [[p[0] + 44, p[1]]]]);
+      }
       if (ask.study > 0.01) {
-        for (let i = 1; i <= 4; i++) this.path(Array.from({ length: 97 }, (_, j) => this.px([bay.a[0] + Math.sin((j / 96) * TAU) * i, bay.a[1] + Math.cos((j / 96) * TAU) * i])), ask.study * (0.42 - i * 0.075));
-        const p = this.px([bay.a[0] + 1.02, bay.a[1] - 0.2]);
-        notes.push(["c = 1 M/s", ask.study, [[p[0] + 42, p[1]], [p[0] - 60, p[1] + 30]]]);
+        // one wavelength, crest to crest, carried outwards by the wave
+        const go = this.still && !this.frozen ? 0.5 : mod(0.25 + (t * 0.9) / TAU, 1), way = this.tall ? 2.05 : 4.95, on = (d) => this.px([bay.a[0] + Math.sin(way) * d, bay.a[1] + Math.cos(way) * d]);
+        const alpha = ask.study * Math.sin(go * Math.PI), a = on(1 + go), b = on(2 + go), L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = [(a[1] - b[1]) / L, (b[0] - a[0]) / L];
+        this.path([a, b], alpha * 0.55);
+        for (const e of [a, b]) this.path([[e[0] - n[0] * 5, e[1] - n[1] * 5], [e[0] + n[0] * 5, e[1] + n[1] * 5]], alpha * 0.8);
+        notes.push(["λ = 1 M", alpha, [18, -18].map((d) => [(a[0] + b[0]) / 2 + n[0] * d, (a[1] + b[1]) / 2 + n[1] * d])]);
       }
       if (ask.web > 0.01) {
-        const a = (PALMA.bearing * TAU) / 360, s = this.px(bay.club), e = this.px([bay.club[0] + Math.sin(a) * 4.6, bay.club[1] + Math.cos(a) * 4.6]);
-        const on = (f) => [s[0] + (e[0] - s[0]) * f, s[1] + (e[1] - s[1]) * f], fade = ctx.createLinearGradient(...s, ...e);
-        fade.addColorStop(0, ink(0.62 * ask.web));
-        fade.addColorStop(1, ink(0));
-        this.path([on(0.03), e], fade);
+        const s = this.px(bay.isl(...bay.club)), e = this.px(bay.isl(...bay.palma)), L = Math.hypot(e[0] - s[0], e[1] - s[1]), on = (f) => [s[0] + (e[0] - s[0]) * f, s[1] + (e[1] - s[1]) * f];
+        this.path([on(11 / L), on(1 - 12 / L)], ask.web * 0.5);
         this.cross(s, ask.web * 0.8);
-        notes.push([`${PALMA.bearing}° ${this.num(PALMA.miles)} M`, ask.web, [...[0.46, 0.36, 0.28, 0.2].map(on), [s[0] + 24, s[1] + 26], [s[0] + 60, s[1] - 24]]]);
+        this.lamp(e, 1, ask.web);
+        notes.push([TO_PALMA.replace(".", this.dec), ask.web, [0.5, 0.42, 0.58, 0.34].map(on)]);
       }
 
-      // lines die out before they reach the words
+      const steady = this.still && !this.frozen;
+      this.lamp(lights.a, steady ? 1 : Bay.occ(t), up.a);
+      this.lamp(lights.f, steady ? 0.5 : Math.min(1, Bay.fla(t) * 1.6), up.f);
+
+      // lines and lamps die out before they reach the words
       ctx.save();
       ctx.globalCompositeOperation = "destination-out";
       ctx.shadowColor = ctx.fillStyle = "#000";
@@ -269,18 +353,15 @@
       for (const b of this.boxes) ctx.fillRect(b[0], b[1], b[2] - b[0], b[3] - b[1]);
       ctx.restore();
 
-      const taken = [];
+      const taken = [], veil = (1 - soft(0, 0.3, near.web)) * Math.abs(1 - 2 * near.head); // not while the points are on their way
       for (const k of ["a", "f"]) {
         const el = this.labs[k], w = (el.w = el.w || el.offsetWidth), x = lights[k][0] + 13, y = lights[k][1] - 21, ok = this.free(x - 5, y, w, 20);
         this.shown[k] += (ok - this.shown[k]) * ease;
         el.style.transform = `translate(${x.toFixed(2)}px,${y.toFixed(2)}px)`;
-        el.style.opacity = (up[k] * this.shown[k]).toFixed(3);
+        el.style.opacity = (up[k] * this.shown[k] * veil).toFixed(3);
         if (ok) taken.push([x - 5, y, x + w - 5, y + 20]);
       }
       notes.forEach((n) => this.note(...n, taken));
-      const steady = this.still && !this.frozen;
-      this.lamp(lights.a, steady ? 1 : Bay.occ(t), up.a);
-      this.lamp(lights.f, steady ? 0.5 : Math.min(1, Bay.fla(t) * 1.6), up.f);
     }
 
     /** Both lights as this position receives them: late by the distance, flat where the land is in the way. */
@@ -312,6 +393,7 @@
       const level = asked && height !== null;
       set(slot.place, level ? `${Math.round(height)} m` : rest.place);
       slot.place.classList.toggle("m", level);
+      this.gl.style.cursor = this.form.head + this.form.web < 0.02 ? "" : "default"; // nothing to receive there
     }
 
     /* ---- being asked */
@@ -328,13 +410,16 @@
         this.wake();
       };
       const row = (ev) => ev.target.closest?.("[data-row]")?.dataset.row || null;
-      const want = (n) => { if (n) this.probe = null; if (n !== this.want) { this.want = n; this.touched = performance.now(); this.wake(); } };
+      const want = (n) => { clearTimeout(this.dwell); if (n) this.probe = null; if (n !== this.want) { this.want = n; this.touched = performance.now(); this.wake(); } };
+      const dwell = (n) => { clearTimeout(this.dwell); this.dwell = setTimeout(() => want(n), DWELL); };
       add(this.gl, "pointermove", (ev) => place(ev, ev.pointerType === "mouse" ? 9000 : 6000));
       add(this.gl, "pointerdown", (ev) => place(ev, 6000));
       add(this.gl, "pointerleave", (ev) => { if (ev.pointerType === "mouse") { this.probe = null; this.wake(); } });
-      add(this.root, "pointerover", (ev) => want(row(ev)));
-      add(this.root, "focusin", (ev) => want(row(ev)));
+      add(this.root, "pointerover", (ev) => { if (ev.pointerType === "mouse") dwell(row(ev)); });
+      add(this.root, "pointerleave", () => dwell(null));
+      add(this.root, "focusin", (ev) => { if (ev.target.matches(":focus-visible")) want(row(ev)); });
       add(this.root, "focusout", () => want(null));
+      add(this.root, "click", () => setTimeout(() => { this.touched = performance.now(); this.wake(); }));
       add(calm, "change", () => { this.setStill(); this.wake(); });
     }
 
@@ -343,6 +428,7 @@
       cancelAnimationFrame(this.raf);
       clearInterval(this.tick);
       clearTimeout(this.idle);
+      clearTimeout(this.dwell);
       this.sizes.disconnect();
       this.words.disconnect();
       this.on.forEach((off) => off());

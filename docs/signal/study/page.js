@@ -1,4 +1,4 @@
-/* Language and rows. Stills by address: ?lang=ar&t=45.2&focus=sail&open=sail&probe=4.2,1.6&born=4&clock=12:41:07 */
+/* Language and rows. Stills by address: ?lang=ar&t=45.2&focus=sail&open=sail&form=.5&probe=4.2,1.6&born=4&clock=12:41:07 */
 (async () => {
   const q = Object.fromEntries(new URLSearchParams(location.search));
   const num = (v) => (v === undefined ? undefined : Number(v));
@@ -36,11 +36,13 @@
   if (text(q.lang || "es")) speak(q.lang || "es");
   if (q.open) open(now().querySelector(`[data-row=${q.open}]`));
   try {
-    const map = await loadBay("bay.png", await (await fetch("bay.json")).json());
+    const meta = await (await fetch("bay.json")).json();
+    const [map, island] = await Promise.all([loadBay("bay.png", meta), loadBay("island.png", meta.island)]);
+    map.island = island;
     await document.fonts.ready;
     readings = window.readings = new Readings(root, map, {
       text: now(), dec: now().dataset.dec, clock: q.clock, focus: q.focus, still: q.still === "1",
-      t: num(q.t), born: num(q.born), probe: q.probe?.split(",").map(Number),
+      t: num(q.t), born: num(q.born), form: num(q.form), probe: q.probe?.split(",").map(Number),
     });
   } catch (err) {
     root.classList.add("plain"); // no WebGL: the words, over a still of the same bay

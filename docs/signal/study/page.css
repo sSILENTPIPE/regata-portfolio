@@ -10,14 +10,14 @@ html, body { margin: 0; height: 100% }
   --calm: cubic-bezier(.22, .61, .2, 1);
   position: relative; display: grid; min-height: 100%; overflow: hidden;
   background: var(--void); color: var(--ink);
-  font: 400 13px/20px var(--sans); letter-spacing: .005em; -webkit-font-smoothing: antialiased;
+  font: 400 12px/20px var(--sans); letter-spacing: .01em; -webkit-font-smoothing: antialiased;
 }
 .bay * { box-sizing: border-box }
 .bay :is(h1, p, dl, dd, ul) { margin: 0; padding: 0; font: inherit; list-style: none }
 .bay :is(a, button) { margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; text-align: inherit; text-decoration: none; cursor: pointer }
 .bay :is(a, button, dt, dd) { transition: color .42s var(--calm) }
 .bay :focus-visible { outline: 1px solid var(--ink); outline-offset: 4px }
-.bay .m { font-family: var(--mono); font-size: 12.5px; font-variant-numeric: tabular-nums; letter-spacing: 0; white-space: nowrap }
+.bay .m { font-family: var(--mono); font-size: 11.5px; font-variant-numeric: tabular-nums; letter-spacing: 0; white-space: nowrap }
 .d { color: var(--dim) }
 .nw { white-space: nowrap }
 
@@ -25,11 +25,12 @@ html, body { margin: 0; height: 100% }
 .bay canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block }
 [data-gl] { cursor: crosshair; touch-action: manipulation }
 [data-ov] { pointer-events: none }
-.lab { position: absolute; top: 0; left: 0; z-index: 1; opacity: 0; margin-left: -5px; padding: 0 5px; color: var(--dim); background: rgb(4 5 6 / .72); pointer-events: none; direction: ltr; will-change: transform }
+.lab { position: absolute; top: 0; left: 0; z-index: 1; opacity: 0; margin-left: -5px; padding: 0 5px; color: var(--dim); background: rgb(4 5 6 / .86); pointer-events: none; direction: ltr; will-change: transform }
 
 /* the words: one grid over the field. Identity, open space, data, trace */
 .text { grid-area: 1 / 1; position: relative; z-index: 2; display: grid; grid-template-rows: auto minmax(24px, 1fr) auto auto; padding: 28px 32px 24px; pointer-events: none }
 .text[hidden] { display: none }
+.text:lang(ar) { letter-spacing: 0 } /* joined letters stay joined */
 .text [data-quiet] { pointer-events: auto }
 .top, .foot { display: flex; justify-content: space-between }
 .foot { grid-row: 3; align-items: flex-end; margin-bottom: 24px }
@@ -63,8 +64,10 @@ html, body { margin: 0; height: 100% }
 .trace [data-trace] { flex: 1 }
 .trace .now { text-align: right }
 
-/* upright or narrow: contact runs on under the data */
+/* upright or narrow: a little larger, and contact runs on under the data */
 @container (max-aspect-ratio: 41/50) or (max-width: 560px) {
+  .bay { font-size: 13px; letter-spacing: .005em }
+  .bay .m { font-size: 12.5px }
   .text { padding: 20px 20px 18px }
   .foot { flex-direction: column; align-items: stretch; margin-bottom: 16px }
   .row { grid-template-columns: 74px minmax(0, 1fr); padding: 4px 0 }

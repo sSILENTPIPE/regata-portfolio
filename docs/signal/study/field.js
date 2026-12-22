@@ -1,46 +1,94 @@
-/* The bay of Pollença as a signal field. Plain WebGL; the GLSL moves unchanged into a THREE.ShaderMaterial. */
+/*
+ * The bay of Pollença as a signal field, and the four other forms its points can take:
+ * raster (the map as numbers), waves (two sources), signal (both lights against time), island (all of Mallorca).
+ * Plain WebGL; the GLSL moves unchanged into a THREE.ShaderMaterial.
+ */
 (function () {
   "use strict";
   var M_PER_DEG = 60; // nautical miles per degree of latitude
   var LIGHTS = { a: [39.89972, 3.11056], f: [39.96096, 3.211849] };
-  var CLUB = [39.9045, 3.0862];
+  var CLUB = [39.9045, 3.0862]; // RCN Puerto de Pollença
+  var PALMA = [39.5696, 2.6502];
+  var ISLAND = { center: [39.612, 2.905], scale: 0.2 }; // where the island form is centred, and how small it is drawn
 
-  var VERT = [
-    "attribute vec3 aPos; attribute vec2 aLit; attribute vec3 aMisc;",
-    "uniform mat4 uVP; uniform float uT, uC, uLift, uDpr, uAmb, uGain, uStill, uBorn, uLamp; uniform vec4 uQ[4]; uniform vec2 uA, uF;",
-    "varying float vB; varying float vW;",
-    "float h2(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }",
-    "float vn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y); }",
+  // the two light characters, shared by every program: seconds in, brightness out
+  var LAMPS = [
     "float gate(float t, float a, float b){ return smoothstep(a-.10,a+.10,t)*(1.-smoothstep(b-.10,b+.10,t)); }",
     // Oc(2) 8s: light 4.5, dark 1, light 1.5, dark 1 (shifted by 2 s so no eclipse sits on the seam)
     "float occ(float t){ t=mod(t-2.,8.); return 1.-gate(t,2.5,3.5)-gate(t,5.,6.); }",
     // Fl(4) 20s: four short flashes with a phosphor tail
     "float puls(float t){ return t<0. ? 0. : (1.-exp(-t*30.))*(.82*exp(-t*3.2)+.18*exp(-t*.9)); }",
     "float fla(float t){ t=mod(t,20.); float s=0.; for(int i=0;i<4;i++) s+=puls(t-3.*float(i)); return s; }",
+  ].join("\n");
+  var VERT = [
+    "attribute vec3 aPos; attribute vec2 aLit; attribute vec4 aMisc; attribute vec4 aIsl;",
+    "uniform mat4 uVP; uniform float uT, uC, uLift, uDpr, uAmb, uGain, uStill, uBorn, uLamp, uFocus, uHalo; uniform vec4 uQ[5]; uniform vec4 uForm; uniform vec3 uHere; uniform vec2 uA, uF;",
+    "varying float vB; varying float vW;",
+    "float h2(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }",
+    "float vn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y); }",
+    LAMPS,
     "void main(){",
-    "  vec3 p=aPos; float sea=aMisc.z, seed=aMisc.y;",
+    "  vec3 p=aPos; float sea=aMisc.z, seed=aMisc.y, rank=aMisc.w, go=1.-uStill;",
     "  float dA=distance(p.xy,uA), dF=distance(p.xy,uF);",
+    // the bay
     "  float sA=mix(occ(uT-dA/uC),1.,uStill), sF=mix(fla(uT-dF/uC),.22,uStill);",
     "  float w=sin(p.x*5.1+uT*.42+p.y*2.3)*.5+sin(p.y*7.7-uT*.31+p.x*1.9)*.5;",
-    "  p.z=p.z*uLift+sea*w*.012*(1.-uStill);",
-    "  vec2 g=vec2(p.x*.9+p.y*.5+uT*.045*(1.-uStill), p.y*1.9-p.x*.35);",
+    "  vec2 g=vec2(p.x*.9+p.y*.5+uT*.045*go, p.y*1.9-p.x*.35);",
     "  float gust=vn(g*1.15)*.65+vn(g*2.9+7.)*.35; float paw=smoothstep(.30,.74,gust);",
     "  float shimmer=mix(1.,(.16+1.35*paw)*(.62+.76*fract(seed*7.13+w*.22)),sea);",
-    "  float born=smoothstep(0.,.55,uBorn*uC-dA);",
-    "  float edge=(1.-smoothstep(0.,.42,abs(uBorn*uC-dA-.2)))*(1.-smoothstep(4.5,8.,dA));",
-    "  float b=born*(uAmb*aMisc.x*mix(1.,.35+paw,sea)+uGain*(aLit.x*sA*.86*shimmer+aLit.y*sF*mix(1.15,mix(2.1,2.1*shimmer,.45),sea))*uLamp)+edge*(1.-uStill)*(aMisc.x*.32+aLit.x*uGain*.5);",
+    "  float front=uBorn*uC-dA, born=smoothstep(0.,.55,front); vec3 any=vec3(fract(seed*13.71),fract(seed*71.37),fract(seed*37.17))-.5;",
+    "  float edge=(1.-smoothstep(0.,.42,abs(front-.2)))*(1.-smoothstep(4.5,8.,dA));",
+    "  float b=born*(uAmb*aMisc.x*mix(1.,.35+paw,sea)+uGain*(aLit.x*sA*.86*shimmer+aLit.y*sF*mix(1.15,mix(2.1,2.1*shimmer,.45),sea))*uLamp)+edge*go*(aMisc.x*.32+aLit.x*uGain*.5);",
+    "  float warm=aLit.y*sF*1.6, h=p.z; p.z=p.z*uLift+sea*w*.012*go;",
+    // under the receiver the points lift a little out of the dark
+    "  vec2 near=p.xy-uHere.xy; float here=uHere.z*exp(-dot(near,near)*5.); b+=here*(.16+.5*aMisc.x)*mix(.7,1.,1.-sea);",
+    // before the first light arrives there is only noise
+    "  float noise=1.-smoothstep(0.,1.1,front); if(noise>0.){ p+=(any*vec3(2.1,2.1,1.3)+.12*sin(uT*.5+seed*vec3(40.,70.,90.)))*noise; b=mix(b,.24*step(.02,aMisc.x)*smoothstep(-.25,1.6,uBorn),noise); }",
+    // the other forms. The change runs outwards from l'Avançada, and back into it
+    "  float order=.42*clamp(dA/9.+(seed-.5)*.22,0.,1.); vec4 f=smoothstep(vec4(order),vec4(order+.58),uForm);",
+    "  float sum=f.x+f.y+f.z+f.w; if(sum>1.){ f/=sum; sum=1.; }",
+    "  if(sum>0.){",
+    "    vec3 q=p*(1.-sum), at; float c=b*(1.-sum), far=0.;",
+    "    if(f.x>0.){",
+    // raster: one dot per cell, as bright as its height; a line reads it from north to south
+    "      at=vec3((floor(p.x/.0759)+.5)*.0759,p.y,0.); float read=mod(5.9-p.y-uT*.55*go,11.8);",
+    "      q+=f.x*at; c+=f.x*(aMisc.x*born*(mix(.05+1.15*sqrt(h/.313),.035,sea)+.5*exp(-read*2.2)*go)+here*.5);",
+    "    }",
+    "    if(f.y>0.){",
+    // waves: two sources, one wavelength of a mile
+    "      float s=(sin(6.2832*dA-uT*.9*go)/(1.+.30*dA)+sin(6.2832*dF-uT*.9*go)/(1.+.30*dF))*step(.001,aMisc.x);",
+    "      float hem=smoothstep(.02,.30,aMisc.x); q+=f.y*vec3(p.xy,s*.13); c+=f.y*hem*(.07+.95*pow(clamp(s*.62+.42,0.,1.),3.))*mix(.62,1.,sea);",
+    "    }",
+    "    if(f.z>0.){",
+    // signal: every row is one receiver, a little farther from its light than the row before
+    "      float k=rank*52., row=floor(k), u=fract(k), band=1.-step(26.,row), v=1.-(row-26.*(1.-band))/25.; float tau=uT-(1.-u)*30.-v*3.2;",
+    "      float s=mix(occ(tau),min(1.,fla(tau)*1.5),band), dv=mix(occ(tau+.2),min(1.,fla(tau+.2)*1.5),band)-s;",
+    "      at=vec3((u-.5)*15.,mix(-3.7,.9,band)+v*2.8,s*mix(.36,.62,band)); far=distance(at,p);",
+    "      q+=f.z*at; c+=f.z*smoothstep(0.,.22,u)*(1.-smoothstep(.80,1.,u))*(.13+.30*s+.55*abs(dv))*mix(.45,1.,sin(v*3.1416)); warm=mix(warm,band*s,f.z);",
+    "    }",
+    // island: every point has a place on it
+    "    if(f.w>0.){ far=mix(far,distance(aIsl.xyz,p),f.w); q+=f.w*aIsl.xyz; c+=f.w*aIsl.w; }",
+    // on the way they are loose, large and faint
+    "    float mix2=f.x*f.x+f.y*f.y+f.z*f.z+f.w*f.w+(1.-sum)*(1.-sum), loose=2.*(1.-mix2);",
+    "    q+=any*loose*min(2.4,.10+far*.30)*go;",
+    "    p=q; b=c*(1.-.2*min(1.,loose)*min(1.,far))+.16*min(1.,loose)*min(1.,far*.7)*step(.001,aMisc.x); sum=min(1.,loose)*min(1.,far*.7);",
+    "  }",
     "  gl_Position=uVP*vec4(p,1.); vec2 s=gl_Position.xy/gl_Position.w*.5+.5;",
-    "  for(int i=0;i<4;i++){ vec2 d=max(abs(s-uQ[i].xy)-uQ[i].zw,0.)*vec2(1.,.62); b*=mix(.10,1.,smoothstep(0.,.075,length(d))); }",
-    "  vB=b; vW=clamp(aLit.y*sF*1.6,0.,1.);",
-    "  gl_PointSize=uDpr*(1.05+.75*clamp(b,0.,1.)+.35*(1.-sea));",
+    "  for(int i=0;i<5;i++){ vec2 d=max(abs(s-uQ[i].xy)-uQ[i].zw,0.)*vec2(1.,.62); b*=mix(.10,1.,smoothstep(0.,.15,length(d))); }",
+    "  vW=clamp(warm,0.,1.);",
+    // depth of field: soft and wide away from the plane of focus
+    "  float blur=clamp(abs(gl_Position.w-uFocus)/uFocus*3.2-.25,0.,1.)+sum*.9;",
+    "  gl_PointSize=uDpr*(1.05+.75*clamp(b,0.,1.)+.35*(1.-sea)+1.7*blur); vB=b/(1.+1.5*blur);",
+    "  if(uHalo>0.){ gl_PointSize=uDpr*uHalo; vB=1.3*smoothstep(.34,1.1,b); if(vB<.01) gl_Position=vec4(2.,2.,2.,1.); }",
     "}",
   ].join("\n");
   var FRAG = [
-    "precision mediump float; varying float vB; varying float vW;",
-    "void main(){ vec2 q=gl_PointCoord-.5; float a=1.-smoothstep(.30,.52,length(q));",
+    "precision mediump float; varying float vB; varying float vW; uniform float uSoft;",
+    "void main(){ float r=length(gl_PointCoord-.5), a=mix(1.-smoothstep(.30,.52,r),pow(max(0.,1.-r*2.),2.)*.05,uSoft);",
     "  vec3 c=mix(vec3(.74,.79,.82),vec3(1.,.985,.95),vW); gl_FragColor=vec4(c*vB*a,1.); }",
   ].join("\n");
 
+  var SIZE = 13; // numbers per point
   function shader(gl, type, src) {
     var s = gl.createShader(type);
     gl.shaderSource(s, src);
@@ -95,6 +143,10 @@
     var l = Math.sqrt(dot(a, a));
     return [a[0] / l, a[1] / l, a[2] / l];
   }
+  /* a byte of the map as metres. Under 3 is sea: private modes blur what a page reads back, and no coast may move */
+  function metres(v, top) {
+    return v < 3 ? -1 : Math.pow((v - 1) / 254, 2) * top;
+  }
   function rnd(seed) {
     return function () {
       seed = (seed * 16807) % 2147483647;
@@ -115,9 +167,10 @@
         sea: 0.5,
         c: 1,
         lift: 2.2,
-        amb: 0.2,
-        gain: 2.2,
+        amb: 0.38,
+        gain: 3,
         lamp: 1,
+        halo: 30,
         radius: [7.6, 5.7, 6.1],
         axis: [0.35, 0.55],
         shift: [0, 0],
@@ -165,12 +218,12 @@
         y = ((map.north - la) / (map.north - map.south)) * H;
       if (x < 0 || y < 0 || x > W - 1 || y > H - 1) return null;
       var q = ((y | 0) * W + (x | 0)) * 4;
-      return d[q] === 0 ? 0 : Math.pow((d[q] - 1) / 254, 2) * map.hmax;
+      return Math.max(0, metres(d[q], map.hmax));
     };
     for (var y = 1; y < H - 1; y += o.row)
       for (var x = 1; x < W - 1; x += o.col) {
         var jx = x + (R() - 0.5) * o.col * 0.7,
-          s = d[((y | 0) * W + (jx | 0)) * 4] === 0 ? 1 : 0,
+          s = d[((y | 0) * W + (jx | 0)) * 4] < 3 ? 1 : 0,
           keep = R();
         if (s && keep > o.sea) continue;
         var la = map.north + ((map.south - map.north) * y) / H,
@@ -188,10 +241,17 @@
         var A = Math.pow(at(jx, y, 1) / 255, 2),
           F = Math.pow(at(jx, y, 2) / 255, 2),
           slope = Math.max(0, Math.min(1, 0.5 + (h - hl) / 55));
-        v.push(p[0], p[1], h / 1852, A * fade, F * fade, (s ? 0.3 : 0.55 + 1.25 * slope) * fade, R(), s);
+        v.push(p[0], p[1], h / 1852, A * fade, F * fade, (s ? 0.3 : 0.55 + 1.25 * slope) * fade, R(), s, 0, 0, 0, 0, 0);
         n++;
       }
     this.n = n;
+    this.palma = this.toXY.apply(null, PALMA);
+    var ic = this.toXY.apply(null, ISLAND.center),
+      S = ISLAND.scale;
+    this.isl = function (x, y) {
+      return [(x - ic[0]) * S, (y - ic[1]) * S];
+    };
+    this.spread(v, n, S);
     var prog = (this.prog = gl.createProgram());
     gl.attachShader(prog, shader(gl, gl.VERTEX_SHADER, VERT));
     gl.attachShader(prog, shader(gl, gl.FRAGMENT_SHADER, FRAG));
@@ -200,24 +260,68 @@
     var buf = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, buf);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STATIC_DRAW);
+    // one point in eight, for the glow
+    var few = [];
+    for (var i = 0; i < n; i += 8) for (var j = 0; j < SIZE; j++) few.push(v[i * SIZE + j]);
+    this.few = gl.createBuffer();
+    this.nFew = few.length / SIZE;
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.few);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(few), gl.STATIC_DRAW);
     this.at = [
       ["aPos", 3, 0],
       ["aLit", 2, 12],
-      ["aMisc", 3, 20],
+      ["aMisc", 4, 20],
+      ["aIsl", 4, 36],
     ].map(function (a) {
       return [gl.getAttribLocation(prog, a[0]), a[1], a[2]];
     });
     this.u = {};
-    ["uVP", "uT", "uC", "uLift", "uDpr", "uAmb", "uGain", "uStill", "uBorn", "uLamp", "uQ", "uA", "uF"].forEach(function (k) {
+    ["uVP", "uT", "uC", "uLift", "uDpr", "uAmb", "uGain", "uStill", "uBorn", "uLamp", "uQ", "uA", "uF", "uForm", "uFocus", "uHalo", "uSoft", "uHere"].forEach(function (k) {
       self.u[k] = gl.getUniformLocation(prog, k);
     });
     this.a = this.toXY.apply(null, LIGHTS.a);
     this.f = this.toXY.apply(null, LIGHTS.f);
     this.club = this.toXY.apply(null, CLUB);
     this.buf = buf;
-    this.none = new Float32Array([-9, -9, 0, 0, -9, -9, 0, 0, -9, -9, 0, 0, -9, -9, 0, 0]);
-    this.mesh();
+    this.none = new Float32Array(20).fill(-9);
+    this.here = [0, 0, 0]; // the receiver, and how far it has come in
+    this.form = { raster: 0, waves: 0, signal: 0, island: 0 }; // how far each has come, 0..1
+    this.hide = this.mesh(map, 2, function (p) { return p; });
+    if (map.island) this.hideIsland = this.mesh(map.island, 2, function (p) { return self.isl(p[0], p[1]); }, S);
   }
+  /* every point also gets a rank, and a place on the island: same order, rows from north to south */
+  Bay.prototype.spread = function (v, n, S) {
+    var m = this.map.island, runs = [], total = 0, row = 2.6, i, x, y;
+    for (i = 0; i < n; i++) v[i * SIZE + 8] = (i + 0.5) / n;
+    if (!m) return;
+    function cell(x, y) {
+      var q = m.px[(Math.max(0, Math.min(m.h - 1, y)) * m.w + Math.max(0, Math.min(m.w - 1, x))) * 4];
+      return metres(q, m.hmax);
+    }
+    function h(x, y) {
+      var a = Math.floor(x - 0.5), b = Math.floor(y - 0.5), u = x - 0.5 - a, w = y - 0.5 - b;
+      return (Math.max(0, cell(a, b)) * (1 - u) + Math.max(0, cell(a + 1, b)) * u) * (1 - w) + (Math.max(0, cell(a, b + 1)) * (1 - u) + Math.max(0, cell(a + 1, b + 1)) * u) * w;
+    }
+    for (y = 1; y < m.h - 1; y += row)
+      for (x = 0; x < m.w; x++)
+        if (cell(x, y | 0) >= 0) {
+          runs.push(x, y);
+          total++;
+        }
+    for (i = 0; i < n; i++) {
+      var f = ((i + 0.5) / n) * total, k = f | 0;
+      x = runs[k * 2] + f - k;
+      y = runs[k * 2 + 1];
+      var here = h(x, y), p = this.toXY(m.north + ((m.south - m.north) * y) / m.h, m.west + ((m.east - m.west) * x) / m.w), t = this.isl(p[0], p[1]);
+      var coast = [cell((x - 1.5) | 0, y | 0), cell((x + 1.5) | 0, y | 0), cell(x | 0, (y - 1.5) | 0), cell(x | 0, (y + 1.5) | 0)].some(function (a) { return a < 0; }) ? 1 : 0;
+      var slope = Math.max(0, Math.min(1, 0.36 + (here - h(x - 1.6, y - 0.8)) / 300));
+      var town = Math.hypot(p[0] - this.palma[0], p[1] - this.palma[1]);
+      v[i * SIZE + 9] = t[0];
+      v[i * SIZE + 10] = t[1];
+      v[i * SIZE + 11] = (here / 1852) * S * 2.6;
+      v[i * SIZE + 12] = 0.06 + 0.95 * slope * slope + 0.22 * coast + 0.75 * Math.exp(-town * town / 3.2);
+    }
+  };
   Bay.prototype.reach = function (x, y, k) {
     var ll = this.toLL(x, y),
       m = this.map,
@@ -281,25 +385,23 @@
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.enable(gl.DEPTH_TEST);
     gl.disable(gl.BLEND);
+    // ridges hide what is behind them, once the form they belong to has settled
+    var f = this.form,
+      gone = Math.min(1, (f.raster + f.waves + f.signal + f.island) * 4),
+      come = Math.max(0, (f.island - 0.72) / 0.28);
     gl.useProgram(this.mprog);
     gl.colorMask(false, false, false, false);
-    gl.bindBuffer(gl.ARRAY_BUFFER, this.mvb);
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.mib);
-    gl.enableVertexAttribArray(this.ma);
-    gl.vertexAttribPointer(this.ma, 3, gl.FLOAT, false, 0, 0);
     gl.uniformMatrix4fv(this.mu.vp, false, vp);
-    gl.uniform1f(this.mu.lift, o.lift);
-    gl.drawElements(gl.TRIANGLES, this.mn, gl.UNSIGNED_SHORT, 0);
+    gl.uniform2fv(this.mu.a, this.a);
+    gl.uniform1f(this.mu.front, born === undefined ? 99 : born * o.c);
+    if (gone < 1) this.cover(this.hide, o.lift, gone);
+    gl.uniform1f(this.mu.front, 99);
+    if (come > 0 && this.hideIsland) this.cover(this.hideIsland, 2.6, 1 - come);
     gl.colorMask(true, true, true, true);
     gl.depthMask(false);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE);
     gl.useProgram(this.prog);
-    gl.bindBuffer(gl.ARRAY_BUFFER, this.buf);
-    this.at.forEach(function (a) {
-      gl.enableVertexAttribArray(a[0]);
-      gl.vertexAttribPointer(a[0], a[1], gl.FLOAT, false, 32, a[2]);
-    });
     gl.uniformMatrix4fv(u.uVP, false, vp);
     gl.uniform1f(u.uT, t);
     gl.uniform1f(u.uC, o.c);
@@ -313,27 +415,51 @@
     gl.uniform4fv(u.uQ, this.quiet || this.none);
     gl.uniform2fv(u.uA, this.a);
     gl.uniform2fv(u.uF, this.f);
-    gl.drawArrays(gl.POINTS, 0, this.n);
+    gl.uniform4f(u.uForm, f.raster, f.waves, f.signal, f.island);
+    gl.uniform3fv(u.uHere, this.here);
+    gl.uniform1f(u.uFocus, o.dist);
+    this.points(this.buf, this.n, 0);
+    if (o.halo) this.points(this.few, this.nFew, o.halo);
   };
-  /* near ridges hide far ones: the relief is written to depth only, a little below the points */
-  Bay.prototype.mesh = function () {
+  Bay.prototype.points = function (buf, n, halo) {
+    var gl = this.gl;
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    this.at.forEach(function (a) {
+      gl.enableVertexAttribArray(a[0]);
+      gl.vertexAttribPointer(a[0], a[1], gl.FLOAT, false, SIZE * 4, a[2]);
+    });
+    gl.uniform1f(this.u.uHalo, halo);
+    gl.uniform1f(this.u.uSoft, halo ? 1 : 0);
+    gl.drawArrays(gl.POINTS, 0, n);
+  };
+  Bay.prototype.cover = function (m, lift, sink) {
+    var gl = this.gl;
+    gl.bindBuffer(gl.ARRAY_BUFFER, m.vb);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, m.ib);
+    gl.enableVertexAttribArray(this.ma);
+    gl.vertexAttribPointer(this.ma, 3, gl.FLOAT, false, 0, 0);
+    gl.uniform1f(this.mu.lift, lift);
+    gl.uniform1f(this.mu.sink, sink);
+    gl.drawElements(gl.TRIANGLES, m.n, gl.UNSIGNED_SHORT, 0);
+  };
+  /* near ridges hide far ones: a relief written to depth only, a little below the points */
+  Bay.prototype.mesh = function (m, st, place, scale) {
     var gl = this.gl,
-      m = this.map,
-      st = 2,
       W = Math.floor((m.w - 1) / st) + 1,
       H = Math.floor((m.h - 1) / st) + 1,
       v = new Float32Array(W * H * 3),
       ix = new Uint16Array((W - 1) * (H - 1) * 6),
-      k = 0;
-    for (var j = 0; j < H; j++)
-      for (var i = 0; i < W; i++) {
-        var q = (j * st * m.w + i * st) * 4,
-          r = m.px[q],
-          z = r === 0 ? 0 : Math.pow((r - 1) / 254, 2) * m.hmax,
-          p = this.toXY(m.north + ((m.south - m.north) * j * st) / m.h, m.west + ((m.east - m.west) * i * st) / m.w);
+      k = 0,
+      i,
+      j;
+    for (j = 0; j < H; j++)
+      for (i = 0; i < W; i++) {
+        var r = m.px[(j * st * m.w + i * st) * 4],
+          z = Math.max(0, metres(r, m.hmax)),
+          p = place(this.toXY(m.north + ((m.south - m.north) * j * st) / m.h, m.west + ((m.east - m.west) * i * st) / m.w));
         v[k++] = p[0];
         v[k++] = p[1];
-        v[k++] = (z - 9) / 1852;
+        v[k++] = ((z - 9) / 1852) * (scale || 1);
       }
     k = 0;
     for (j = 0; j < H - 1; j++)
@@ -346,26 +472,27 @@
         ix[k++] = a + W;
         ix[k++] = a + W + 1;
       }
-    var P = (this.mprog = gl.createProgram());
-    gl.attachShader(
-      P,
-      shader(
-        gl,
-        gl.VERTEX_SHADER,
-        "attribute vec3 aPos; uniform mat4 uVP; uniform float uLift; void main(){ gl_Position=uVP*vec4(aPos.xy,aPos.z*uLift-.012,1.); }",
-      ),
-    );
-    gl.attachShader(P, shader(gl, gl.FRAGMENT_SHADER, "void main(){ gl_FragColor=vec4(0.); }"));
-    gl.linkProgram(P);
-    this.mvb = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, this.mvb);
+    if (!this.mprog) {
+      var P = (this.mprog = gl.createProgram());
+      gl.attachShader(
+        P,
+        shader(
+          gl,
+          gl.VERTEX_SHADER,
+          "attribute vec3 aPos; uniform mat4 uVP; uniform float uLift, uSink, uFront; uniform vec2 uA; void main(){ float s=max(uSink,1.-smoothstep(0.,1.1,uFront-distance(aPos.xy,uA))); gl_Position=uVP*vec4(aPos.xy,aPos.z*uLift-.012-s*1.4,1.); }",
+        ),
+      );
+      gl.attachShader(P, shader(gl, gl.FRAGMENT_SHADER, "void main(){ gl_FragColor=vec4(0.); }"));
+      gl.linkProgram(P);
+      this.mu = { vp: gl.getUniformLocation(P, "uVP"), lift: gl.getUniformLocation(P, "uLift"), sink: gl.getUniformLocation(P, "uSink"), front: gl.getUniformLocation(P, "uFront"), a: gl.getUniformLocation(P, "uA") };
+      this.ma = gl.getAttribLocation(P, "aPos");
+    }
+    var o = { vb: gl.createBuffer(), ib: gl.createBuffer(), n: ix.length };
+    gl.bindBuffer(gl.ARRAY_BUFFER, o.vb);
     gl.bufferData(gl.ARRAY_BUFFER, v, gl.STATIC_DRAW);
-    this.mib = gl.createBuffer();
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.mib);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, o.ib);
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, ix, gl.STATIC_DRAW);
-    this.mn = ix.length;
-    this.mu = { vp: gl.getUniformLocation(P, "uVP"), lift: gl.getUniformLocation(P, "uLift") };
-    this.ma = gl.getAttribLocation(P, "aPos");
+    return o;
   };
   /* the same two characters as the shader, for the sources and the trace */
   function sst(a, b, x) {
@@ -389,12 +516,14 @@
     return s;
   };
   window.Bay = Bay;
-  /* the map as numbers, untouched by colour management: R height, G and B light */
+  /* a map as numbers, untouched by colour management. The bay: R height, G and B light. The island: height */
   window.loadBay = async function (src, meta) {
     const picture = await createImageBitmap(await (await fetch(src)).blob(), { colorSpaceConversion: "none", premultiplyAlpha: "none" });
     const canvas = Object.assign(document.createElement("canvas"), { width: picture.width, height: picture.height });
     const ctx = canvas.getContext("2d", { willReadFrequently: true });
     ctx.drawImage(picture, 0, 0);
-    return Object.assign({ px: ctx.getImageData(0, 0, canvas.width, canvas.height).data }, meta);
+    const px = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+    for (let i = 0; i < canvas.width; i += 16) if (px[i * 4] > 2) throw new Error("map unreadable"); // the northern edge is all sea
+    return Object.assign({ px }, meta);
   };
 })();
