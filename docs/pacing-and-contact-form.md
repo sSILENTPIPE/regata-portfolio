@@ -2,29 +2,16 @@
 
 A refinement pass on the editorial page after [the Darkroom & Grid restyle](darkroom-grid-restyle.md): clear separation between chapters, slower motion, longer copy, and a contact form that can deliver by email.
 
-## 1. Connect the form to your inbox
+## 1. Where the form delivers
 
-The code is ready. It needs one public access key, which only the owner of the inbox can create.
+The form sends enquiries through [Web3Forms](https://web3forms.com) to the inbox its access key was created with. The key is `accessKey` in `src/config/contactForm.ts`. It is meant to be public: it can only send to that inbox. Never put an SMTP password or a private API key in this file, because all of it ships to the browser.
 
-1. Go to [web3forms.com](https://web3forms.com), enter `ismaelaish11@gmail.com` and create an access key. It arrives in that inbox.
-2. Paste it into `accessKey` in `src/config/contactForm.ts`:
+- **After each deploy that touches the form,** send one test enquiry from the live page and check the inbox **and the spam folder**.
+- **To change the inbox,** create another key at web3forms.com with the new address and replace the old one.
+- **To use Formspree instead,** set `endpoint` to your form URL (`https://formspree.io/f/…`) and leave `accessKey` empty.
+- **With no key and no Formspree URL,** the form opens WhatsApp with the message written, plus an email link with the same text.
 
-   ```ts
-   export const CONTACT_FORM = {
-     endpoint: "https://api.web3forms.com/submit",
-     accessKey: "your-access-key",
-   };
-   ```
-
-3. Merge to `main` (this deploys), send one test enquiry from the live page, and check the inbox **and the spam folder**.
-
-The key is meant to be public: it can only send to that inbox. Never put an SMTP password or a private API key in this file, because all of it ships to the browser.
-
-**Formspree instead:** set `endpoint` to your form URL (`https://formspree.io/f/…`) and leave `accessKey` empty.
-
-**Until a key is set,** the form keeps doing what it did before: it opens WhatsApp with the message written, plus an email link with the same text.
-
-**Before going live with a key:** visitors' names and contact details will pass through Web3Forms, and `/legal/privacidad` is still a placeholder. That text should name the service.
+**Privacy:** visitors' names and contact details pass through Web3Forms, and `/legal/privacidad` is still a placeholder. That text should name the service.
 
 ### How it behaves
 
@@ -35,7 +22,7 @@ The key is meant to be public: it can only send to that inbox. Never put an SMTP
 | The service answers `success: true` | "Mensaje enviado" and an empty form | An email with Reply-To set to the visitor, if they left an email address |
 | Any other answer, no network, or 15 s without one | "No se pudo enviar" and a `mailto:` link with the message written | Nothing typed is lost |
 | Honeypot filled | The same failed state with the `mailto:` link | Nothing is posted |
-| JavaScript off | The form opens the visitor's mail app | `action="mailto:…"` |
+| JavaScript off | The form opens the visitor's mail app | `formaction="mailto:…"` on the button |
 
 There is one new required field, **Correo o teléfono**. Without it an enquiry could arrive by email with no way to answer it.
 
@@ -72,7 +59,7 @@ Run on the static export (`npm run build:artifact`) in headless Chromium.
 - [x] Validation, loading, success, HTTP 200 refusal, no network, honeypot, repeated clicks while sending and right after success.
 - [x] Payload fields and Reply-To; the `mailto:` fallback carries the whole message.
 - [x] Text typed before the scripts load is kept.
-- [ ] **A real delivery to the inbox.** Needs the access key.
+- [ ] **A real delivery to the inbox,** sent from the live page.
 
 ### Arabic and overflow
 - [x] `عربي` sets `dir="rtl"`; strips, bio, form and progress line mirror. No reveal stays hidden after switching language.
