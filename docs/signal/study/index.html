@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es">
+<html lang="es" dir="ltr">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -8,282 +8,286 @@
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=IBM+Plex+Sans&family=IBM+Plex+Sans+Arabic&display=swap">
     <link rel="stylesheet" href="page.css">
     <noscript><style>
-      .text { background: url(still-wide.webp) center / cover }
-      @media (max-aspect-ratio: 41/50), (max-width: 560px) {
-        .text { background: url(still-tall.webp) center top / cover }
-        .foot { background: #040506; box-shadow: 0 0 28px 22px #040506 }
-      }
-      .bay :is(canvas, .trace) { visibility: hidden }
-      .row .more { grid-template-rows: 1fr }
-      .row .more > span { visibility: visible; opacity: 1 }
+      /* everything at once, as a list, over the still */
+      .field { background: url(still-wide.webp) center / cover }
+      @media (max-aspect-ratio: 41/50), (max-width: 560px) { .field { background-image: url(still-tall.webp) } }
+      @media (max-aspect-ratio: 41/50), (max-width: 560px), (max-height: 640px) { .field { opacity: .34 } } /* words lie on it here */
+      .text:not([hidden]) { display: flex; flex-direction: column; min-height: 100cqh; padding-bottom: 28px }
+      .top, .text .part > * { position: static }
+      .text dl { margin-top: auto; padding-top: 28px }
+      .text .part { height: auto; margin-top: 8px }
+      .screen :is(canvas, .lab, .trace, .scale) { display: none }
     </style></noscript>
   </head>
   <body>
-  <div class="screen">
-  <main class="bay">
-    <canvas data-gl role="img"></canvas>
-    <canvas data-ov aria-hidden="true"></canvas>
-    <p class="lab m" data-lab="a" aria-hidden="true">Oc(2) 8s 29m</p>
-    <p class="lab m" data-lab="f" aria-hidden="true">Fl(4) 20s 210m</p>
-    <div class="text" lang="es" dir="ltr" data-dec="," data-alt="La bahía de Pollença de noche, trazada con líneas de puntos. La iluminan dos faros, cada uno a su ritmo: Punta de l&#x27;Avançada, dos ocultaciones cada 8 segundos; Formentor, cuatro destellos cada 20 segundos.">
-      <header class="top">
-        <div data-quiet><h1>Ismael Aish Ghali</h1><p class="d">Palma, Mallorca</p></div>
-        <div data-quiet class="end"><p class="m" dir="ltr" data-pos>39°54′N 003°04′E</p><p class="d" data-place>Port de Pollença</p></div>
-      </header>
-      <div class="foot">
-        <dl class="sheet" data-quiet aria-label="Datos">
-          <div class="row" data-row="sail">
-            <dt><button type="button" aria-expanded="false">Vela</button></dt>
-            <dd>Regatista y monitor de vela ligera, <bdi class="nw">RCN Puerto de Pollença</bdi><span class="more"><span>Primero se mira. Luego se corrige pronto, y poco.</span></span></dd>
-          </div>
-          <div class="row" data-row="code">
-            <dt><button type="button" aria-expanded="false">Código</button></dt>
-            <dd>Desde los 13 años<span class="more"><span>Esta página: TypeScript y Three.js.</span></span></dd>
-          </div>
-          <div class="row" data-row="study">
-            <dt><button type="button" aria-expanded="false">Estudios</button></dt>
-            <dd>2.º de Bachillerato, Ciencias<span class="more"><span>Con Física y Matemáticas.</span></span></dd>
-          </div>
-          <div class="row" data-row="head">
-            <dt><button type="button" aria-expanded="false">Rumbo</button></dt>
-            <dd>Ingeniería Electrónica<span class="more"><span>Lo que hay debajo del software.</span></span></dd>
-          </div>
-          <div class="row" data-row="web">
-            <dt><button type="button" aria-expanded="false">Webs</button></dt>
-            <dd><a class="lk nw" href="https://rafarestaurante.com"><bdi>Restaurante Rafa</bdi></a>, Palma, 2025<span class="more"><span>Diseño y código, para negocios de la isla.</span></span></dd>
-          </div>
-          <div class="row">
+  <div class="screen" tabindex="-1">
+    <main class="bay">
+      <div class="field">
+        <canvas data-gl role="img"></canvas>
+        <canvas data-ov aria-hidden="true"></canvas>
+        <p class="lab m" data-lab="a" aria-hidden="true">Oc(2) 8s 29m</p>
+        <p class="lab m" data-lab="f" aria-hidden="true">Fl(4) 20s 210m</p>
+      </div>
+      <div class="text" lang="es" dir="ltr" data-dec="," data-alt="La bahía de Pollença de noche, trazada con líneas de puntos. La iluminan dos faros, cada uno a su ritmo: Punta de l&#x27;Avançada, dos ocultaciones cada 8 segundos; Formentor, cuatro destellos cada 20 segundos.">
+        <header class="top">
+          <div data-quiet><h1>Ismael Aish Ghali</h1><p class="d">Palma, Mallorca</p></div>
+          <div data-quiet class="end"><p class="m" dir="ltr" data-pos>39°54′N 003°04′E</p><p class="d" data-place>Port de Pollença</p></div>
+        </header>
+        <nav class="scale" aria-label="Datos">
+          <a href="#es-lang"><span>Idiomas</span></a>
+          <a href="#es-sail"><span>Vela</span></a>
+          <a href="#es-code"><span>Código</span></a>
+          <a href="#es-study"><span>Estudios</span></a>
+          <a href="#es-head"><span>Rumbo</span></a>
+          <a href="#es-web"><span>Webs</span></a>
+          <a href="#es-reach"><span>Contacto</span></a>
+          <i></i>
+        </nav>
+        <dl>
+          <div class="part" id="es-lang" data-part="lang">
             <dt>Idiomas</dt>
-            <dd class="langs">
-              <button type="button" lang="es" data-set="es" aria-pressed="true">Castellano</button>
-              <button type="button" lang="ca" data-set="ca" aria-pressed="false">Català</button>
-              <button type="button" lang="en" data-set="en" aria-pressed="false">English</button>
-              <button type="button" lang="ar" data-set="ar" aria-pressed="false">العربية</button>
-              <button type="button" lang="fr" data-set="fr" aria-pressed="false">Français</button>
-            </dd>
+            <dd class="line"><button type="button" lang="es" data-set="es" aria-pressed="true">Castellano</button> <button type="button" lang="ca" data-set="ca" aria-pressed="false">Català</button> <button type="button" lang="en" data-set="en" aria-pressed="false">English</button> <button type="button" lang="ar" data-set="ar" aria-pressed="false">العربية</button> <button type="button" lang="fr" data-set="fr" aria-pressed="false">Français</button></dd>
+          </div>
+          <div class="part" id="es-sail" data-part="sail">
+            <dt>Vela</dt>
+            <dd>Regatista y monitor de vela ligera, <bdi class="nw">RCN Puerto de Pollença</bdi> <span class="more">Primero se mira. Luego se corrige pronto, y poco.</span></dd>
+          </div>
+          <div class="part" id="es-code" data-part="code">
+            <dt>Código</dt>
+            <dd>Desde los 13 años <span class="more">Esta página: TypeScript y Three.js.</span></dd>
+          </div>
+          <div class="part" id="es-study" data-part="study">
+            <dt>Estudios</dt>
+            <dd>2.º de Bachillerato, Ciencias <span class="more">Con Física y Matemáticas.</span></dd>
+          </div>
+          <div class="part" id="es-head" data-part="head">
+            <dt>Rumbo</dt>
+            <dd>Ingeniería Electrónica <span class="more">Lo que hay debajo del software.</span></dd>
+          </div>
+          <div class="part" id="es-web" data-part="web">
+            <dt>Webs</dt>
+            <dd><a class="lk nw" href="https://rafarestaurante.com"><bdi>Restaurante Rafa</bdi></a>, Palma, 2025 <span class="more">Diseño y código, para negocios de la isla.</span></dd>
+          </div>
+          <div class="part" id="es-reach" data-part="reach">
+            <dt>Contacto</dt>
+            <dd class="line"><a href="https://wa.me/34692577335">WhatsApp</a> <a href="mailto:ismaelaish11@gmail.com">ismaelaish11@gmail.com</a> <a class="m" dir="ltr" href="tel:+34692577335">+34 692 577 335</a> <a href="https://isma.page/legal/aviso-legal">Legal</a></dd>
           </div>
         </dl>
-        <ul class="reach end" data-quiet aria-label="Contacto">
-          <li><a href="https://wa.me/34692577335">WhatsApp</a></li>
-          <li><a href="mailto:ismaelaish11@gmail.com">ismaelaish11@gmail.com</a></li>
-          <li><a class="m" dir="ltr" href="tel:+34692577335">+34 692 577 335</a></li>
-          <li class="legal"><a href="https://isma.page/legal/aviso-legal">Legal</a></li>
-        </ul>
+        <div class="trace m" aria-hidden="true">
+          <div><span>0,125 Hz</span><span>0,050 Hz</span></div>
+          <div data-trace></div>
+          <div class="now"><span data-clock>--:--:--</span><span data-hidden dir="ltr">oculto</span></div>
+        </div>
       </div>
-      <div class="trace m" aria-hidden="true">
-        <div><span>0,125 Hz</span><span>0,050 Hz</span></div>
-        <div data-trace></div>
-        <div class="now"><span data-clock>--:--:--</span><span data-hidden dir="ltr">oculto</span></div>
-      </div>
-    </div>
-    <div class="text" lang="ca" dir="ltr" data-dec="," data-alt="La badia de Pollença de nit, traçada amb línies de punts. La il·luminen dos fars, cadascun al seu ritme: Punta de l&#x27;Avançada, dues ocultacions cada 8 segons; Formentor, quatre llampades cada 20 segons." hidden>
-      <header class="top">
-        <div data-quiet><h1>Ismael Aish Ghali</h1><p class="d">Palma, Mallorca</p></div>
-        <div data-quiet class="end"><p class="m" dir="ltr" data-pos>39°54′N 003°04′E</p><p class="d" data-place>Port de Pollença</p></div>
-      </header>
-      <div class="foot">
-        <dl class="sheet" data-quiet aria-label="Dades">
-          <div class="row" data-row="sail">
-            <dt><button type="button" aria-expanded="false">Vela</button></dt>
-            <dd>Regatista i monitor de vela lleugera, <bdi class="nw">RCN Puerto de Pollença</bdi><span class="more"><span>Primer es mira. Després es corregeix aviat, i poc.</span></span></dd>
-          </div>
-          <div class="row" data-row="code">
-            <dt><button type="button" aria-expanded="false">Codi</button></dt>
-            <dd>Des dels 13 anys<span class="more"><span>Aquesta pàgina: TypeScript i Three.js.</span></span></dd>
-          </div>
-          <div class="row" data-row="study">
-            <dt><button type="button" aria-expanded="false">Estudis</button></dt>
-            <dd>2n de Batxillerat, Ciències<span class="more"><span>Amb Física i Matemàtiques.</span></span></dd>
-          </div>
-          <div class="row" data-row="head">
-            <dt><button type="button" aria-expanded="false">Rumb</button></dt>
-            <dd>Enginyeria Electrònica<span class="more"><span>El que hi ha sota el programari.</span></span></dd>
-          </div>
-          <div class="row" data-row="web">
-            <dt><button type="button" aria-expanded="false">Webs</button></dt>
-            <dd><a class="lk nw" href="https://rafarestaurante.com"><bdi>Restaurante Rafa</bdi></a>, Palma, 2025<span class="more"><span>Disseny i codi, per a negocis de l'illa.</span></span></dd>
-          </div>
-          <div class="row">
+      <div class="text" lang="ca" dir="ltr" data-dec="," data-alt="La badia de Pollença de nit, traçada amb línies de punts. La il·luminen dos fars, cadascun al seu ritme: Punta de l&#x27;Avançada, dues ocultacions cada 8 segons; Formentor, quatre llampades cada 20 segons." hidden>
+        <header class="top">
+          <div data-quiet><h1>Ismael Aish Ghali</h1><p class="d">Palma, Mallorca</p></div>
+          <div data-quiet class="end"><p class="m" dir="ltr" data-pos>39°54′N 003°04′E</p><p class="d" data-place>Port de Pollença</p></div>
+        </header>
+        <nav class="scale" aria-label="Dades">
+          <a href="#ca-lang"><span>Idiomes</span></a>
+          <a href="#ca-sail"><span>Vela</span></a>
+          <a href="#ca-code"><span>Codi</span></a>
+          <a href="#ca-study"><span>Estudis</span></a>
+          <a href="#ca-head"><span>Rumb</span></a>
+          <a href="#ca-web"><span>Webs</span></a>
+          <a href="#ca-reach"><span>Contacte</span></a>
+          <i></i>
+        </nav>
+        <dl>
+          <div class="part" id="ca-lang" data-part="lang">
             <dt>Idiomes</dt>
-            <dd class="langs">
-              <button type="button" lang="es" data-set="es" aria-pressed="false">Castellano</button>
-              <button type="button" lang="ca" data-set="ca" aria-pressed="true">Català</button>
-              <button type="button" lang="en" data-set="en" aria-pressed="false">English</button>
-              <button type="button" lang="ar" data-set="ar" aria-pressed="false">العربية</button>
-              <button type="button" lang="fr" data-set="fr" aria-pressed="false">Français</button>
-            </dd>
+            <dd class="line"><button type="button" lang="es" data-set="es" aria-pressed="false">Castellano</button> <button type="button" lang="ca" data-set="ca" aria-pressed="true">Català</button> <button type="button" lang="en" data-set="en" aria-pressed="false">English</button> <button type="button" lang="ar" data-set="ar" aria-pressed="false">العربية</button> <button type="button" lang="fr" data-set="fr" aria-pressed="false">Français</button></dd>
+          </div>
+          <div class="part" id="ca-sail" data-part="sail">
+            <dt>Vela</dt>
+            <dd>Regatista i monitor de vela lleugera, <bdi class="nw">RCN Puerto de Pollença</bdi> <span class="more">Primer es mira. Després es corregeix aviat, i poc.</span></dd>
+          </div>
+          <div class="part" id="ca-code" data-part="code">
+            <dt>Codi</dt>
+            <dd>Des dels 13 anys <span class="more">Aquesta pàgina: TypeScript i Three.js.</span></dd>
+          </div>
+          <div class="part" id="ca-study" data-part="study">
+            <dt>Estudis</dt>
+            <dd>2n de Batxillerat, Ciències <span class="more">Amb Física i Matemàtiques.</span></dd>
+          </div>
+          <div class="part" id="ca-head" data-part="head">
+            <dt>Rumb</dt>
+            <dd>Enginyeria Electrònica <span class="more">El que hi ha sota el programari.</span></dd>
+          </div>
+          <div class="part" id="ca-web" data-part="web">
+            <dt>Webs</dt>
+            <dd><a class="lk nw" href="https://rafarestaurante.com"><bdi>Restaurante Rafa</bdi></a>, Palma, 2025 <span class="more">Disseny i codi, per a negocis de l'illa.</span></dd>
+          </div>
+          <div class="part" id="ca-reach" data-part="reach">
+            <dt>Contacte</dt>
+            <dd class="line"><a href="https://wa.me/34692577335">WhatsApp</a> <a href="mailto:ismaelaish11@gmail.com">ismaelaish11@gmail.com</a> <a class="m" dir="ltr" href="tel:+34692577335">+34 692 577 335</a> <a href="https://isma.page/legal/aviso-legal">Legal</a></dd>
           </div>
         </dl>
-        <ul class="reach end" data-quiet aria-label="Contacte">
-          <li><a href="https://wa.me/34692577335">WhatsApp</a></li>
-          <li><a href="mailto:ismaelaish11@gmail.com">ismaelaish11@gmail.com</a></li>
-          <li><a class="m" dir="ltr" href="tel:+34692577335">+34 692 577 335</a></li>
-          <li class="legal"><a href="https://isma.page/legal/aviso-legal">Legal</a></li>
-        </ul>
+        <div class="trace m" aria-hidden="true">
+          <div><span>0,125 Hz</span><span>0,050 Hz</span></div>
+          <div data-trace></div>
+          <div class="now"><span data-clock>--:--:--</span><span data-hidden dir="ltr">ocult</span></div>
+        </div>
       </div>
-      <div class="trace m" aria-hidden="true">
-        <div><span>0,125 Hz</span><span>0,050 Hz</span></div>
-        <div data-trace></div>
-        <div class="now"><span data-clock>--:--:--</span><span data-hidden dir="ltr">ocult</span></div>
-      </div>
-    </div>
-    <div class="text" lang="en" dir="ltr" data-dec="." data-alt="The bay of Pollença at night, drawn as lines of points. Two lighthouses light it, each at its own rhythm: Punta de l&#x27;Avançada, two occultations every 8 seconds; Formentor, four flashes every 20 seconds." hidden>
-      <header class="top">
-        <div data-quiet><h1>Ismael Aish Ghali</h1><p class="d">Palma, Mallorca</p></div>
-        <div data-quiet class="end"><p class="m" dir="ltr" data-pos>39°54′N 003°04′E</p><p class="d" data-place>Port de Pollença</p></div>
-      </header>
-      <div class="foot">
-        <dl class="sheet" data-quiet aria-label="Data">
-          <div class="row" data-row="sail">
-            <dt><button type="button" aria-expanded="false">Sailing</button></dt>
-            <dd>Dinghy racer and instructor, <bdi class="nw">RCN Puerto de Pollença</bdi><span class="more"><span>Look first. Then correct early, and only a little.</span></span></dd>
-          </div>
-          <div class="row" data-row="code">
-            <dt><button type="button" aria-expanded="false">Code</button></dt>
-            <dd>Since the age of 13<span class="more"><span>This page: TypeScript and Three.js.</span></span></dd>
-          </div>
-          <div class="row" data-row="study">
-            <dt><button type="button" aria-expanded="false">Studies</button></dt>
-            <dd>Bachillerato, sciences, final year<span class="more"><span>With physics and mathematics.</span></span></dd>
-          </div>
-          <div class="row" data-row="head">
-            <dt><button type="button" aria-expanded="false">Heading</button></dt>
-            <dd>Electronic engineering<span class="more"><span>What lies under the software.</span></span></dd>
-          </div>
-          <div class="row" data-row="web">
-            <dt><button type="button" aria-expanded="false">Websites</button></dt>
-            <dd><a class="lk nw" href="https://rafarestaurante.com"><bdi>Restaurante Rafa</bdi></a>, Palma, 2025<span class="more"><span>Design and code, for businesses on the island.</span></span></dd>
-          </div>
-          <div class="row">
+      <div class="text" lang="en" dir="ltr" data-dec="." data-alt="The bay of Pollença at night, drawn as lines of points. Two lighthouses light it, each at its own rhythm: Punta de l&#x27;Avançada, two occultations every 8 seconds; Formentor, four flashes every 20 seconds." hidden>
+        <header class="top">
+          <div data-quiet><h1>Ismael Aish Ghali</h1><p class="d">Palma, Mallorca</p></div>
+          <div data-quiet class="end"><p class="m" dir="ltr" data-pos>39°54′N 003°04′E</p><p class="d" data-place>Port de Pollença</p></div>
+        </header>
+        <nav class="scale" aria-label="Data">
+          <a href="#en-lang"><span>Languages</span></a>
+          <a href="#en-sail"><span>Sailing</span></a>
+          <a href="#en-code"><span>Code</span></a>
+          <a href="#en-study"><span>Studies</span></a>
+          <a href="#en-head"><span>Heading</span></a>
+          <a href="#en-web"><span>Websites</span></a>
+          <a href="#en-reach"><span>Contact</span></a>
+          <i></i>
+        </nav>
+        <dl>
+          <div class="part" id="en-lang" data-part="lang">
             <dt>Languages</dt>
-            <dd class="langs">
-              <button type="button" lang="es" data-set="es" aria-pressed="false">Castellano</button>
-              <button type="button" lang="ca" data-set="ca" aria-pressed="false">Català</button>
-              <button type="button" lang="en" data-set="en" aria-pressed="true">English</button>
-              <button type="button" lang="ar" data-set="ar" aria-pressed="false">العربية</button>
-              <button type="button" lang="fr" data-set="fr" aria-pressed="false">Français</button>
-            </dd>
+            <dd class="line"><button type="button" lang="es" data-set="es" aria-pressed="false">Castellano</button> <button type="button" lang="ca" data-set="ca" aria-pressed="false">Català</button> <button type="button" lang="en" data-set="en" aria-pressed="true">English</button> <button type="button" lang="ar" data-set="ar" aria-pressed="false">العربية</button> <button type="button" lang="fr" data-set="fr" aria-pressed="false">Français</button></dd>
+          </div>
+          <div class="part" id="en-sail" data-part="sail">
+            <dt>Sailing</dt>
+            <dd>Dinghy racer and instructor, <bdi class="nw">RCN Puerto de Pollença</bdi> <span class="more">Look first. Then correct early, and only a little.</span></dd>
+          </div>
+          <div class="part" id="en-code" data-part="code">
+            <dt>Code</dt>
+            <dd>Since the age of 13 <span class="more">This page: TypeScript and Three.js.</span></dd>
+          </div>
+          <div class="part" id="en-study" data-part="study">
+            <dt>Studies</dt>
+            <dd>Bachillerato, sciences, final year <span class="more">With physics and mathematics.</span></dd>
+          </div>
+          <div class="part" id="en-head" data-part="head">
+            <dt>Heading</dt>
+            <dd>Electronic engineering <span class="more">What lies under the software.</span></dd>
+          </div>
+          <div class="part" id="en-web" data-part="web">
+            <dt>Websites</dt>
+            <dd><a class="lk nw" href="https://rafarestaurante.com"><bdi>Restaurante Rafa</bdi></a>, Palma, 2025 <span class="more">Design and code, for businesses on the island.</span></dd>
+          </div>
+          <div class="part" id="en-reach" data-part="reach">
+            <dt>Contact</dt>
+            <dd class="line"><a href="https://wa.me/34692577335">WhatsApp</a> <a href="mailto:ismaelaish11@gmail.com">ismaelaish11@gmail.com</a> <a class="m" dir="ltr" href="tel:+34692577335">+34 692 577 335</a> <a href="https://isma.page/legal/aviso-legal">Legal</a></dd>
           </div>
         </dl>
-        <ul class="reach end" data-quiet aria-label="Contact">
-          <li><a href="https://wa.me/34692577335">WhatsApp</a></li>
-          <li><a href="mailto:ismaelaish11@gmail.com">ismaelaish11@gmail.com</a></li>
-          <li><a class="m" dir="ltr" href="tel:+34692577335">+34 692 577 335</a></li>
-          <li class="legal"><a href="https://isma.page/legal/aviso-legal">Legal</a></li>
-        </ul>
+        <div class="trace m" aria-hidden="true">
+          <div><span>0.125 Hz</span><span>0.050 Hz</span></div>
+          <div data-trace></div>
+          <div class="now"><span data-clock>--:--:--</span><span data-hidden dir="ltr">obscured</span></div>
+        </div>
       </div>
-      <div class="trace m" aria-hidden="true">
-        <div><span>0.125 Hz</span><span>0.050 Hz</span></div>
-        <div data-trace></div>
-        <div class="now"><span data-clock>--:--:--</span><span data-hidden dir="ltr">obscured</span></div>
-      </div>
-    </div>
-    <div class="text" lang="ar" dir="rtl" data-dec="." data-alt="خليج بولينسا ليلًا، مرسومًا بخطوط من النقاط. تضيئه منارتان، لكل منهما إيقاعها: Punta de l&#x27;Avançada، احتجابان كل 8 ثوانٍ؛ Formentor، أربع ومضات كل 20 ثانية." hidden>
-      <header class="top">
-        <div data-quiet><h1>Ismael Aish Ghali</h1><p class="d">بالما، مايوركا</p></div>
-        <div data-quiet class="end"><p class="m" dir="ltr" data-pos>39°54′N 003°04′E</p><p class="d" data-place>Port de Pollença</p></div>
-      </header>
-      <div class="foot">
-        <dl class="sheet" data-quiet aria-label="بيانات">
-          <div class="row" data-row="sail">
-            <dt><button type="button" aria-expanded="false">الإبحار</button></dt>
-            <dd>متسابق ومدرّب على القوارب الشراعية الصغيرة، <bdi class="nw">RCN Puerto de Pollença</bdi><span class="more"><span>المراقبة أولًا. ثم تصحيح مبكر، وقليل.</span></span></dd>
-          </div>
-          <div class="row" data-row="code">
-            <dt><button type="button" aria-expanded="false">البرمجة</button></dt>
-            <dd>منذ سن 13<span class="more"><span>هذه الصفحة: TypeScript وThree.js.</span></span></dd>
-          </div>
-          <div class="row" data-row="study">
-            <dt><button type="button" aria-expanded="false">الدراسة</button></dt>
-            <dd>السنة الثانية من البكالوريا العلمية<span class="more"><span>مع الفيزياء والرياضيات.</span></span></dd>
-          </div>
-          <div class="row" data-row="head">
-            <dt><button type="button" aria-expanded="false">الوجهة</button></dt>
-            <dd>هندسة الإلكترونيات<span class="more"><span>ما يوجد تحت البرمجيات.</span></span></dd>
-          </div>
-          <div class="row" data-row="web">
-            <dt><button type="button" aria-expanded="false">المواقع</button></dt>
-            <dd><a class="lk nw" href="https://rafarestaurante.com"><bdi>Restaurante Rafa</bdi></a>، بالما، 2025<span class="more"><span>تصميم وبرمجة، لأعمال تجارية في الجزيرة.</span></span></dd>
-          </div>
-          <div class="row">
+      <div class="text" lang="ar" dir="rtl" data-dec="." data-alt="خليج بولينسا ليلًا، مرسومًا بخطوط من النقاط. تضيئه منارتان، لكل منهما إيقاعها: Punta de l&#x27;Avançada، احتجابان كل 8 ثوانٍ؛ Formentor، أربع ومضات كل 20 ثانية." hidden>
+        <header class="top">
+          <div data-quiet><h1>Ismael Aish Ghali</h1><p class="d">بالما، مايوركا</p></div>
+          <div data-quiet class="end"><p class="m" dir="ltr" data-pos>39°54′N 003°04′E</p><p class="d" data-place>Port de Pollença</p></div>
+        </header>
+        <nav class="scale" aria-label="بيانات">
+          <a href="#ar-lang"><span>اللغات</span></a>
+          <a href="#ar-sail"><span>الإبحار</span></a>
+          <a href="#ar-code"><span>البرمجة</span></a>
+          <a href="#ar-study"><span>الدراسة</span></a>
+          <a href="#ar-head"><span>الوجهة</span></a>
+          <a href="#ar-web"><span>المواقع</span></a>
+          <a href="#ar-reach"><span>تواصل</span></a>
+          <i></i>
+        </nav>
+        <dl>
+          <div class="part" id="ar-lang" data-part="lang">
             <dt>اللغات</dt>
-            <dd class="langs">
-              <button type="button" lang="es" data-set="es" aria-pressed="false">Castellano</button>
-              <button type="button" lang="ca" data-set="ca" aria-pressed="false">Català</button>
-              <button type="button" lang="en" data-set="en" aria-pressed="false">English</button>
-              <button type="button" lang="ar" data-set="ar" aria-pressed="true">العربية</button>
-              <button type="button" lang="fr" data-set="fr" aria-pressed="false">Français</button>
-            </dd>
+            <dd class="line"><button type="button" lang="es" data-set="es" aria-pressed="false">Castellano</button> <button type="button" lang="ca" data-set="ca" aria-pressed="false">Català</button> <button type="button" lang="en" data-set="en" aria-pressed="false">English</button> <button type="button" lang="ar" data-set="ar" aria-pressed="true">العربية</button> <button type="button" lang="fr" data-set="fr" aria-pressed="false">Français</button></dd>
+          </div>
+          <div class="part" id="ar-sail" data-part="sail">
+            <dt>الإبحار</dt>
+            <dd>متسابق ومدرّب على القوارب الشراعية الصغيرة، <bdi class="nw">RCN Puerto de Pollença</bdi> <span class="more">المراقبة أولًا. ثم تصحيح مبكر، وقليل.</span></dd>
+          </div>
+          <div class="part" id="ar-code" data-part="code">
+            <dt>البرمجة</dt>
+            <dd>منذ سن 13 <span class="more">هذه الصفحة: TypeScript وThree.js.</span></dd>
+          </div>
+          <div class="part" id="ar-study" data-part="study">
+            <dt>الدراسة</dt>
+            <dd>السنة الثانية من البكالوريا العلمية <span class="more">مع الفيزياء والرياضيات.</span></dd>
+          </div>
+          <div class="part" id="ar-head" data-part="head">
+            <dt>الوجهة</dt>
+            <dd>هندسة الإلكترونيات <span class="more">ما يوجد تحت البرمجيات.</span></dd>
+          </div>
+          <div class="part" id="ar-web" data-part="web">
+            <dt>المواقع</dt>
+            <dd><a class="lk nw" href="https://rafarestaurante.com"><bdi>Restaurante Rafa</bdi></a>، بالما، 2025 <span class="more">تصميم وبرمجة، لأعمال تجارية في الجزيرة.</span></dd>
+          </div>
+          <div class="part" id="ar-reach" data-part="reach">
+            <dt>تواصل</dt>
+            <dd class="line"><a href="https://wa.me/34692577335">WhatsApp</a> <a href="mailto:ismaelaish11@gmail.com">ismaelaish11@gmail.com</a> <a class="m" dir="ltr" href="tel:+34692577335">+34 692 577 335</a> <a href="https://isma.page/legal/aviso-legal">قانوني</a></dd>
           </div>
         </dl>
-        <ul class="reach end" data-quiet aria-label="تواصل">
-          <li><a href="https://wa.me/34692577335">WhatsApp</a></li>
-          <li><a href="mailto:ismaelaish11@gmail.com">ismaelaish11@gmail.com</a></li>
-          <li><a class="m" dir="ltr" href="tel:+34692577335">+34 692 577 335</a></li>
-          <li class="legal"><a href="https://isma.page/legal/aviso-legal">قانوني</a></li>
-        </ul>
+        <div class="trace m" aria-hidden="true">
+          <div><span>0.125 Hz</span><span>0.050 Hz</span></div>
+          <div data-trace></div>
+          <div class="now"><span data-clock>--:--:--</span><span data-hidden dir="rtl">محجوب</span></div>
+        </div>
       </div>
-      <div class="trace m" aria-hidden="true">
-        <div><span>0.125 Hz</span><span>0.050 Hz</span></div>
-        <div data-trace></div>
-        <div class="now"><span data-clock>--:--:--</span><span data-hidden dir="rtl">محجوب</span></div>
-      </div>
-    </div>
-    <div class="text" lang="fr" dir="ltr" data-dec="," data-alt="La baie de Pollença la nuit, tracée en lignes de points. Deux phares l&#x27;éclairent, chacun à son rythme : Punta de l&#x27;Avançada, deux occultations toutes les 8 secondes ; Formentor, quatre éclats toutes les 20 secondes." hidden>
-      <header class="top">
-        <div data-quiet><h1>Ismael Aish Ghali</h1><p class="d">Palma, Majorque</p></div>
-        <div data-quiet class="end"><p class="m" dir="ltr" data-pos>39°54′N 003°04′E</p><p class="d" data-place>Port de Pollença</p></div>
-      </header>
-      <div class="foot">
-        <dl class="sheet" data-quiet aria-label="Données">
-          <div class="row" data-row="sail">
-            <dt><button type="button" aria-expanded="false">Voile</button></dt>
-            <dd>Régatier et moniteur de voile légère, <bdi class="nw">RCN Puerto de Pollença</bdi><span class="more"><span>D'abord regarder. Ensuite corriger, tôt et peu.</span></span></dd>
-          </div>
-          <div class="row" data-row="code">
-            <dt><button type="button" aria-expanded="false">Code</button></dt>
-            <dd>Depuis l'âge de 13 ans<span class="more"><span>Cette page : TypeScript et Three.js.</span></span></dd>
-          </div>
-          <div class="row" data-row="study">
-            <dt><button type="button" aria-expanded="false">Études</button></dt>
-            <dd>Bachillerato scientifique, dernière année<span class="more"><span>Avec physique et mathématiques.</span></span></dd>
-          </div>
-          <div class="row" data-row="head">
-            <dt><button type="button" aria-expanded="false">Cap</button></dt>
-            <dd>Ingénierie électronique<span class="more"><span>Ce qu'il y a sous le logiciel.</span></span></dd>
-          </div>
-          <div class="row" data-row="web">
-            <dt><button type="button" aria-expanded="false">Sites</button></dt>
-            <dd><a class="lk nw" href="https://rafarestaurante.com"><bdi>Restaurante Rafa</bdi></a>, Palma, 2025<span class="more"><span>Conception et code, pour des entreprises de l'île.</span></span></dd>
-          </div>
-          <div class="row">
+      <div class="text" lang="fr" dir="ltr" data-dec="," data-alt="La baie de Pollença la nuit, tracée en lignes de points. Deux phares l&#x27;éclairent, chacun à son rythme : Punta de l&#x27;Avançada, deux occultations toutes les 8 secondes ; Formentor, quatre éclats toutes les 20 secondes." hidden>
+        <header class="top">
+          <div data-quiet><h1>Ismael Aish Ghali</h1><p class="d">Palma, Majorque</p></div>
+          <div data-quiet class="end"><p class="m" dir="ltr" data-pos>39°54′N 003°04′E</p><p class="d" data-place>Port de Pollença</p></div>
+        </header>
+        <nav class="scale" aria-label="Données">
+          <a href="#fr-lang"><span>Langues</span></a>
+          <a href="#fr-sail"><span>Voile</span></a>
+          <a href="#fr-code"><span>Code</span></a>
+          <a href="#fr-study"><span>Études</span></a>
+          <a href="#fr-head"><span>Cap</span></a>
+          <a href="#fr-web"><span>Sites</span></a>
+          <a href="#fr-reach"><span>Contact</span></a>
+          <i></i>
+        </nav>
+        <dl>
+          <div class="part" id="fr-lang" data-part="lang">
             <dt>Langues</dt>
-            <dd class="langs">
-              <button type="button" lang="es" data-set="es" aria-pressed="false">Castellano</button>
-              <button type="button" lang="ca" data-set="ca" aria-pressed="false">Català</button>
-              <button type="button" lang="en" data-set="en" aria-pressed="false">English</button>
-              <button type="button" lang="ar" data-set="ar" aria-pressed="false">العربية</button>
-              <button type="button" lang="fr" data-set="fr" aria-pressed="true">Français</button>
-            </dd>
+            <dd class="line"><button type="button" lang="es" data-set="es" aria-pressed="false">Castellano</button> <button type="button" lang="ca" data-set="ca" aria-pressed="false">Català</button> <button type="button" lang="en" data-set="en" aria-pressed="false">English</button> <button type="button" lang="ar" data-set="ar" aria-pressed="false">العربية</button> <button type="button" lang="fr" data-set="fr" aria-pressed="true">Français</button></dd>
+          </div>
+          <div class="part" id="fr-sail" data-part="sail">
+            <dt>Voile</dt>
+            <dd>Régatier et moniteur de voile légère, <bdi class="nw">RCN Puerto de Pollença</bdi> <span class="more">D'abord regarder. Ensuite corriger, tôt et peu.</span></dd>
+          </div>
+          <div class="part" id="fr-code" data-part="code">
+            <dt>Code</dt>
+            <dd>Depuis l'âge de 13 ans <span class="more">Cette page : TypeScript et Three.js.</span></dd>
+          </div>
+          <div class="part" id="fr-study" data-part="study">
+            <dt>Études</dt>
+            <dd>Bachillerato scientifique, dernière année <span class="more">Avec physique et mathématiques.</span></dd>
+          </div>
+          <div class="part" id="fr-head" data-part="head">
+            <dt>Cap</dt>
+            <dd>Ingénierie électronique <span class="more">Ce qu'il y a sous le logiciel.</span></dd>
+          </div>
+          <div class="part" id="fr-web" data-part="web">
+            <dt>Sites</dt>
+            <dd><a class="lk nw" href="https://rafarestaurante.com"><bdi>Restaurante Rafa</bdi></a>, Palma, 2025 <span class="more">Conception et code, pour des entreprises de l'île.</span></dd>
+          </div>
+          <div class="part" id="fr-reach" data-part="reach">
+            <dt>Contact</dt>
+            <dd class="line"><a href="https://wa.me/34692577335">WhatsApp</a> <a href="mailto:ismaelaish11@gmail.com">ismaelaish11@gmail.com</a> <a class="m" dir="ltr" href="tel:+34692577335">+34 692 577 335</a> <a href="https://isma.page/legal/aviso-legal">Légal</a></dd>
           </div>
         </dl>
-        <ul class="reach end" data-quiet aria-label="Contact">
-          <li><a href="https://wa.me/34692577335">WhatsApp</a></li>
-          <li><a href="mailto:ismaelaish11@gmail.com">ismaelaish11@gmail.com</a></li>
-          <li><a class="m" dir="ltr" href="tel:+34692577335">+34 692 577 335</a></li>
-          <li class="legal"><a href="https://isma.page/legal/aviso-legal">Légal</a></li>
-        </ul>
+        <div class="trace m" aria-hidden="true">
+          <div><span>0,125 Hz</span><span>0,050 Hz</span></div>
+          <div data-trace></div>
+          <div class="now"><span data-clock>--:--:--</span><span data-hidden dir="ltr">masqué</span></div>
+        </div>
       </div>
-      <div class="trace m" aria-hidden="true">
-        <div><span>0,125 Hz</span><span>0,050 Hz</span></div>
-        <div data-trace></div>
-        <div class="now"><span data-clock>--:--:--</span><span data-hidden dir="ltr">masqué</span></div>
-      </div>
-    </div>
-  </main>
+    </main>
   </div>
   <script src="field.js"></script>
   <script src="readings.js"></script>
+  <script src="parts.js"></script>
   <script src="page.js"></script>
   </body>
 </html>

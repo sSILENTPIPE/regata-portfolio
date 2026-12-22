@@ -1,6 +1,6 @@
 /*
- * The bay of Pollença as a signal field, and the four other forms its points can take:
- * raster (the map as numbers), waves (two sources), signal (both lights against time), island (all of Mallorca).
+ * A cloud of points in a slow current. It can gather into the bay of Pollença at night, lit by its two lights, and into
+ * four other forms: raster (the map as numbers), waves (two sources), signal (both lights against time), island (Mallorca).
  * Plain WebGL; the GLSL moves unchanged into a THREE.ShaderMaterial.
  */
 (function () {
@@ -22,15 +22,20 @@
   ].join("\n");
   var VERT = [
     "attribute vec3 aPos; attribute vec2 aLit; attribute vec4 aMisc; attribute vec4 aIsl;",
-    "uniform mat4 uVP; uniform float uT, uC, uLift, uDpr, uAmb, uGain, uStill, uBorn, uLamp, uFocus, uHalo; uniform vec4 uQ[5]; uniform vec4 uForm; uniform vec3 uHere; uniform vec2 uA, uF;",
+    "uniform mat4 uVP; uniform float uT, uC, uLift, uDpr, uAmb, uGain, uStill, uBorn, uLamp, uFocus, uHalo, uHold, uThin; uniform vec4 uQ[5]; uniform vec4 uForm; uniform vec3 uHere; uniform vec2 uA, uF, uMid;",
     "varying float vB; varying float vW;",
     "float h2(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }",
     "float vn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y); }",
     LAMPS,
+    // a slow current. Neighbours move together, so the cloud has folds, and bright seams where it folds
+    "vec3 current(vec2 q, float t){ q+=vec2(sin(q.y*.61+t*.11),sin(q.x*.53-t*.09))*1.1;",
+    "  return vec3(sin(q.x*.83+t*.13)+.55*sin(q.y*1.31-t*.10+1.7)+.30*sin(q.x*2.1+q.y*1.6+t*.21),",
+    "    sin(q.y*.92-t*.12+.6)+.55*sin(q.x*1.17+t*.08+4.1)+.30*sin(q.y*2.3-q.x*1.4-t*.17),",
+    "    sin(q.x*.71-q.y*.58+t*.10)+.60*sin(q.x*1.5+q.y*1.1-t*.14)); }",
     "void main(){",
     "  vec3 p=aPos; float sea=aMisc.z, seed=aMisc.y, rank=aMisc.w, go=1.-uStill;",
     "  float dA=distance(p.xy,uA), dF=distance(p.xy,uF);",
-    // the bay
+    // the bay: every point in its place, and the light it receives there
     "  float sA=mix(occ(uT-dA/uC),1.,uStill), sF=mix(fla(uT-dF/uC),.22,uStill);",
     "  float w=sin(p.x*5.1+uT*.42+p.y*2.3)*.5+sin(p.y*7.7-uT*.31+p.x*1.9)*.5;",
     "  vec2 g=vec2(p.x*.9+p.y*.5+uT*.045*go, p.y*1.9-p.x*.35);",
@@ -38,26 +43,30 @@
     "  float shimmer=mix(1.,(.16+1.35*paw)*(.62+.76*fract(seed*7.13+w*.22)),sea);",
     "  float front=uBorn*uC-dA, born=smoothstep(0.,.55,front); vec3 any=vec3(fract(seed*13.71),fract(seed*71.37),fract(seed*37.17))-.5;",
     "  float edge=(1.-smoothstep(0.,.42,abs(front-.2)))*(1.-smoothstep(4.5,8.,dA));",
-    "  float b=born*(uAmb*aMisc.x*mix(1.,.35+paw,sea)+uGain*(aLit.x*sA*.86*shimmer+aLit.y*sF*mix(1.15,mix(2.1,2.1*shimmer,.45),sea))*uLamp)+edge*go*(aMisc.x*.32+aLit.x*uGain*.5);",
+    "  float got=(aLit.x*sA*.86*shimmer+aLit.y*sF*mix(1.15,mix(2.1,2.1*shimmer,.45),sea))*uLamp;",
+    "  float b=born*(uAmb*aMisc.x*mix(1.,.35+paw,sea)+uGain*got)+edge*go*(aMisc.x*.32+aLit.x*uGain*.5);",
     "  float warm=aLit.y*sF*1.6, h=p.z; p.z=p.z*uLift+sea*w*.012*go;",
-    // under the receiver the points lift a little out of the dark
-    "  vec2 near=p.xy-uHere.xy; float here=uHere.z*exp(-dot(near,near)*5.); b+=here*(.16+.5*aMisc.x)*mix(.7,1.,1.-sea);",
-    // before the first light arrives there is only noise
-    "  float noise=1.-smoothstep(0.,1.1,front); if(noise>0.){ p+=(any*vec3(2.1,2.1,1.3)+.12*sin(uT*.5+seed*vec3(40.,70.,90.)))*noise; b=mix(b,.24*step(.02,aMisc.x)*smoothstep(-.25,1.6,uBorn),noise); }",
+    "  vec2 near=p.xy-uHere.xy; float here=uHere.z*exp(-dot(near,near)*1.5); b+=here*(.10+.4*aMisc.x)*mix(.7,1.,1.-sea);",
+    // the cloud: the same points let go. One in seven never settles, and a few go very far
+    "  float order=.42*clamp(dA/9.+(seed-.5)*.22,0.,1.), lone=step(.86,fract(seed*57.31)), roam=pow(fract(seed*91.17),6.);",
+    "  float set=max(uHold,max(max(uForm.x,uForm.y),max(uForm.z,uForm.w))), hold=max(smoothstep(order,order+.58,uHold)*(1.-.92*lone),here); vec3 d=current(p.xy,uT*go+57.);",
+    "  vec3 air=vec3(uMid+vec2(.55,-.10)+(p.xy-uMid)*mix(.50,1.05,uThin),.25)+d*vec3(1.26,1.,.78)*mix(1.,1.4,uThin)+any*(.14+1.35*pow(fract(seed*47.9),3.)+6.5*roam+lone*set*vec3(6.,5.,2.4));",
+    "  float dust=aMisc.x*mix(.30,1.,born)*(.26+.38*fract(seed*23.9))+.62*got+edge*go*aMisc.x*.3; dust*=uGain*uGain/9.;",
+    "  p=mix(air,p,hold); b=mix(dust*mix(1.,.45,uThin),b,hold); float free=1.-hold;",
     // the other forms. The change runs outwards from l'Avançada, and back into it
-    "  float order=.42*clamp(dA/9.+(seed-.5)*.22,0.,1.); vec4 f=smoothstep(vec4(order),vec4(order+.58),uForm);",
+    "  vec4 f=smoothstep(vec4(order),vec4(order+.58),uForm)*(1.-.92*lone);",
     "  float sum=f.x+f.y+f.z+f.w; if(sum>1.){ f/=sum; sum=1.; }",
     "  if(sum>0.){",
-    "    vec3 q=p*(1.-sum), at; float c=b*(1.-sum), far=0.;",
+    "    vec3 q=p*(1.-sum), at; float c=b*(1.-sum), far=0.; vec2 m=aPos.xy;",
     "    if(f.x>0.){",
     // raster: one dot per cell, as bright as its height; a line reads it from north to south
-    "      at=vec3((floor(p.x/.0759)+.5)*.0759,p.y,0.); float read=mod(5.9-p.y-uT*.55*go,11.8);",
+    "      at=vec3((floor(m.x/.0759)+.5)*.0759,m.y,0.); float read=mod(5.9-m.y-uT*.55*go,11.8);",
     "      q+=f.x*at; c+=f.x*(aMisc.x*born*(mix(.05+1.15*sqrt(h/.313),.035,sea)+.5*exp(-read*2.2)*go)+here*.5);",
     "    }",
     "    if(f.y>0.){",
     // waves: two sources, one wavelength of a mile
     "      float s=(sin(6.2832*dA-uT*.9*go)/(1.+.30*dA)+sin(6.2832*dF-uT*.9*go)/(1.+.30*dF))*step(.001,aMisc.x);",
-    "      float hem=smoothstep(.02,.30,aMisc.x); q+=f.y*vec3(p.xy,s*.13); c+=f.y*hem*(.07+.95*pow(clamp(s*.62+.42,0.,1.),3.))*mix(.62,1.,sea);",
+    "      float hem=smoothstep(.02,.30,aMisc.x); q+=f.y*vec3(m,s*.13); c+=f.y*hem*(.07+.95*pow(clamp(s*.62+.42,0.,1.),3.))*mix(.62,1.,sea);",
     "    }",
     "    if(f.z>0.){",
     // signal: every row is one receiver, a little farther from its light than the row before
@@ -70,15 +79,17 @@
     "    if(f.w>0.){ far=mix(far,distance(aIsl.xyz,p),f.w); q+=f.w*aIsl.xyz; c+=f.w*aIsl.w; }",
     // on the way they are loose, large and faint
     "    float mix2=f.x*f.x+f.y*f.y+f.z*f.z+f.w*f.w+(1.-sum)*(1.-sum), loose=2.*(1.-mix2);",
-    "    q+=any*loose*min(2.4,.10+far*.30)*go;",
-    "    p=q; b=c*(1.-.2*min(1.,loose)*min(1.,far))+.16*min(1.,loose)*min(1.,far*.7)*step(.001,aMisc.x); sum=min(1.,loose)*min(1.,far*.7);",
+    "    q+=any*loose*min(1.6,.10+far*.22)*go;",
+    "    p=q; b=c; free=max(free*(1.-sum),min(1.,loose)*.8);",
     "  }",
+    // nothing holds quite still, and those that never settle stay faint
+    "  b*=1.-.55*lone*set; p+=(d*.022+any*.038)*(1.-free)*go;",
     "  gl_Position=uVP*vec4(p,1.); vec2 s=gl_Position.xy/gl_Position.w*.5+.5;",
-    "  for(int i=0;i<5;i++){ vec2 d=max(abs(s-uQ[i].xy)-uQ[i].zw,0.)*vec2(1.,.62); b*=mix(.10,1.,smoothstep(0.,.15,length(d))); }",
+    "  for(int i=0;i<5;i++){ vec2 e=max(abs(s-uQ[i].xy)-uQ[i].zw,0.)*vec2(1.,.62); b*=mix(.10,1.,smoothstep(0.,.15,length(e))); }",
     "  vW=clamp(warm,0.,1.);",
-    // depth of field: soft and wide away from the plane of focus
-    "  float blur=clamp(abs(gl_Position.w-uFocus)/uFocus*3.2-.25,0.,1.)+sum*.9;",
-    "  gl_PointSize=uDpr*(1.05+.75*clamp(b,0.,1.)+.35*(1.-sea)+1.7*blur); vB=b/(1.+1.5*blur);",
+    // depth of field: soft and wide away from the plane of focus, and a few points softer than the rest
+    "  float blur=clamp(abs(gl_Position.w-uFocus)/uFocus*3.2-.25,0.,1.), grain=fract(seed*19.3), soft=free*(.30+3.4*pow(grain,5.)+lone*6.*pow(fract(seed*33.7),6.));",
+    "  float size=1.05+.75*clamp(b,0.,1.)+.35*(1.-sea)+1.7*blur; gl_PointSize=uDpr*(size+1.5*soft); vB=b/(1.+1.5*blur+1.1*soft);",
     "  if(uHalo>0.){ gl_PointSize=uDpr*uHalo; vB=1.3*smoothstep(.34,1.1,b); if(vB<.01) gl_Position=vec4(2.,2.,2.,1.); }",
     "}",
   ].join("\n");
@@ -276,7 +287,7 @@
       return [gl.getAttribLocation(prog, a[0]), a[1], a[2]];
     });
     this.u = {};
-    ["uVP", "uT", "uC", "uLift", "uDpr", "uAmb", "uGain", "uStill", "uBorn", "uLamp", "uQ", "uA", "uF", "uForm", "uFocus", "uHalo", "uSoft", "uHere"].forEach(function (k) {
+    ["uVP", "uT", "uC", "uLift", "uDpr", "uAmb", "uGain", "uStill", "uBorn", "uLamp", "uQ", "uA", "uF", "uForm", "uFocus", "uHalo", "uSoft", "uHere", "uHold", "uThin", "uMid"].forEach(function (k) {
       self.u[k] = gl.getUniformLocation(prog, k);
     });
     this.a = this.toXY.apply(null, LIGHTS.a);
@@ -286,6 +297,8 @@
     this.none = new Float32Array(20).fill(-9);
     this.here = [0, 0, 0]; // the receiver, and how far it has come in
     this.form = { raster: 0, waves: 0, signal: 0, island: 0 }; // how far each has come, 0..1
+    this.hold = 0; // how far the bay itself has, 0..1: at 0 there is only the cloud
+    this.thin = 0; // how far the cloud has gone out into the dark
     this.hide = this.mesh(map, 2, function (p) { return p; });
     if (map.island) this.hideIsland = this.mesh(map.island, 2, function (p) { return self.isl(p[0], p[1]); }, S);
   }
@@ -387,7 +400,7 @@
     gl.disable(gl.BLEND);
     // ridges hide what is behind them, once the form they belong to has settled
     var f = this.form,
-      gone = Math.min(1, (f.raster + f.waves + f.signal + f.island) * 4),
+      gone = Math.min(1, (f.raster + f.waves + f.signal + f.island) * 4 + (1 - this.hold) * 6),
       come = Math.max(0, (f.island - 0.72) / 0.28);
     gl.useProgram(this.mprog);
     gl.colorMask(false, false, false, false);
@@ -417,6 +430,9 @@
     gl.uniform2fv(u.uF, this.f);
     gl.uniform4f(u.uForm, f.raster, f.waves, f.signal, f.island);
     gl.uniform3fv(u.uHere, this.here);
+    gl.uniform1f(u.uHold, this.hold);
+    gl.uniform1f(u.uThin, this.thin);
+    gl.uniform2fv(u.uMid, o.axis);
     gl.uniform1f(u.uFocus, o.dist);
     this.points(this.buf, this.n, 0);
     if (o.halo) this.points(this.few, this.nFew, o.halo);

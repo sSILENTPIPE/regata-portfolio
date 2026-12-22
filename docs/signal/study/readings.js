@@ -1,29 +1,31 @@
 /*
- * What the field says when asked: the form it takes for each fact, receiver, bearings, light characters, trace, clock.
+ * What the field says: the form it takes for each part of the page, receiver, bearings, light characters, trace, clock.
  * Words come from the markup; this file writes only numbers.
  *
- *   const r = new Readings(root, map, { text, dec });   root holds [data-gl], [data-ov] and [data-lab=a|f]
- *   r.speak(text, dec)                                   same field, another language
+ *   const r = new Readings(field, map, { parts, text, dec });   field holds [data-gl], [data-ov] and [data-lab=a|f]
+ *   r.speak(text, dec)                                            same field, another language
  *   r.stop()
  *
- * Inside `text`: [data-quiet] blocks the field dims behind, [data-row] rows it answers (an open one, .on, holds
- * its form), and the slots [data-pos] [data-place] [data-trace] [data-clock] [data-hidden].
- * For stills: t, born, focus, form (how far the change has come, 0..1), probe [x, y] in miles from the centre, clock.
+ * `parts.s` says how far the page has been scrolled (parts.js). Inside `text`: [data-quiet] blocks the field dims
+ * behind, the parts [data-part], and the slots [data-pos] [data-place] [data-trace] [data-clock] [data-hidden].
+ * For stills: t, born, hold and form (how far the bay or the form of the part has come, 0..1), probe [x, y] in miles
+ * from the centre, clock.
  */
 (function () {
   "use strict";
   const TAU = Math.PI * 2;
   const VOID = "4,5,6";
   const INK = "217,221,223";
-  const FORM = { code: "raster", study: "waves", head: "signal", web: "island" }; // sailing keeps the bay, a little closer
+  const FORM = { code: "raster", study: "waves", head: "signal", web: "island" }; // sailing is the bay itself
   const TO_PALMA = "225° 28.5 M"; // from the club to the centre of Palma, on the ellipsoid
-  const CHANGE = 3.4; // seconds from one form to another
+  const CHANGE = 2.8; // seconds from one form to another, at the fastest
   const CHANNEL = { a: -0.25, f: 4.5 }; // where each light sits beside its signal: just behind the last row
-  const DWELL = 260; // ms on a row before the field takes it as a question
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const mod = (v, n) => ((v % n) + n) % n;
   const soft = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
+  // the bay takes shape on every second group of Formentor's flashes, and lets go again: 0..1
+  const gather = (t) => { t = mod(t, 40); return soft(0, 5, t) * (1 - soft(14, 23, t)); };
   const pad = (n, w) => String(n).padStart(w, "0");
   const ink = (a) => `rgba(${INK},${a.toFixed(3)})`;
 
@@ -49,8 +51,9 @@
       this.bay = new Bay(this.gl, map, { keep: true });
       this.frozen = opt.t !== undefined; // a still at time t
       this.ask = { probe: 0, sail: 0, code: 0, study: 0, head: 0, web: 0 }; // how far each reading has come in, 0..1
-      this.form = { sail: 0, code: 0, study: 0, head: 0, web: 0 }; // how far the field has come to each form, 0..1
-      this.want = opt.focus || null;
+      this.form = { lang: 0, sail: 0, code: 0, study: 0, head: 0, web: 0, reach: 0 }; // how far the field has come to each part, 0..1
+      this.parts = opt.parts;
+      this.was = opt.parts.s;
       this.probe = opt.probe || null;
       this.at = opt.probe || this.bay.club; // where the receiver is
       this.got = { a: 1, f: 0 };
@@ -79,7 +82,9 @@
       this.rest = { pos: this.slot.pos.textContent, place: this.slot.place.textContent };
       this.words.disconnect();
       this.quiet = [...text.querySelectorAll("[data-quiet]")];
-      this.quiet.forEach((e) => this.words.observe(e));
+      this.list = [...text.querySelectorAll("[data-part]")];
+      this.names = this.list.map((e) => e.dataset.part);
+      [...this.quiet, ...this.list.map((e) => e.lastElementChild)].forEach((e) => this.words.observe(e));
       this.second = -1;
       this.measure();
     }
@@ -105,46 +110,61 @@
     }
 
     measure() {
-      const { W, H, bay, root } = this, o = bay.o;
+      const { W, H, bay, root } = this;
       if (!W || !H || !this.text) return;
-      const r = root.getBoundingClientRect(), k = H / r.height;
-      const box = (e, px = 0, py = 0) => { const b = e.getBoundingClientRect(); return [(b.left - r.left) * k - px, (b.top - r.top) * k - py, (b.right - r.left) * k + px, (b.bottom - r.top) * k + py]; };
-      this.boxes = [...this.quiet, this.slot.trace.parentNode].map((e) => box(e, 8, 4));
+      const r = root.getBoundingClientRect(), k = H / r.height, out = (b, x, y) => [b[0] - x, b[1] - y, b[2] + x, b[3] + y];
+      const box = (e) => { const b = e.getBoundingClientRect(); return [(b.left - r.left) * k, (b.top - r.top) * k, (b.right - r.left) * k, (b.bottom - r.top) * k]; };
       this.strip = box(this.slot.trace);
+      this.left = getComputedStyle(this.text).direction === "rtl"; // Arabic: words on the right, scale on the left
+      const blocks = [...this.quiet.map(box), this.stand(k), box(this.slot.trace.parentNode)];
+      // readings keep clear of the scale and its names as well; the field does not dim behind them
+      const keys = [...this.text.querySelectorAll(".scale a, .scale span")].map(box), edge = (i, f) => f(...keys.map((b) => b[i]));
+      this.boxes = [...blocks, [edge(0, Math.min), edge(1, Math.min), edge(2, Math.max), edge(3, Math.max)]].map((b) => out(b, 8, 4));
       const face = getComputedStyle(this.labs.a);
       this.face = `${face.fontSize} ${face.fontFamily}`; // readings are set like the light characters
       this.labs.a.w = this.labs.f.w = 0;
-
-      this.tall = getComputedStyle(this.slot.trace.parentNode.previousElementSibling).flexDirection === "column"; // the stylesheet decides
+      this.tall = getComputedStyle(this.text).getPropertyValue("--tall").trim() === "1"; // the stylesheet decides
       this.views = this.tall ? this.upright() : this.wide();
 
       const q = new Float32Array(20).fill(-9);
-      [...this.quiet.slice(0, 4), this.slot.trace.parentNode].forEach((e, i) => {
-        const b = e.getBoundingClientRect();
-        q.set([((b.left + b.right) / 2 - r.left) / r.width, 1 - ((b.top + b.bottom) / 2 - r.top) / r.height, b.width / 2 / r.width, b.height / 2 / r.height], i * 4);
-      });
+      blocks.forEach((b, i) => q.set([(b[0] + b[2]) / 2 / W, 1 - (b[1] + b[3]) / 2 / H, (b[2] - b[0]) / 2 / W, (b[3] - b[1]) / 2 / H], i * 4));
       bay.quiet = q;
       this.wake();
     }
 
-    /** One view per form: where the camera stands, and how far off centre the picture sits. */
+    /** The one place where the parts speak: as wide and as high as the longest of them, wherever the page is now. */
+    stand(k) {
+      const range = document.createRange(), key = this.list[0].firstElementChild, word = this.list[0].lastElementChild;
+      let w = 0, h = 0;
+      for (const { lastElementChild: e } of this.list) {
+        range.selectNodeContents(e);
+        const b = range.getBoundingClientRect();
+        w = Math.max(w, b.width * k);
+        h = Math.max(h, e.offsetHeight);
+      }
+      const top = parseFloat(getComputedStyle(word).top) || 0, start = key.offsetLeft, end = start + key.offsetWidth;
+      return this.left ? [end - key.offsetWidth - w, top, end, top + h] : [start, top, end + w, top + h];
+    }
+
+    /** One view per part: where the camera stands, and how far off centre the picture sits. */
     wide() {
-      const { W, H } = this, far = Math.max(1, (1.5 * H) / W), lens = H < 560 ? [0.16, 0.16] : [0, 0];
+      const { W, H } = this, far = Math.max(1, (1.5 * H) / W), lens = H < 560 ? [this.left ? -0.12 : 0.12, 0.1] : [0, 0]; // a low screen: clear of the words
       const view = (heading, pitch, dist, shift) => ({ heading, pitch, dist: dist * far, shift, lens });
       return {
-        rest: view(0, 33, 17.8, [0.45, -0.12]),
-        sail: view(4, 31, 14.6, [0.35, 0.55]),
-        code: view(0, 60, 20.2, [0.35, -0.35]),
-        study: view(-6, 42, 17.4, [0.5, 0]),
-        head: view(-14, 32, 16.6, [0, 0]),
-        web: view(0, 46, 19.6, [0.1, -0.35]),
+        lang: view(0, 34, 16.4, [0.35, 0.1]),
+        sail: view(4, 31, 14.6, [0.35, 0.45]),
+        code: view(0, 60, 19.6, [0.35, -0.1]),
+        study: view(-6, 42, 16.8, [0.5, 0.15]),
+        head: view(-14, 32, 16.2, [0, 0.15]),
+        web: view(0, 46, 18.8, [0.1, -0.15]),
+        reach: view(-8, 30, 27, [0.35, 0.3]),
       };
     }
 
     upright() {
       const { W, H, bay } = this, o = bay.o;
-      // looking up the bay from the south-west, centred in the space between the name and the data
-      const top = this.boxes[0][3], room = this.boxes[2][1] - top, want = Math.max(1, 0.54 * room), away = 29.5 * clamp((0.275 * H) / want, 0.9, 1.24);
+      // looking up the bay from the south-west, centred in the space between the name and the words
+      const top = this.boxes[0][3], room = this.boxes[2][1] - top, want = Math.max(1, 0.54 * room), away = 29.5 * clamp((0.3 * H) / want, 0.86, 1.24);
       const mid = [(bay.a[0] + bay.f[0]) / 2, (bay.a[1] + bay.f[1]) / 2];
       const view = (heading, pitch, dist, shift, centre) => {
         const v = { heading, pitch, dist, shift, lens: [0, 0] };
@@ -154,12 +174,13 @@
         return v;
       };
       return {
-        rest: view(42, 43, away, [0.55, 0], mid),
-        sail: view(46, 41, away * 0.86, [0.75, 0.1], mid),
+        lang: view(42, 43, away, [-0.05, 0.54], mid),
+        sail: view(46, 41, away * 0.86, [-0.1, 0.95], mid),
         code: view(42, 70, away * 1.04, [0.55, 0], mid),
         study: view(42, 52, away, [0.55, 0], mid),
         head: view(-10, 38, away * 0.94, [0, 0], [0, 0]),
-        web: view(0, 58, Math.max(away, (11.6 * H) / W / 0.4617), [0, 0], [0, 0]),
+        web: view(0, 58, Math.max(away, (12.5 * H) / W / 0.4617), [this.left ? -0.25 : 0.35, 0], [0, 0]), // clear of the scale
+        reach: view(34, 40, away * 1.5, [0, 0.5], mid),
       };
     }
 
@@ -168,16 +189,13 @@
       const { form, views, bay } = this, e = {}, o = bay.o;
       let sum = 0;
       for (const n in form) sum += e[n] = soft(0, 1, form[n]);
-      const over = Math.max(1, sum), rest = Math.max(0, 1 - sum), mix = (f) => { let v = f(views.rest) * rest; for (const n in e) if (e[n]) v += (f(views[n]) * e[n]) / over; return v; };
+      const over = Math.max(1, sum), rest = Math.max(0, 1 - sum), mix = (f) => { let v = f(views.lang) * rest; for (const n in e) if (e[n]) v += (f(views[n]) * e[n]) / over; return v; };
       for (const k of ["heading", "pitch", "dist"]) o[k] = mix((v) => v[k]);
       for (const k of ["shift", "lens"]) o[k] = [mix((v) => v[k][0]), mix((v) => v[k][1])];
       for (const n in FORM) bay.form[FORM[n]] = form[n];
       for (const n in e) e[n] /= over;
       return e;
     }
-
-    /** The fact in question: pointed at or focused, or else the one left open. */
-    fact() { return this.want || this.text.querySelector("[data-row].on")?.dataset.row || null; }
 
     /** Is this rectangle clear of the edges, the words, and the two light characters? */
     free(x, y, w, h, others = []) {
@@ -216,14 +234,18 @@
       const born = this.frozen ? this.opt.born ?? 99 : this.still ? 99 : since - 0.25;
       const ease = (s) => (live ? 1 - Math.exp(-dt / s) : 1);
 
-      const { ask, bay, form } = this, fact = this.frozen ? this.want : this.fact(), step = live ? dt / CHANGE : 1, full = this.opt.form ?? 1;
-      for (const n in form) form[n] += clamp((n === fact ? full : 0) - form[n], -step, step);
+      // the scroll sets a form and breaks it again; halfway between two parts there is only the cloud
+      const { ask, bay, form, parts } = this, i = Math.round(parts.s), part = this.names[i], set = 1 - soft(0.28, 0.5, Math.abs(parts.s - i));
+      const step = live ? dt / CHANGE : 1, full = this.opt.form ?? 1;
+      for (const n in form) form[n] += clamp((n === part ? (this.still ? 1 : set) * full : 0) - form[n], -step, step);
       const flat = form.head + form.web < 0.02; // the receiver reads the bay, not a graph or an island
-      const asked = this.probe && flat ? "probe" : fact;
-      for (const n in ask) ask[n] += ((n === asked ? (FORM[n] ? soft(0.7, 1, form[n]) : 1) : 0) - ask[n]) * ease(0.42);
+      const asked = this.probe && flat ? "probe" : part;
+      for (const n in ask) ask[n] += ((n === asked ? (n === "probe" ? 1 : soft(0.7, 1, form[n])) : 0) - ask[n]) * ease(0.42);
       const aim = (flat && this.probe) || bay.club, g = ease(0.16);
       this.at = [this.at[0] + (aim[0] - this.at[0]) * g, this.at[1] + (aim[1] - this.at[1]) * g];
-      this.near = this.look();
+      const near = (this.near = this.look());
+      bay.hold = Math.max((this.frozen ? this.opt.hold ?? gather(t) : this.still ? 0.72 : gather(t)) * near.lang, form.sail);
+      bay.thin = near.reach;
 
       const dense = clamp(Math.sqrt((this.W * this.H) / 1296000), 0.72, 1); // points lie closer together on a small screen
       bay.o.amb = 0.38 * dense;
@@ -353,7 +375,8 @@
       for (const b of this.boxes) ctx.fillRect(b[0], b[1], b[2] - b[0], b[3] - b[1]);
       ctx.restore();
 
-      const taken = [], veil = (1 - soft(0, 0.3, near.web)) * Math.abs(1 - 2 * near.head); // not while the points are on their way
+      const taken = [], known = Math.max(bay.hold, near.code, near.study, near.head);
+      const veil = (1 - soft(0, 0.3, near.web)) * Math.abs(1 - 2 * near.head) * soft(0.55, 0.95, known); // a cloud has no names in it
       for (const k of ["a", "f"]) {
         const el = this.labs[k], w = (el.w = el.w || el.offsetWidth), x = lights[k][0] + 13, y = lights[k][1] - 21, ok = this.free(x - 5, y, w, 20);
         this.shown[k] += (ok - this.shown[k]) * ease;
@@ -398,6 +421,13 @@
 
     /* ---- being asked */
 
+    /** The page has moved: the receiver is put down until the pointer moves again. */
+    touch() {
+      if (Math.abs(this.parts.s - this.was) > 0.02) { this.was = this.parts.s; this.probe = null; }
+      this.touched = performance.now();
+      this.wake();
+    }
+
     listen() {
       const add = (e, type, fn) => { e.addEventListener(type, fn); this.on.push(() => e.removeEventListener(type, fn)); };
       const place = (ev, ms) => {
@@ -409,17 +439,9 @@
         this.idle = setTimeout(() => { this.probe = null; this.wake(); }, ms);
         this.wake();
       };
-      const row = (ev) => ev.target.closest?.("[data-row]")?.dataset.row || null;
-      const want = (n) => { clearTimeout(this.dwell); if (n) this.probe = null; if (n !== this.want) { this.want = n; this.touched = performance.now(); this.wake(); } };
-      const dwell = (n) => { clearTimeout(this.dwell); this.dwell = setTimeout(() => want(n), DWELL); };
-      add(this.gl, "pointermove", (ev) => place(ev, ev.pointerType === "mouse" ? 9000 : 6000));
-      add(this.gl, "pointerdown", (ev) => place(ev, 6000));
+      add(this.gl, "pointermove", (ev) => { if (ev.pointerType !== "touch") place(ev, 9000); });
+      add(this.gl, "click", (ev) => place(ev, 6000)); // a tap; a finger that scrolls asks nothing
       add(this.gl, "pointerleave", (ev) => { if (ev.pointerType === "mouse") { this.probe = null; this.wake(); } });
-      add(this.root, "pointerover", (ev) => { if (ev.pointerType === "mouse") dwell(row(ev)); });
-      add(this.root, "pointerleave", () => dwell(null));
-      add(this.root, "focusin", (ev) => { if (ev.target.matches(":focus-visible")) want(row(ev)); });
-      add(this.root, "focusout", () => want(null));
-      add(this.root, "click", () => setTimeout(() => { this.touched = performance.now(); this.wake(); }));
       add(calm, "change", () => { this.setStill(); this.wake(); });
     }
 
@@ -428,7 +450,6 @@
       cancelAnimationFrame(this.raf);
       clearInterval(this.tick);
       clearTimeout(this.idle);
-      clearTimeout(this.dwell);
       this.sizes.disconnect();
       this.words.disconnect();
       this.on.forEach((off) => off());
