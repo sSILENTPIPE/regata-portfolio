@@ -171,10 +171,11 @@ function Keys({ c, all }: { c: Dict["cove"]; all?: boolean }) {
   );
 }
 
-/** Where the words stand, and what the thumbs hold: the places where the picture stays darker. */
+/** Where the words stand, and what the thumbs hold: the places where the picture stays darker. What is not shown stands far away. */
 function boxes(here: HTMLElement) {
   const join = (list: Iterable<Element>) => {
     const all = [...list].map((e) => e.getBoundingClientRect()).filter((b) => b.width), edge = (of: (b: DOMRect) => number, pick: (...v: number[]) => number) => pick(...all.map(of));
+    if (!all.length) return new DOMRect(-1e4, -1e4);
     const [x, y] = [edge((b) => b.left, Math.min), edge((b) => b.top, Math.min)];
     return new DOMRect(x, y, edge((b) => b.right, Math.max) - x, edge((b) => b.bottom, Math.max) - y);
   };
