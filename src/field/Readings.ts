@@ -3,6 +3,7 @@
  * characters, the trace of both lights, and the clock. The words belong to the page; this writes only numbers.
  */
 import { PARTS, profile, type Part } from "@/data/profile";
+import { Pace, ratio, settle, type Tier } from "@/lib/tier";
 import { bearing, CLUB, LIGHTS, onIsland, PALMA, toLatLon, type Light, type Point } from "./chart";
 import { LIFT, type Field, type Form, type View } from "./Field";
 import { flashing, occulting, PRINTED } from "./lights";
@@ -19,6 +20,7 @@ const BOTH: Light[] = ["a", "f"];
 const FORM = { code: "raster", study: "waves", head: "signal", web: "island" } as const satisfies Partial<Record<Part, Form>>; // behind the name, and for sailing, it is the bay itself
 const TO_PALMA = "225° 28.5 M"; // from the club to the centre of Palma, on the ellipsoid
 const CHANGE = 2.8; // seconds from one form to another, at the fastest
+const SOFT = 46; // pixels: how far the dark behind the words reaches out round them
 const BESIDE: Record<Light, number> = { a: -0.25, f: 4.5 }; // where each light sits beside its signal: just behind the last row
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
@@ -58,9 +60,10 @@ export class Readings {
 
   private W = 0;
   private H = 0;
-  private D = 1;
-  private cap = 2; // pixel ratio
+  private D = 1; // pixels of the screen for one of the page
   private boxes: [Box, When][] = [];
+  private masks: HTMLCanvasElement[] = [];
+  private marks: Box[] = []; // where lines and lamps have been drawn this time
   private drawn = ""; // the size of the name the points know
   private strip: Box = [0, 0, 0, 0];
   private face = "";
@@ -70,9 +73,9 @@ export class Readings {
 
   private start = 0;
   private last = 0;
-  private beat = 0; // when the browser last asked for a picture, drawn or not
+  private fresh = true; // the next picture follows none: how long it took says nothing
   private touched = 0;
-  private slow = 0;
+  private readonly pace: Pace;
   private quarter = -1;
   private was: number;
   private raf = 0;
@@ -85,7 +88,7 @@ export class Readings {
   private readonly words = new ResizeObserver(() => this.measure());
   private readonly off = new AbortController();
 
-  constructor(private readonly root: HTMLElement, private readonly page: HTMLElement, private readonly field: Field, private readonly parts: Parts, private dec: string) {
+  constructor(private readonly root: HTMLElement, private readonly page: HTMLElement, private readonly field: Field, private readonly parts: Parts, private dec: string, tier: Tier) {
     const $ = (s: string, e = page) => e.querySelector<HTMLElement>(s)!;
     this.canvas = $("[data-gl]", root) as HTMLCanvasElement;
     this.over = $("[data-ov]", root) as HTMLCanvasElement;
@@ -96,6 +99,8 @@ export class Readings {
     this.quiet = [...page.querySelectorAll<HTMLElement>("[data-quiet]")];
     this.list = [...page.querySelectorAll<HTMLElement>("dl > [data-part]")];
     this.was = parts.s;
+    this.pace = new Pace(tier);
+    this.touched = performance.now() + 2500; // it opens at full speed
     if (parts.s < 0.5) this.form.name = 1; // the page opens on its first screen
     this.settle();
     this.resize();
@@ -128,7 +133,7 @@ export class Readings {
     this.W = this.root.offsetWidth;
     this.H = this.root.offsetHeight;
     if (!this.W || !this.H) return;
-    this.D = Math.min(this.cap, devicePixelRatio || 1);
+    this.D = ratio(this.pace.tier, this.W, this.H);
     this.field.size(this.W, this.H, this.D);
     this.over.width = Math.round(this.W * this.D);
     this.over.height = Math.round(this.H * this.D);
@@ -147,6 +152,7 @@ export class Readings {
     // readings keep clear of the name as well; the field does not dim behind it
     const [first, last] = [name.children[1], name.lastElementChild!].map(box), letters: Box = [first[0], first[1], last[2], last[3]];
     this.boxes = [...blocks, [letters, "name"] as [Box, When]].map(([b, when]) => [[b[0] - 8, b[1] - 4, b[2] + 8, b[3] + 4], when]);
+    this.masks = this.boxes.slice(0, 6).map(([b], i) => this.mask(b[2] - b[0], b[3] - b[1], this.masks[i]));
     const face = getComputedStyle(this.labels.a);
     this.face = `${face.fontSize} ${face.fontFamily}`; // readings are set like the light characters
     this.wide.a = this.wide.f = 0;
@@ -157,6 +163,17 @@ export class Readings {
     if (drawn !== this.drawn) field.letters(name, this.views.name);
     this.drawn = drawn;
     this.wake();
+  }
+
+  /** What a block of words takes away from the lines and lamps round it: worked out once, then only laid over them. */
+  private mask(w: number, h: number, old?: HTMLCanvasElement) {
+    const k = this.D / 2, width = Math.ceil((w + 2 * SOFT) * k), height = Math.ceil((h + 2 * SOFT) * k);
+    if (old?.width === width && old.height === height) return old;
+    const canvas = Object.assign(document.createElement("canvas"), { width, height }), ctx = canvas.getContext("2d")!;
+    ctx.shadowColor = ctx.fillStyle = "#000";
+    ctx.shadowBlur = 30 * k;
+    ctx.fillRect(SOFT * k, SOFT * k, w * k, h * k);
+    return canvas;
   }
 
   /** The one place where the facts stand: as wide and as high as the longest of them, wherever the page is now. */
@@ -244,7 +261,7 @@ export class Readings {
 
   private settle() {
     this.field.still = this.still = this.calm.matches;
-    this.beat = 0;
+    this.fresh = true;
     clearInterval(this.tick);
     if (this.still) this.tick = window.setInterval(() => this.wake(), 1000);
   }
@@ -261,9 +278,11 @@ export class Readings {
     const live = !this.still;
     if (live) {
       this.raf = requestAnimationFrame((n) => this.frame(n));
-      if (this.beat) this.pace(clamp((now - this.beat) / 1000, 0, 1));
-      this.beat = now;
-      if (now - this.touched > 4000 && now - this.last < 26) return; // left alone, every other frame
+      const { pace } = this, share = pace.tier !== "high" && now - this.touched > 4000 ? 2 : 1; // left alone, every other picture; a large machine need not save
+      if (this.start && pace.early(now - this.last, share)) return;
+      const { fresh } = this;
+      this.fresh = !this.start;
+      if (!fresh && pace.next(now - this.last, share)) this.less();
     }
     const dt = clamp((now - this.last) / 1000, 0, 0.1); // after a pause the field goes on where it was
     if (!this.start) field.from = live && parts.s < 0.5; // the bay comes out of the name; opened further down, it is just there
@@ -295,7 +314,7 @@ export class Readings {
     // points lie closer together on a small screen. Loose, they crowd where the cloud folds; in a form they can be brighter, and behind the name they are brightest
     const held = Math.max(field.hold, field.thin, form.code, form.study, form.head, form.web), much = clamp(Math.sqrt((this.W * this.H) / 1296000), 0.72, 1) * (1 + 0.35 * held + 0.75 * first);
     field.light = { base: 0.38 * much, gain: 3 * much };
-    field.shade = [1 - this.boxes.at(-1)![0][1] / this.H, 1 - first * (1 - Math.min(1, ((this.W * this.H) / 1296000) ** 0.6))]; // the letters stay letters
+    field.shade = [1 - this.boxes.at(-1)![0][1] / this.H, 1 - first * (1 - Math.min(1, ((this.W * this.H) / 1296000) ** 0.7))]; // the letters stay letters
     field.here = { at: this.at, in: ask.probe };
     field.draw(t, born);
     this.mark(t, born, ease(0.42));
@@ -304,19 +323,19 @@ export class Readings {
     if (Math.floor(now / 250) !== this.quarter) { this.quarter = Math.floor(now / 250); this.write(); }
   }
 
-  /** Under 24 frames a second for two seconds: first the glow goes, then the fine pixels. */
-  private pace(took: number) {
-    this.slow = took > 1 / 24 ? this.slow + took : Math.max(0, this.slow - took);
-    if (this.slow < 2) return;
-    this.slow = 0;
-    if (this.field.glows) this.field.glows = false;
-    else if (this.cap > 1) { this.cap = 1; this.resize(); }
+  /** Too slow: a tier down. Fewer points, fewer pixels, and it stays like that. */
+  private less() {
+    settle(this.pace.tier);
+    this.resize();
+    this.field.level(this.pace.tier);
+    this.fresh = true;
   }
 
   /* ---- marks on the field */
 
   private path(points: Point[], alpha: number, dash: number[] = []) {
-    const { ctx } = this;
+    const { ctx } = this, xs = points.map(([x]) => x), ys = points.map(([, y]) => y);
+    this.marks.push([Math.min(...xs) - 1, Math.min(...ys) - 1, Math.max(...xs) + 1, Math.max(...ys) + 1]);
     ctx.beginPath();
     points.forEach((p, i) => (i ? ctx.lineTo(...p) : ctx.moveTo(...p)));
     ctx.setLineDash(dash);
@@ -331,6 +350,7 @@ export class Readings {
 
   private lamp([x, y]: Point, v: number, alpha: number) {
     const { ctx } = this, r = 26, g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    this.marks.push([x - r, y - r, x + r, y + r]);
     for (const [stop, a] of [[0, 0.85], [0.09, 0.42], [0.3, 0.1], [1, 0]]) g.addColorStop(stop, `rgba(255,251,242,${(a * v * alpha).toFixed(3)})`);
     ctx.globalCompositeOperation = "lighter";
     ctx.fillStyle = g;
@@ -368,6 +388,7 @@ export class Readings {
     ctx.setTransform(D, 0, 0, D, 0, 0);
     ctx.clearRect(0, 0, W, H);
     ctx.lineWidth = 1;
+    this.marks = [];
     const up = { a: clamp((born - 0.2) / 1.6, 0, 1), f: clamp((born - 6) / 1.5, 0, 1) };
     const lights = { a: this.light("a"), f: this.light("f") };
     const between = (a: Point, b: Point) => (f: number): Point => [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
@@ -389,9 +410,10 @@ export class Readings {
     if (here > 0.01) this.cross(field.project(...this.at), here);
     if (ask.sail > 0.01 && !this.moved) {
       // a ring that opens round the cross: it can be put somewhere else
-      const go = still ? 0.3 : mod(t, 2.6) / 2.6;
+      const go = still ? 0.3 : mod(t, 2.6) / 2.6, [x, y] = field.project(...this.at), r = 10 + 22 * go;
+      this.marks.push([x - r - 1, y - r - 1, x + r + 1, y + r + 1]);
       ctx.beginPath();
-      ctx.arc(...field.project(...this.at), 10 + 22 * go, 0, Math.PI * 2);
+      ctx.arc(x, y, r, 0, Math.PI * 2);
       ctx.strokeStyle = ink(ask.sail * 0.9 * (1 - go));
       ctx.stroke();
     }
@@ -422,12 +444,18 @@ export class Readings {
     this.lamp(lights.f, still ? 0.5 : Math.min(1, flashing(t) * 1.6), up.f);
 
     // lines and lamps die out before they reach the words
-    ctx.save();
     ctx.globalCompositeOperation = "destination-out";
-    ctx.shadowColor = ctx.fillStyle = "#000";
-    ctx.shadowBlur = 30 * D;
-    this.boxes.slice(0, 6).forEach(([b], k) => { ctx.globalAlpha = field.veil[k]; ctx.fillRect(b[0], b[1], b[2] - b[0], b[3] - b[1]); });
-    ctx.restore();
+    this.masks.forEach((mask, k) => {
+      const [x0, y0, x1, y1] = this.boxes[k][0], left = x0 - SOFT, top = y0 - SOFT, u = mask.width / (x1 - x0 + 2 * SOFT), v = mask.height / (y1 - y0 + 2 * SOFT);
+      // only where there is something to take away: laid over all of it, this would cost more than all the lines together
+      const near = this.marks.map((m): Box => [Math.max(m[0], left), Math.max(m[1], top), Math.min(m[2], x1 + SOFT), Math.min(m[3], y1 + SOFT)]).filter((m) => m[0] < m[2] && m[1] < m[3]);
+      if (!near.length || field.veil[k] <= 0) return;
+      const [a, b, c, d] = near.reduce((p, q) => [Math.min(p[0], q[0]), Math.min(p[1], q[1]), Math.max(p[2], q[2]), Math.max(p[3], q[3])]);
+      ctx.globalAlpha = field.veil[k];
+      ctx.drawImage(mask, (a - left) * u, (b - top) * v, (c - a) * u, (d - b) * v, a, b, c - a, d - b);
+    });
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = "source-over";
 
     const taken: Box[] = [], known = Math.max(field.hold, near.code, near.study, near.head);
     const veil = (1 - soft(0, 0.3, near.web)) * Math.abs(1 - 2 * near.head) * soft(0.66, 0.8, known); // a cloud has no names in it
@@ -487,7 +515,7 @@ export class Readings {
     if (on === this.resting) return;
     this.resting = on;
     this.probe = null;
-    this.beat = 0;
+    this.fresh = true;
     if (on) {
       this.ask.probe = this.ask.sail = 0;
       this.write();
@@ -513,7 +541,7 @@ export class Readings {
     canvas.addEventListener("click", (e) => place(e, 6000), { signal });
     canvas.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") lift(); }, { signal });
     calm.addEventListener("change", () => { this.settle(); this.wake(); }, { signal });
-    document.addEventListener("visibilitychange", () => { this.beat = 0; }, { signal }); // a hidden page has not been slow
+    document.addEventListener("visibilitychange", () => { this.fresh = true; }, { signal }); // a hidden page has not been slow
   }
 
   stop() {

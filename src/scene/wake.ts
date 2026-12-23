@@ -2,7 +2,8 @@
  * What the boat leaves on the water: a wake that glows for a moment, as the sea does here at night, and spreads; and her
  * track, one dot every two metres, which the chart shows.
  */
-import { BufferGeometry, DynamicDrawUsage, InterleavedBuffer, InterleavedBufferAttribute, Points } from "three";
+import { BufferGeometry, DynamicDrawUsage, InterleavedBuffer, InterleavedBufferAttribute, Points, type ShaderMaterial } from "three";
+import { PLAIN } from "./quality";
 import type { Sailing } from "./sailing";
 import { glow, type Uniforms } from "./shaders";
 
@@ -11,17 +12,17 @@ attribute vec4 aFrom;
 void main(){
   float age=uTime-aFrom.x; vec2 q=position.xy+aFrom.yz*(1.-exp(-age*.3))/.3; vec3 n, p=vec3(q.x,.05,q.y)+swell(q,smoothstep(0.,5.,deep(q)),n);
   float seed=position.z, far=distance(cameraPosition,p), b=aFrom.w*exp(-age*(.24+.5*seed))*smoothstep(0.,.1,age)*(.62+.38*sin(age*(3.+6.*seed)+seed*40.));
-  show(p,step(age,14.)*b*exp(-far*far/40000.)*(1.-.6*uHigh),.2,1.5+1.2*seed*seed+2.6*exp(-far/8.),seed);
+  show(p,step(age,14.)*b*exp(-far*far/40000.)*(1.-.6*uHigh),.2,1.5+1.2*seed*seed,2.6*exp(-far/8.),seed);
 }
 `;
 const TRACK = /* glsl */ `
 attribute vec4 aFrom;
-void main(){ show(vec3(position.x,.4,position.y),uHigh*(.62+.5*exp(-(uTime-aFrom.x)*.25))*step(0.,aFrom.x),0.,1.7,.5); }
+void main(){ show(vec3(position.x,.4,position.y),uHigh*(.62+.5*exp(-(uTime-aFrom.x)*.25))*step(0.,aFrom.x),0.,1.7,0.,.5); }
 `;
 
 /** Points that are put down one after another; the oldest makes room for the newest. */
 class Trail {
-  readonly points: Points;
+  readonly points: Points<BufferGeometry, ShaderMaterial>;
   private readonly data: InterleavedBuffer;
   private at = 0;
 
@@ -50,11 +51,14 @@ export class Wake {
   private readonly foam: Trail;
   private readonly track: Trail;
   readonly points: Points[];
+  private readonly dense: number;
   private due = 0;
   private since = 0;
 
-  constructor(uniforms: Uniforms, private readonly dense: number) {
-    this.foam = new Trail(Math.round(3000 * dense), WAKE, uniforms);
+  constructor(uniforms: Uniforms, many: number) {
+    this.dense = many / PLAIN.wake;
+    this.foam = new Trail(many, WAKE, uniforms);
+    this.foam.points.material.uniforms.uMany.value = 1 / this.dense;
     this.track = new Trail(900, TRACK, uniforms);
     this.points = [this.foam.points, this.track.points];
   }

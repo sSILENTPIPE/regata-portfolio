@@ -7,7 +7,7 @@ import { LIGHTS } from "@/field/chart";
 import { loadMaps } from "@/field/map";
 import { Parts } from "@/field/parts";
 import { dictionaries } from "@/i18n";
-import { webgl } from "@/lib/webgl";
+import { tier } from "@/lib/tier";
 import { enter, leave, useAfloat } from "@/state/afloat";
 import { dress, useLanguage } from "@/state/language";
 import { Cove, load, type Stage } from "./Cove";
@@ -45,14 +45,14 @@ export function Signal() {
     document.documentElement.classList.add("glide"); // an address like /#web is already in place
 
     (async () => {
-      if (!webgl()) {
+      if (!tier()) {
         setOut("never");
         throw new Error("no webgl");
       }
       const [{ light }, maps] = await Promise.all([import("@/field"), loadMaps(), document.fonts.ready]);
       while (now.away) await new Promise<void>((back) => { now.back = back; }); // one picture at a time
       if (signal.aborted) return;
-      const readings = await light(root, page.current!, maps, parts, now.dec);
+      const readings = await light(root, page.current!, maps, parts, now.dec, tier()!);
       if (signal.aborted) return readings.stop();
       now.readings = readings;
       setState("live");
@@ -91,9 +91,12 @@ export function Signal() {
     now.away = stage === "in" || stage === "open";
     if (!now.away) now.back?.();
     if (stage === "out") way.current?.focus({ preventScroll: true });
-    const id = setTimeout(() => now.readings?.rest(stage === "open"), stage === "open" ? 800 : 0); // once it has faded
-    return () => clearTimeout(id);
   }, [cove]);
+
+  useEffect(() => {
+    const open = cove.stage === "open", id = setTimeout(() => live.current.readings?.rest(open), open ? 800 : 0); // once it has faded, or once it is there: it may be the later of the two
+    return () => clearTimeout(id);
+  }, [cove, state]);
 
   const tell = useCallback((visit: number, news: "open" | "gone" | "lost" | "failed") => {
     if (visit !== live.current.visit) return; // from a cove that has been left, and another begun

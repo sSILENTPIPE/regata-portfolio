@@ -136,7 +136,7 @@ uniform vec2 uWind;
 void main(){
   vec3 p=afloat(position); vec2 to=normalize(uWind); float u=aFlag.x, wave=sin(uTime*7.-u*5.)*.16*u+sin(uTime*13.-u*11.+aFlag.y*3.)*.04*u;
   p.xz+=to*u+vec2(-to.y,to.x)*wave; p.y-=aFlag.y+.10*u*u;
-  float far=distance(cameraPosition,p); show(p,aFlag.z*(.8+.9*beam(p.xz))*exp(-far*far*(1.-uHigh)/60000.)*smoothstep(.72,1.,uHold),0.,1.2+3.*exp(-far/18.),aFlag.w);
+  float far=distance(cameraPosition,p); show(p,aFlag.z*(.8+.9*beam(p.xz))*exp(-far*far*(1.-uHigh)/60000.)*smoothstep(.72,1.,uHold),0.,1.2+1.2*exp(-far/18.),1.8*exp(-far/18.),aFlag.w);
 }
 `;
 
@@ -156,7 +156,7 @@ void main(){
   else if(kind<2.5){ vec2 d=uAt-uGoal.xy; float l=length(d), s=2.4*position.y; q=uGoal.xy+d/l*s; b=uGoal.z*step(s,l-6.)*(.35+.65*exp(-s/70.)); }
   else { q=uAt+(wind*cos(position.y)+vec2(-wind.y,wind.x)*sin(position.y))*position.z*(1.+2.2*uHigh); b=uRose.y; }
   vec3 n, p=vec3(q.x,.10,q.y)+swell(q,smoothstep(0.,5.,deep(q)),n); float far=distance(cameraPosition,p);
-  show(p,b*exp(-far*far*(1.-uHigh)/60000.)*smoothstep(.72,1.,uHold),0.,1.5+2.2*exp(-far/16.),.5);
+  show(p,b*exp(-far*far*(1.-uHigh)/60000.)*smoothstep(.72,1.,uHold),0.,1.5+2.2*exp(-far/16.),0.,.5);
 }
 `;
 

@@ -4,16 +4,19 @@
  * second the numbers (`read`).
  */
 import * as THREE from "three";
+import { dot } from "@/field/dot";
+import { turn } from "@/lib/rest";
+import { Pace, ratio, settle, tier } from "@/lib/tier";
 import { Ambience } from "./audio";
 import { Dinghy } from "./boat";
 import { Controls } from "./controls";
 import { COVE, clamp, smooth } from "./height";
 import { buildLand, bytes, Relief } from "./land";
-import { detectQuality } from "./quality";
+import { PLAIN, QUALITY } from "./quality";
 import { COMMITTEE, HIDDEN, MARKS, Round, START, through, ZONE } from "./round";
 import { damp, Sailing, wrap, type Point } from "./sailing";
 import { buildSea } from "./sea";
-import type { Uniforms } from "./shaders";
+import { thin, type Uniforms } from "./shaders";
 import { Wake } from "./wake";
 import { CELLS, Wind } from "./wind";
 import { buildWorld, LAMP, LAMPS, LIGHTHOUSE, TURN } from "./world";
@@ -51,14 +54,13 @@ const GLITTER = new THREE.Vector3(0.35, 0.28, -0.9).normalize();
 const GATHER = 2.8; // seconds until the cloud has become the cove
 const OPEN = 7; // seconds for which a mark's words stay
 const V = () => new THREE.Vector3();
-const pause = () => new Promise((done) => setTimeout(done));
 let record: number | null = null; // the best time, for as long as the page is open: nothing is stored
 /** A group of short flashes, as many as the mark's number, every eight seconds. */
 const flashes = (t: number, n: number) => { t = ((t % 8) + 8) % 8; let v = 0; for (let i = 0; i < n; i++) { const s = t - i * 1.1; if (s > 0) v += (1 - Math.exp(-s * 30)) * Math.exp(-s * 4); } return v; };
 
 export class Engine {
   state: State = { phase: "ready", view: "stern", sound: true, next: 0, started: false, taken: [], pilot: null, opened: null, hint: null, time: 0, best: record };
-  private readonly quality = detectQuality();
+  private readonly pace = new Pace(tier() ?? "low");
   private readonly renderer: THREE.WebGLRenderer;
   private readonly scene = new THREE.Scene();
   private readonly camera = new THREE.PerspectiveCamera(50, 1, 0.5, 1500);
@@ -69,6 +71,7 @@ export class Engine {
   private readonly beam = new THREE.DirectionalLight("#fffaf0", 0);
   private readonly relief = new Relief();
   private readonly uniforms: Uniforms = {
+    uDot: { value: dot() }, uLeast: { value: 3 }, uGrain: { value: 1 },
     uTime: { value: 0 }, uDpr: { value: 1 }, uHold: { value: 0 }, uHigh: { value: 0 }, uScale: { value: 1 }, uLine: { value: 0 },
     uNoise: { value: null }, uDepth: { value: null }, uLantern: { value: V() }, uMoon: { value: GLITTER }, uBeam: { value: new THREE.Vector4() }, uGoal: { value: V() },
     uAt: { value: new THREE.Vector2() }, uBow: { value: new THREE.Vector2(0, -1) }, uDrift: { value: new THREE.Vector2() }, uWind: { value: new THREE.Vector2() },
@@ -80,6 +83,7 @@ export class Engine {
   private controls!: Controls;
   private world!: ReturnType<typeof buildWorld>;
   private sea!: ReturnType<typeof buildSea>;
+  private land!: Awaited<ReturnType<typeof buildLand>>;
   private trail!: Wake;
   private wind = new Wind();
   private round = new Round();
@@ -87,11 +91,9 @@ export class Engine {
 
   private W = 0;
   private H = 0;
-  private dpr = 1;
   private boxes: DOMRect[] = [];
   private raf = 0;
   private last = 0;
-  private slow = 0;
   private time = 0;
   private hold = 0;
   private high = 0;
@@ -118,10 +120,10 @@ export class Engine {
   private readonly off = new AbortController();
 
   private constructor(private readonly canvas: HTMLCanvasElement, private readonly over: Overlay, private readonly hooks: Hooks) {
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: this.quality.antialias, powerPreference: "high-performance" });
+    const weak = this.pace.tier === "low" || this.pace.tier === "least"; // a weak computer does without smooth edges, but for a fine screen
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: !weak || devicePixelRatio > 1, powerPreference: "high-performance" });
     this.renderer.setClearColor("#040506");
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.dpr = Math.min(devicePixelRatio || 1, this.quality.dpr);
   }
 
   /** Builds it a piece at a time, so that the page goes on moving, and draws the first picture. */
@@ -130,7 +132,7 @@ export class Engine {
     try {
       for (const step of engine.build()) {
         await step();
-        await pause();
+        await turn();
         signal.throwIfAborted();
       }
     } catch (reason) {
@@ -142,22 +144,22 @@ export class Engine {
   }
 
   private *build(): Generator<() => unknown> {
-    const { scene, uniforms: u, quality, relief, ship } = this;
-    yield () => relief.measure(pause);
+    const { scene, uniforms: u, relief, ship } = this, { land, sea, wake } = QUALITY[this.pace.tier];
+    yield () => relief.measure();
     yield () => {
       u.uDepth.value = relief.texture();
       u.uNoise.value = bytes(this.wind.noise, CELLS);
       u.uNoise.value.wrapS = u.uNoise.value.wrapT = THREE.RepeatWrapping;
     };
-    yield () => {
-      const land = buildLand(relief, [LIGHTHOUSE[0], LIGHTHOUSE[1] + LAMP, LIGHTHOUSE[2]], u, quality.trees);
-      scene.add(land.points, land.under);
+    yield async () => {
+      this.land = await buildLand(relief, [LIGHTHOUSE[0], LIGHTHOUSE[1] + LAMP, LIGHTHOUSE[2]], u, land);
+      scene.add(this.land.hills, this.land.under);
     };
     yield () => {
-      this.sea = buildSea(u);
-      this.thin(quality.sea);
-      this.trail = new Wake(u, quality.wake);
-      scene.add(this.sea.points, this.sea.under, ...this.trail.points);
+      this.sea = buildSea(u, sea);
+      this.trail = new Wake(u, wake);
+      this.fill();
+      scene.add(this.sea.water, this.sea.under, ...this.trail.points);
     };
     yield () => {
       const { solids, lines, lamps, flags, signs } = (this.world = buildWorld(u));
@@ -325,8 +327,10 @@ export class Engine {
   private readonly frame = (now: number) => {
     this.raf = 0;
     if (this.stopped) return;
-    const paused = this.state.phase === "paused", took = this.last ? (now - this.last) / 1000 : 0, dt = Math.min(0.05, took), moves = paused ? 0 : dt;
-    this.pace(took);
+    const { last, pace } = this;
+    if (last && pace.tier !== "high" && pace.early(now - last, 1)) return this.wake(); // about sixty pictures a second, on a faster screen too
+    const paused = this.state.phase === "paused", took = last ? (now - last) / 1000 : 0, dt = Math.min(0.05, took), moves = paused ? 0 : dt;
+    if (took && took < 1 && pace.next(took * 1000)) this.less();
     this.time += moves;
     this.sail(moves);
     this.draw(dt);
@@ -335,19 +339,19 @@ export class Engine {
     if (!rests) this.wake();
   };
 
-  /** Under 24 frames a second for two seconds: first the fine pixels go, then half of the sea. */
-  private pace(took: number) {
-    this.slow = took > 1 / 24 && took < 1 && this.time > 1 ? this.slow + took : Math.max(0, this.slow - took);
-    if (this.slow < 2) return;
-    this.slow = 0;
-    if (this.dpr > 1) {
-      this.dpr = 1;
-      this.resize();
-    } else this.thin(0.5);
+  /** Too slow: a tier down, now and on the next visit. */
+  private less() {
+    settle(this.pace.tier);
+    this.fill();
+    this.resize();
   }
 
-  private thin(share: number) {
-    this.sea.points.geometry.setDrawRange(0, Math.round(this.sea.count * share));
+  /** As many points as the tier has. Never more than she set out with. */
+  private fill() {
+    const { land, sea, grain } = QUALITY[this.pace.tier];
+    thin(this.sea.water, sea, PLAIN.sea);
+    thin(this.land.hills, land, PLAIN.land);
+    this.uniforms.uGrain.value = grain;
   }
 
   private sail(dt: number) {
@@ -414,9 +418,10 @@ export class Engine {
   }
 
   private resize() {
-    const { canvas, camera, dpr, renderer, uniforms } = this, W = canvas.clientWidth, H = canvas.clientHeight;
+    const { canvas, camera, renderer, uniforms } = this, W = canvas.clientWidth, H = canvas.clientHeight;
     if (!W || !H) return;
     [this.W, this.H] = [W, H];
+    const { tier } = this.pace, dpr = Math.min(QUALITY[tier].ratio, ratio(tier, W, H));
     renderer.setPixelRatio(dpr);
     renderer.setSize(W, H, false);
     camera.aspect = W / H;
