@@ -2,7 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { Dict } from "@/i18n";
-import { webgl } from "@/lib/webgl";
+import { tier } from "@/lib/tier";
 import type { Engine, Reading, State } from "@/scene/Engine";
 import { HIDDEN, MARKS } from "@/scene/round";
 import { leave } from "@/state/afloat";
@@ -53,7 +53,7 @@ export function Cove({ visit, t, language, stage, tell }: { visit: number; t: Di
     if (document.activeElement !== document.body) here.focus({ preventScroll: true }); // from the link: Enter now means the game
 
     (async () => {
-      if (!webgl()) throw new Error("no webgl");
+      if (!tier()) throw new Error("no webgl");
       const { Engine } = await load();
       if (signal.aborted) return;
       now.engine = await Engine.open(all<HTMLCanvasElement>("sea")[0], { marks: all("mark"), light: one("light"), cross: one("cross"), hands: all("hold") }, { change: setState, read, lost: () => tell(visit, "lost") }, signal);

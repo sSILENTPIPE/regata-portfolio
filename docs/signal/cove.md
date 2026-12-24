@@ -96,7 +96,8 @@ The frame of the page stays: the name in small, the position, the margins, the s
 - The sea steps back behind the words, as the field does on the page. The boat, a mast or a building cannot, so every word keeps a rim of void, as lettering on a chart keeps a rim of paper.
 - A phone keeps its height for the water: no Palma, no position. Held sideways, it has the numbers between the thumbs.
 - In a window both narrow and low only the words that are needed stay; the list of keys is still read out.
-- Everything is points, as on the page, added up over black. Buildings, marks and the lighthouse are fine lines, dark inside. Only the boat is solid.
+- Everything is points, as on the page, light on black; where many meet, each adds only a share of what is left to white. Buildings, marks and the lighthouse are fine lines, dark inside. Only the boat is solid.
+- The hills are rows of points round the bay. The shoreline and the ridges are drawn once more, closer.
 - Hills, waves and hull are also written to depth only, so that near ones hide far ones.
 - The sea is five grids of points, each twice as coarse as the one inside it, laid down round the boat and turned to the crests of the waves. The boat rides on the same four waves.
 - Light: a moon from behind the boat, its glitter ahead, a lantern in the cockpit, and the lighthouse, once round in ten seconds. Each mark flashes its own number every eight seconds.
@@ -119,9 +120,9 @@ The frame of the page stays: the name in small, the position, the margins, the s
 
 ### What is drawn
 
-- About 100,000 points in 37 calls. Pixel ratio 2 at most.
-- Three amounts of points, chosen from what the device says about itself: memory, cores, finger or mouse.
-- Under 24 frames a second for two seconds, the fine pixels go; if that is not enough, half of the sea.
+- 200,000 points on a strong computer, 138,000 on a tablet, 77,000 on a phone, in 37 calls. With fewer points there are fewer rows, and each point is wider, so that hills and waves stay what they are.
+- The device has the same tier here as on the page: [Rendering](rendering.md#2-who-decides). Pixel ratio 2 at most, 1.75 on a phone.
+- Two slow seconds take it a tier down, for the rest of the visit.
 - At a pause nothing is drawn, once the camera has arrived.
 
 ---
@@ -140,9 +141,10 @@ The frame of the page stays: the name in small, the position, the margins, the s
 | Marks, line, clock | `src/scene/round.ts` |
 | Keys, mouse, finger, thumbs | `src/scene/controls.ts`; the four buttons are `HANDS` in `src/components/Cove.tsx` |
 | Waves, for the boat and for the sea | `src/scene/swell.ts` |
-| Sea, hills, buildings, wake | `src/scene/sea.ts`, `land.ts`, `world.ts`, `wake.ts`, with `height.ts` and `shaders.ts` |
+| Sea, hills, buildings, wake | `src/scene/sea.ts`, `land.ts`, `world.ts`, `wake.ts`, with `height.ts` and `shaders.ts`. The dot itself is the page's, `src/field/dot.ts` |
 | Boat | `src/scene/boat.ts`, `src/three/` |
-| Sound, amount of points | `src/scene/audio.ts`, `quality.ts` |
+| Sound | `src/scene/audio.ts` |
+| Amount of points | `src/scene/quality.ts`, by the tier from `src/lib/tier.ts` |
 
 Units are metres, x east, z south, y up. Heading 0 is north and grows clockwise.
 

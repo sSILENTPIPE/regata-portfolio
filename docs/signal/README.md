@@ -9,6 +9,7 @@ It is an introduction, not an offer. Nothing on the page sells, and nothing asks
 - The study the field was built from: [`study/`](study/). Serve the folder and open `index.html` (`python3 -m http.server`). It is older than the first screen.
 - The copy approved for the facts, in five languages: [`copy.json`](copy.json). The site reads its words from `src/i18n/`.
 - The cove to sail in, one line away from this page: [`cove.md`](cove.md).
+- What a computer, a tablet and a phone draw of it, how, and at what cost: [`rendering.md`](rendering.md).
 
 ---
 
@@ -154,7 +155,7 @@ It is the largest thing on the page and the first: the art, not a heading over i
 | Under it | One line: Palma, and where that is. Nothing beside it but the way on and the way out to the cove |
 | Later | In small at the top of the page, 26 px high, as a signature: the way back to the first screen, and home from the legal pages and the 404 |
 
-On a small screen points lie so close together that a ridge would be as bright as the letters. There the bay keeps less of its light from the upper edge of the name down, 44% at 390 × 844. Along the letters, in fields of 20 px, light and dark are at least 3 : 1 apart in 94 to 99% of them, on every screen.
+On a small screen points lie so close together that a ridge would be as bright as the letters. There the bay keeps less of its light from the upper edge of the name down, 38% at 390 × 844. Along the letters, in fields of 20 px, light and dark are at least 3 : 1 apart in 93 to 98% of them, on every screen and every tier.
 
 ### Palette
 
@@ -167,7 +168,7 @@ On a small screen points lie so close together that a ridge would be as bright a
 | Points | `rgb(189 201 209)` × light received | The cloud and everything it forms | |
 | Lamp | `rgb(255 251 242)` | The two lights, and the points Formentor flashes on | |
 
-One theme. No accent colour. Measured on the drawn page, with the field behind them, no word is under 8.5 : 1.
+One theme. No accent colour. Measured on the drawn page, with the field behind them, no word is under 7 : 1.
 
 ### Typography
 
@@ -292,14 +293,14 @@ This is also the reading order; Tab comes to the way out to the cove first. The 
 
 ### Subject
 
-About 72,000 points. Loose, they are a cloud. Together, they are the bay of Pollença between Port de Pollença and Cap de Formentor: real relief, real coordinates, real lights. The boat, the helm and the marks are not here but in the [cove](cove.md); while one is on the screen, the other rests.
+Points, between 30,000 on a phone and 190,000 on a large, fine screen: [how many, and why](rendering.md). Loose, they are a cloud. Together, they are the bay of Pollença between Port de Pollença and Cap de Formentor: real relief, real coordinates, real lights. The boat, the helm and the marks are not here but in the [cove](cove.md); while one is on the screen, the other rests.
 
 The name is made of the same points: they come out of it on opening, and it turns to points when the page moves on.
 
 | | |
 | --- | --- |
 | Area | 16.2 × 11.2 nautical miles round 39°54.2′N 003°08.3′E |
-| Drawing | Rows of points along parallels of latitude, 141 m between rows, 25 m between points, half as many on the sea |
+| Drawing | Rows of points along parallels of latitude, 141 m apart on the sea and 70 m on land; on a phone 188 and 94 m. More of them on steep ground, and closest along the shoreline and the ridges, which a coast is known by |
 | Relief | Heights × 2.2. The land is also written to depth only, so near ridges hide far ones |
 | Edge | Fades to void in an ellipse. No horizon, no sky, no frame |
 | Data | `study/bay.png`: height in red, light from l'Avançada in green, from Formentor in blue. `study/island.png`: the height of all of Mallorca. Rebuilt with `study/bake.py` |
@@ -312,7 +313,7 @@ The name is made of the same points: they come out of it on opening, and it turn
 | Current | One slow current carries every point. Neighbours move together, so the cloud folds, and is brightest where it folds. Its waves take 30 to 80 s |
 | Size | The bay at half its size, carried up to 2.3 miles by the current |
 | Haze | Each point strays from its neighbours: half of them by less than 0.3 mile, one in a hundred by more than 3 |
-| Points | Softer than in the forms: half of them under 2.5 px, one in ten over 5. The larger, the fainter |
+| Points | Softer than in the forms: half of them under about 3 px, one in ten over 7. The larger, the fainter |
 | Light | Both lights fall on the cloud too: eclipses and flashes cross it |
 | One in seven | Never settles. While a form holds, it stays adrift round it at 45% of its light |
 
@@ -328,8 +329,9 @@ At the languages, the cloud gathers into the bay every 40 s, with every second g
 - Only what each light can see is lit, by line of sight over the relief. The rest stays at a faint base: 0.51, against 4.1 for light received; behind the name 0.8 and 6.3; at the languages and between two parts, where the cloud is loose and crowds as it folds, 0.38 and 3. On small screens, where points lie closer together, all of them drop by up to 28%.
 - Light travels at 1 nautical mile per second. Eclipses and flashes cross the bay as rings.
 - Gusts drift over the sea and break its brightness.
-- Glow: one bright point in eight is drawn again, 30 px wide, at 5%.
-- Depth of field: sharp at the distance the camera looks at. Towards the near and far edges points grow by up to 1.7 px and dim to match.
+- No two points are alike: a few have several times the light of the others, and are wider for it.
+- Glow: on a strong computer the brightest points give a faint light round them, about 14 px far. Elsewhere the points themselves are a little brighter instead.
+- Depth of field: sharp at the distance the camera looks at. Towards the near and far edges points open by up to 2.5 px and dim to match.
 
 ### Forms
 
@@ -340,7 +342,7 @@ The scroll sets a form and breaks it again.
 | Nombre | **The bay**, held, both lights over the letters | The point under the receiver |
 | Idiomas | **The cloud**, and now and then the bay | The point under the receiver |
 | Vela | **The bay**, held, the camera 2 miles closer | Bearings from the club: `104° 1.2 M` to l'Avançada; `060° 6.7 M` to Formentor, dotted, behind the land. A ring opens round the club until the receiver has been moved once |
-| Código | **Raster.** The bay flat, one dot per 141 m, as bright as its height | A line reads it from north to south, with the latitude of its row |
+| Código | **Raster.** The bay flat, one dot to a cell of 141 m, two on land, as bright as its height | A line reads it from north to south, with the latitude of its row |
 | Estudios | **Waves.** Both lights as sources of one wavelength, adding and cancelling | `λ = 1 M` between two crests, carried outwards by the wave |
 | Rumbo | **Signal.** Both characters against time, 26 rows each. Every row is a receiver a little farther away, so the edges lean | Each light beside its own signal. The trace brightens |
 | Webs | **The island.** All of Mallorca in the same lines, Palma lit | A line from the club to Palma, `225° 28.5 M` |
@@ -386,7 +388,7 @@ Opened further down, at `/#web` for instance, the field is simply there.
 
 ### Leaving
 
-As the page moves on, the type fades between 6 and 30% of the way to the first fact, and one point in two takes its place: 36,000 of them stand in the shape of the letters, let go from the top down, and drift off with the current. At two thirds of the way they are gone. Scrolled back, they come together again.
+As the page moves on, the type fades between 6 and 30% of the way to the first fact, and points take its place, half of them all, on a phone every one: they stand in the shape of the letters, let go from the top down, and drift off with the current. At two thirds of the way they are gone. Scrolled back, they come together again.
 
 ### Pointer: a receiver
 
@@ -417,17 +419,19 @@ That this can be done is said once, in words, under the fact about sailing, with
 
 ### Budget
 
-- A first visit downloads 462 kB in all. Before the first paint 197 kB: page 7, with the name drawn in it, style 8, fonts 62, script 120. After it 265 kB: Three.js 148, the field 14, the maps 103. The cove adds 34 kB, and only for those who go there.
-- Every point finds its place in the letters in about 20 ms, once, and again when the screen changes its size.
-- Pixel ratio 2 at most. 60 frames a second for 4 s after any input, 30 when left alone, none in a hidden tab.
-- Under 24 frames a second for two seconds, the glow goes. If that is not enough, the pixel ratio drops to 1. It is counted by how often the browser asks for a picture, so a screen of 40 or 48 Hz is not taken for a slow device.
+- A first visit downloads 468 kB in all. Before the first paint 198 kB: page 7, with the name drawn in it, style 8, fonts 62, script 121. After it 270 kB: Three.js 148, the field 19, the maps 103. The cove adds 36 kB, and only for those who go there.
+- The points are made a little at a time, never more than about 9 ms in one go, so that the page moves meanwhile. Each finds its place in the letters once, 5 to 20 ms for all of them, and again when the screen changes its size.
+- Pixel ratio 2 at most, and on every tier a limit to the pixels as well. Up to 100 pictures a second; left alone for 4 s, half of them, except on a strong computer; none in a hidden tab.
+- What a device gets is guessed, checked over its first second, and then stays. After that two slow seconds take it a tier down, and nothing takes it up again. It is counted by how often the browser asks for a picture, so a screen of 40 or 48 Hz is not taken for a slow device.
 - In the maps, under 3 of 255 is sea: private modes alter pixels slightly, and no coast may move.
 
 ### In Three.js
 
-- `Points` with a `ShaderMaterial` (`src/field/glsl.ts`), `CustomBlending` one + one, `depthWrite: false`. Drawn twice: every point, then one in eight with `uHalo` 30 and `uSoft` 1.
-- 13 numbers per point: position, light from each lamp, base, seed, sea, rank, and its place and brightness on the island. And two more, `aName`, its place in the letters: `src/field/letters.ts` draws the name as it stands on the screen, picks a place in the ink for every point, and gives each the one that lies nearest to it, column by column. It is done again when the name changes its size.
-- The letters that let go are a third `Points`, over every second point, with `uGo` from 0 to 1.
+What follows is how the forms are made. Dots, light, tiers and pixels are in [Rendering](rendering.md).
+
+- `Points` with a `ShaderMaterial` (`src/field/glsl.ts`), a soft dot out of a small texture, `depthWrite: false`. On a strong computer they add up in a half-float buffer; elsewhere each takes only what is left to white.
+- 14 numbers per point: position, light from each lamp, base, seed, sea, rank, its place and brightness on the island, and how many points it stands for where they lie close. And two more, `aName`, its place in the letters: `src/field/letters.ts` draws the name as it stands on the screen, picks a place in the ink for every point, and gives each the one that lies nearest to it, column by column. It is done again when the name changes its size.
+- The letters that let go are a third `Points`, over the first half of the list, on a phone over all of it, with `uGo` from 0 to 1.
 - Six numbers from 0 to 1 carry every change: `uHold` for the bay, `uForm` for raster, waves, signal and island, `uThin` for the cloud at the end. With all of them at 0 there is only the cloud. Each point starts later the farther it is from l'Avançada.
 - The relief of the bay and of the island as two `Mesh`es with `colorWrite: false`, drawn first, just below the points. They rise at the end of a change and sink at once when the points let go.
 - The scroll reaches the field as one number, `parts.s`: 0 on opening, 7 at the end.
@@ -479,7 +483,7 @@ That this can be done is said once, in words, under the fact about sailing, with
 | | On every screen |
 | --- | --- |
 | Text | 14 px or more |
-| Text on what is behind it | 4.5 : 1 or more. Measured: 8.5 |
+| Text on what is behind it | 4.5 : 1 or more. Measured: 7.9 |
 | The letters of the name against the bay | 3 : 1 or more along at least 90% of their edges |
 | For a finger | 44 px or more in height; 48 on the scale, 58 on the buttons of the cove. In a window under 560 × 400 px, 34 |
 | Parts at a time | 1 |
@@ -537,7 +541,8 @@ Complete in `src/app/globals.css`. The part everything rests on:
 | Language and direction, before the first paint | `src/components/Boot.tsx`, `src/state/` |
 | Scroll, words in and out, scale | `src/field/parts.ts` |
 | Forms, cameras, receiver, bearings, trace, clock | `src/field/Readings.ts` |
-| Points, relief, glow | `src/field/Field.ts`, `glsl.ts`, `points.ts` |
+| Points, relief, dot, glow | `src/field/Field.ts`, `glsl.ts`, `points.ts`, `dot.ts`, `glow.ts` |
+| What each device gets | `src/lib/tier.ts`, with `LEVELS` in `src/field/Field.ts` and `src/scene/quality.ts`: [Rendering](rendering.md) |
 | Maps and stills | `src/field/`. After `study/bake.py`, copy `bay.png`, `island.png` and `bay.json` there |
 | The cove | `src/components/Cove.tsx`, `src/scene/`, `src/three/`, `src/state/afloat.ts`: [all of it](cove.md#5-in-the-code) |
 | Title, description, shared links, icon | `src/app/layout.tsx`, `public/preview.jpg`, `src/app/icon.svg` |
@@ -547,6 +552,7 @@ Where the site differs from the study:
 
 - It opens on the name; the study opens on the cloud, with the name in small type.
 - Larger type, lighter tones, the scale along the lower edge.
+- Softer dots, more of them along the shoreline and the ridges, and an amount for each kind of device. The study draws the same 72,000 hard ones everywhere.
 - The document itself scrolls, not a box inside it. Heights are in `svh` and the field is 100 `lvh` high.
 - One language is in the page at a time. In any language but Spanish the words wait until the script has put their translation in, three seconds at most, so that no Spanish flashes by. The name does not wait.
 - `?lang=` in an address wins over the remembered choice, and follows when another language is chosen.

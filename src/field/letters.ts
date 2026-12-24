@@ -2,19 +2,11 @@
  * A place inside the letters of the name for every point, where the page shows them now: the bay comes out of them, and as the
  * page moves on they turn to points themselves. Read off the drawing that is on the screen, whatever its size.
  */
-
-/** The order of some things by a number between 0 and 1. Roughly, in one pass. */
-function by(key: Float32Array, list: Uint32Array) {
-  const L = 1024, count = new Uint32Array(L + 1), out = new Uint32Array(list.length), level = (i: number) => Math.max(0, Math.min(L - 1, (key[i] * L) | 0));
-  for (const i of list) count[level(i) + 1]++;
-  for (let l = 0; l < L; l++) count[l + 1] += count[l];
-  for (const i of list) out[count[level(i)]++] = i;
-  return out;
-}
+import { by, each } from "./points";
 
 /** Column by column, each from the top down. */
 function columns(x: Float32Array, y: Float32Array) {
-  const all = by(x, Uint32Array.from(x, (_, i) => i)), COLUMNS = 64;
+  const all = by(x, each(x.length)), COLUMNS = 64;
   for (let c = 0; c < COLUMNS; c++) {
     const column = all.subarray((c * all.length) / COLUMNS, ((c + 1) * all.length) / COLUMNS);
     column.set(by(y, column));
